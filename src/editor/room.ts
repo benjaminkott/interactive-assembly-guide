@@ -61,6 +61,57 @@ export class Room implements Places {
   same(a: string, b: string): boolean {
     return same(this.shapes[this.index.get(a)!]!, this.shapes[this.index.get(b)!]!);
   }
+  private bodies = new Map<string, { centre: V; probes: Vector3[]; points: Float32Array }>();
+  /** The middle of the surface of a part, which turns with it, and some of its points. */
+  body(name: string): { centre: V; probes: Vector3[]; points: Float32Array } {
+    let own = this.bodies.get(name);
+    if (!own) {
+      const { points } = this.shapes[this.index.get(name)!]!.body;
+      const [a, b, c, sum] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+      let all = 0;
+      for (let i = 0; i + 8 < points.length; i += 9) {
+        a.fromArray(points, i);
+        b.fromArray(points, i + 3);
+        c.fromArray(points, i + 6);
+        const area = b.clone().sub(a).cross(c.clone().sub(a)).length();
+        sum.addScaledVector(a.add(b).add(c), area / 3);
+        all += area;
+      }
+      const every = 3 * Math.max(1, Math.floor(points.length / 3 / 60));
+      const probes: Vector3[] = [];
+      for (let i = 0; i + 2 < points.length; i += every) {
+        probes.push(new Vector3().fromArray(points, i));
+      }
+      own = { centre: sum.divideScalar(all || 1).toArray() as V, probes, points };
+      this.bodies.set(name, own);
+    }
+    return own;
+  }
+  /** Whether a part that is moved covers another one: how far their corners lie apart on the average, or null where even the boxes differ. */
+  covers(a: string, b: string, m: Matrix4): number | null {
+    const [mine, its] = [this.body(a), this.body(b)];
+    const [box, v] = [new Box3(), new Vector3()];
+    for (let i = 0; i + 2 < mine.points.length; i += 3) {
+      box.expandByPoint(v.fromArray(mine.points, i).applyMatrix4(m));
+    }
+    const other = this.boxes.get(b)!;
+    if (box.min.distanceTo(other.min) > this.near || box.max.distanceTo(other.max) > this.near) {
+      return null;
+    }
+    let sum = 0;
+    for (const p of mine.probes) {
+      v.copy(p).applyMatrix4(m);
+      let least = Infinity;
+      for (let i = 0; i + 2 < its.points.length; i += 3) {
+        least = Math.min(
+          least,
+          (its.points[i]! - v.x) ** 2 + (its.points[i + 1]! - v.y) ** 2 + (its.points[i + 2]! - v.z) ** 2,
+        );
+      }
+      sum += Math.sqrt(least);
+    }
+    return sum / (mine.probes.length || 1);
+  }
   private look(name: string, line: V): Look {
     const key = `${line.map((x) => x.toFixed(4))} ${name}`;
     let own = this.looks.get(key);

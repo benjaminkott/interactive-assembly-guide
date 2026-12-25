@@ -1,5 +1,6 @@
 /** The visual editor: `<guide-editor>` opens a folder and shows its guide in three panes, the steps, the picture and the step. */
 import "./kit.js";
+import { bringMore, bringTwin, moreOf, type Twin } from "./again.js";
 import { rolled, takeOut } from "./build.js";
 import type { Outcome } from "./steps.js";
 import { confirmDialog } from "@bk2k/ui/confirm.js";
@@ -301,6 +302,20 @@ export class GuideEditor extends LitElement {
       (all.find((t) => t.dataset.tile === key) ?? all[0])?.focus({ preventScroll: true });
     });
   };
+  /** What was done with the picked part is done with all equal parts that have a place now. */
+  private more = (): void => {
+    const work = this.work!;
+    const { member, step } = work;
+    if (member && this.does(bringMore(work, step!, member, moreOf(work, step!, member)))) {
+      this.picture?.gather();
+    }
+  };
+  /** The step is done once more with the equal parts that are left. */
+  twin(twin: Twin): void {
+    if (this.does(bringTwin(this.work!, this.work!.step!, twin))) {
+      this.picture?.gather();
+    }
+  }
   /** Lays what was built on its next side. */
   private roll = (): void => {
     const work = this.work!;
@@ -368,7 +383,7 @@ export class GuideEditor extends LitElement {
     }
   }
   private panes(work: Work) {
-    const picture = html`<guide-picture .work=${work} .follow=${this.follow} .about=${this.hint} @portraits=${() => this.requestUpdate()} @hand=${() => this.requestUpdate()} @built=${this.built} @out=${this.out} @roll=${this.roll} @leave=${(e: CustomEvent<number>) => void work.go(e.detail)} @noted=${(e: CustomEvent<string>) => toast(e.detail, { tone: "info" })} @refused=${(e: CustomEvent<string>) => toast(e.detail, { tone: "warning", heading: "The editor cannot do this" })}></guide-picture>`;
+    const picture = html`<guide-picture .work=${work} .follow=${this.follow} .about=${this.hint} @portraits=${() => this.requestUpdate()} @hand=${() => this.requestUpdate()} @built=${this.built} @out=${this.out} @roll=${this.roll} @more=${this.more} @leave=${(e: CustomEvent<number>) => void work.go(e.detail)} @noted=${(e: CustomEvent<string>) => toast(e.detail, { tone: "info" })} @refused=${(e: CustomEvent<string>) => toast(e.detail, { tone: "warning", heading: "The editor cannot do this" })}></guide-picture>`;
     if (this.three.matches) {
       return html`<bk-split>${stepsPane(this)}${picture}${stepPane(this)}</bk-split>`;
     }

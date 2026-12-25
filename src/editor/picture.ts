@@ -8,6 +8,7 @@ import { holdModel } from "../hold.js";
 import type { LoadedPart } from "../load.js";
 import { hexOf, Over, overStyles, written } from "../over.js";
 import { Stage as Picture } from "../stage.js";
+import { moreOf } from "./again.js";
 import type { Doubt } from "./check.js";
 import type { Member } from "./moves.js";
 import { beginsAs, endsAs } from "./floor.js";
@@ -811,7 +812,8 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     const name = work.name(member.what);
     const i = work.node;
     if (i === null) {
-      return html`<bk-surface class="acts" layer="overlay" radius="md"><b>${name}</b><bk-button size="sm" icon="edit" @click=${() => void this.change()}>Change its movement</bk-button>${this.lying(member.what) ? html`<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("roll"))}>Lay on another side</bk-button>` : nothing}<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("out"))}>Take it out</bk-button></bk-surface>`;
+      const more = moreOf(work, work.step!, member).length;
+      return html`<bk-surface class="acts" layer="overlay" radius="md"><b>${name}</b>${more ? html`<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("more"))}>Same for ${more} more</bk-button>` : nothing}<bk-button size="sm" icon="edit" @click=${() => void this.change()}>Change its movement</bk-button>${!more && this.lying(member.what) ? html`<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("roll"))}>Lay on another side</bk-button>` : nothing}<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("out"))}>Take it out</bk-button></bk-surface>`;
     }
     const h = this.handles;
     const [turns, tips] = [h.canTurn(i, false), h.canTurn(i, true)];

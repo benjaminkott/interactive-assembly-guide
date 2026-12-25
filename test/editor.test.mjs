@@ -670,6 +670,33 @@ test("a guide is built from nothing with the keys alone: parts are laid down, jo
   await done(page);
 });
 
+test("equal parts follow the first one in one go, and a whole step is done again with the equal parts that are left", async () => {
+  const page = await open("?example=side-table");
+  await apart(page);
+  const all = await loose(page);
+  const take = async (name, how) => {
+    await tile(page, name).focus();
+    await page.keyboard.press("Enter");
+    await button(page, how).click();
+  };
+  await take("Side rail", "Lay it on the floor");
+  await take("Dowel", "Put it here");
+  await left(page, all - 2);
+  const one = await text(page);
+  await button(page, "Same for 3 more").click();
+  await left(page, all - 5);
+  assert.equal(valueOf(await text(page)).steps[0].moves[1].again.length, 3);
+  await button(page, "Undo").click();
+  assert.equal(await text(page), one, "it was one change");
+  await button(page, "Redo").click();
+  await left(page, all - 5);
+  await button(page, "Do the same with these 5 parts").click();
+  await left(page, all - 10);
+  await page.getByText("Assembly 2").first().waitFor();
+  assert.equal(await page.locator(".again").count(), 0, "there is no third side");
+  await done(page);
+});
+
 test("a part is pulled to a blue place with the pointer, and is written once, when the hand lets go", async () => {
   const page = await open("?example=side-table");
   const { mouse } = page;

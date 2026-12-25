@@ -116,6 +116,12 @@ guide-editor .end {
   flex: 1;
   min-width: 0;
 }
+.again {
+  display: grid;
+  justify-items: start;
+  gap: var(--bk-space-2);
+  margin-block: var(--bk-space-3);
+}
 .tray {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

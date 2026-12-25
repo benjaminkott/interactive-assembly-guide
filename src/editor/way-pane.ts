@@ -3,6 +3,7 @@ import { html, nothing } from "lit";
 import { Vector3 } from "three";
 import { DOING, say, type GuideText } from "../format.js";
 import type { GuideEditor } from "./app.js";
+import { twinOf } from "./again.js";
 import { takeOut } from "./build.js";
 import { nameOfNode, turnWords } from "./handles.js";
 import { cable } from "./kept.js";
@@ -57,7 +58,17 @@ export function partsSection(app: GuideEditor) {
         : html`<bk-text variant="small" muted>No part moves in this step.</bk-text>`
     }
     ${mine && member ? wayEditor(app, mine, member) : nothing}
-    ${adder(app)}</section>`;
+    ${sameAgain(app)}${adder(app)}</section>`;
+}
+
+/** The other side of a table is built like the first one: where equal parts are left for a whole step, one button does it. */
+function sameAgain(app: GuideEditor) {
+  const work = app.work!;
+  const twin = work.step === null || app.picture?.holds ? null : twinOf(work, work.step);
+  const n = twin?.parts.size ?? 0;
+  return twin && n > 1
+    ? html`<div class="again"><bk-text variant="small" muted>${n} equal parts are left. They can come in the same way.</bk-text><bk-button size="sm" @click=${() => app.twin(twin)}>Do the same with these ${n} parts</bk-button></div>`
+    : nothing;
 }
 
 // ── A part from elsewhere ─────────────────────────────────────────────────────────────────────────────────────────────
