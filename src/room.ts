@@ -5,6 +5,7 @@
  */
 import type { Rect } from "./beside.js";
 import { css, html, type TemplateResult } from "lit";
+import { LOW, LOWEST, NARROW } from "./sizes.js";
 
 /** Pixels at the edges of the picture that stay free. */
 export interface Room {
@@ -35,14 +36,21 @@ export function tellRoom(host: HTMLElement): void {
   host.style.setProperty("--room-below", `${bottom}px`);
 }
 
+/** How many lines a title has at most in the picture. The text beside or below has it whole where that is not enough. */
+export const CLAMPED = css`display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden;`;
 export const roomStyles = css`
+.frame { --lines: 4; }
+@container (max-height: 560px) { .frame { --lines: 2; } }
+@container ${NARROW} and (max-height: 899px) { .frame { --lines: 3; } }
+@container ${LOW} { .frame { --lines: 2; } }
+@container ${LOWEST} { .frame { --lines: 1; } }
 .kept { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 /* However long a title is, the model keeps the larger part of a small picture. */
 .room-top, .room-low { position: absolute; inset-inline: 0; box-sizing: border-box; overflow: hidden; }
 .room-top { display: none; top: 0; height: calc(var(--bk-space-3) + var(--bk-control-md) + var(--bk-space-2)); max-height: 20%; }
 .room-low {
   bottom: 0;
-  max-height: 40%;
+  max-height: 45%;
   /* The play button stands beside the words. */
   padding: var(--bk-space-5) var(--bk-space-6) calc(var(--bk-space-4) + 30px) calc(var(--bk-space-6) + var(--bk-space-4) + var(--bk-control-lg));
 }
@@ -59,14 +67,14 @@ export const roomStyles = css`
 }
 .room-what > span { flex: none; font-variant-numeric: tabular-nums lining-nums; }
 .room-what > div { flex: 1; min-width: 0; display: grid; }
-.room-what > div > span { grid-area: 1 / 1; text-wrap: balance; overflow-wrap: anywhere; }
-@container (max-width: 760px) {
+.room-what > div > span { grid-area: 1 / 1; align-self: start; text-wrap: balance; overflow-wrap: anywhere; ${CLAMPED} }
+@container ${NARROW} {
   .room-top { display: block; }
   .room-low { padding: var(--bk-space-4) var(--bk-space-3) calc(var(--bk-space-2) + 30px) calc(2 * var(--bk-space-3) + var(--bk-control-lg)); }
   .room-where { font-size: 13px; }
   .room-what { gap: var(--bk-space-2); font-size: 19px; }
 }
 /* A low player leaves out the guide's name over the title. */
-@container (max-width: 760px) and (max-height: 560px) { .room-where { display: none; } }
+@container ${LOW} { .room-where { display: none; } .room-top { height: 44px; } }
 @container (max-height: 440px) { .room-where { display: none; } }
 `;

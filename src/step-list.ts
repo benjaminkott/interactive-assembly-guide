@@ -4,6 +4,7 @@ import { numberOf, type Page, type Place } from "./choices.js";
 import { TICK, type ChapterShown } from "./contents.js";
 import { TICK_ICON } from "./title-bar.js";
 import { size, type Words } from "./words.js";
+import { NARROW } from "./sizes.js";
 
 /** One line of the list: a page, or the question that stands for the steps of a choice. */
 export interface StepRow {
@@ -216,7 +217,7 @@ export const stepListStyles = css`
 .group small { color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
 .group svg, .group .gap { flex: none; width: 18px; height: 18px; }
 /* For a finger. */
-@container (max-width: 760px) {
+@container ${NARROW} {
   .index { padding-inline: var(--bk-space-2); }
   .row, .group { min-height: 44px; padding-block: var(--bk-space-3); }
 }

@@ -1,6 +1,7 @@
 /** The chapters of a guide as the reader sees them: the list on the first page, where to go on, and what comes next. */
 import { css, html, nothing, svg, type TemplateResult } from "lit";
 import { fill, size, type Words } from "./words.js";
+import { NARROW } from "./sizes.js";
 
 /** One chapter in the list. */
 export interface ChapterShown {
@@ -105,6 +106,6 @@ export const contentsStyles = css`
 .phone p { margin: 0; font-size: var(--bk-text-md); }
 .which { display: block; margin-bottom: var(--bk-space-3); font-size: var(--bk-text-md); }
 .which select { display: block; width: 100%; margin-top: var(--bk-space-1); padding: var(--bk-space-2); border: var(--bk-border-width) solid var(--bk-line); border-radius: var(--bk-radius-md); background: var(--bk-surface); color: inherit; font: inherit; }
-@container (max-width: 760px) { .resume > .pic { width: 76px; } }
+@container ${NARROW} { .resume > .pic { width: 76px; } }
 @media (forced-colors: active) { .chapter[aria-current] { outline: 2px solid Highlight; } }
 `;

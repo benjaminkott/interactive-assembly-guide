@@ -3,6 +3,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { letter } from "./choices.js";
 import type { Words } from "./words.js";
 import { fill } from "./words.js";
+import { LOW, NARROW, SIDEWAYS } from "./sizes.js";
 
 /** One of the ways to go on, with its texts in the reader's language. */
 export interface WayShown {
@@ -255,7 +256,7 @@ export const askingStyles = css`
 }
 @keyframes pop { from { scale: 0; } }
 @keyframes write { from { stroke-dashoffset: 40; } }
-@container (max-width: 760px) {
+@container ${NARROW} {
   /* The cards need the height more than the text, which says the same once more and can be scrolled. */
   .frame:not(.listing):has(.ways) > .side { max-height: 36cqh; }
   .ways { gap: var(--bk-space-2); padding: max(var(--bk-space-3), var(--room-above, 0px)) var(--bk-space-3) max(var(--bk-space-3), var(--room-below, 0px)); }
@@ -266,4 +267,7 @@ export const askingStyles = css`
   .tick { width: 40px; height: 40px; }
 }
 @media (forced-colors: active) { .way, .small { border: 1px solid ButtonText; } .way[aria-pressed="true"], .small[aria-pressed="true"] { border: 3px solid Highlight; } }
+/* Where the height is short, two ways stand side by side: above each other their pictures would be stripes. */
+@container ${LOW} { .ways:not(.many) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ways .things { display: none; } }
+@container ${SIDEWAYS} { .ways:not(.many) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ways .things { display: none; } }
 `;

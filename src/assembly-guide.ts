@@ -245,6 +245,7 @@ export class AssemblyGuide extends LitElement {
   private sized = new ResizeObserver(() => {
     // A canvas of another size is empty, and the next frame may be far away: it is drawn before the browser shows it.
     this.keepRoom();
+    this.tellWhole();
     this.stage?.resize();
     this.stage?.tick(0);
   });
@@ -523,6 +524,16 @@ export class AssemblyGuide extends LitElement {
     const counts = chapters.length ? chapters.map((_, i) => numbered(places, i).length) : [numbered(places).length];
     const longest = Math.max(...pages.map((p) => numberOf(p).length), 1);
     return `${"0".repeat(longest)} / ${Math.max(...counts)}`;
+  }
+  /** A title that has more lines than the picture has room for is told whole in the panel. */
+  private tellWhole(): void {
+    const title = this.renderRoot.querySelector("h2");
+    const whole = this.renderRoot.querySelector<HTMLElement>(".whole");
+    if (title && whole) {
+      const cut = title.scrollHeight > title.clientHeight + 1;
+      whole.hidden = !cut;
+      whole.textContent = cut ? title.textContent : "";
+    }
   }
   private keepRoom(): void {
     const host = this.renderRoot.querySelector<HTMLElement>(".stage");
@@ -2305,6 +2316,7 @@ export class AssemblyGuide extends LitElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.nameModel();
+    this.tellWhole();
     if (changed.has("listing" as never) && this.listing) {
       void seatList(this.renderRoot);
     }
@@ -2394,7 +2406,7 @@ export class AssemblyGuide extends LitElement {
           : html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div><div class="side"><div class="told" role="status">${this.told}</div>${
               listing
                 ? this.allSteps(tells && !mark && !asked ? told : null)
-                : html`<div class="body">${
+                : html`<div class="body"><p class="whole" aria-hidden="true" hidden></p>${
                     asked
                       ? question(asked, this.tools)
                       : end

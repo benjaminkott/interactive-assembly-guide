@@ -1,7 +1,9 @@
 /** What stands in the picture: at its bottom the play button, which step this is, what it is called and the line; and the switch, above the panel or on a phone at the top. */
 import { css, html, nothing, type TemplateResult } from "lit";
+import { CLAMPED } from "./room.js";
 import type { Stop, TitleBar } from "./title-bar.js";
 import { fill, type Words } from "./words.js";
+import { LOW, NARROW } from "./sizes.js";
 
 export function wordsOf({ number, count, title, above, guide, words }: TitleBar): TemplateResult {
   const before = number === "list";
@@ -10,7 +12,7 @@ export function wordsOf({ number, count, title, above, guide, words }: TitleBar)
   // The page is told once: the guide's name is that of the whole player already, and the number is said in words.
   return html`<div class="now" aria-live="polite" aria-atomic="true">
     <span class="spoken">${above && none ? "" : before ? words.before : none ? fill(words.allDone, count) : fill(words.step, number, count)}</span>
-    <div class="where">${name ? html`<span class="name" aria-hidden="true">${name}</span>` : nothing}${name && above ? html`<span aria-hidden="true">·</span>` : nothing}${above ? html`<button type="button" class="above" title=${words.chapters} @click=${above.go}>${above.text}</button>` : nothing}</div>
+    <div class="where">${name ? html`<span class="name" aria-hidden="true">${name}</span>` : nothing}${name && above ? html`<span class="dot" aria-hidden="true">·</span>` : nothing}${above ? html`<button type="button" class="above" title=${words.chapters} @click=${above.go}>${above.text}</button>` : nothing}</div>
     <div class="head">${none ? nothing : html`<span class="number" aria-hidden="true">${number} <i>/ ${count}</i></span>`}<h2>${title}</h2></div>
   </div>`;
 }
@@ -88,7 +90,8 @@ export const controlsStyles = css`
 /* In the middle of a title of one line; a longer one grows upwards, and the button stays. */
 .bar > bk-button { flex: none; margin-bottom: 15px; }
 .where { display: flex; gap: .4em; height: 1.35em; color: var(--bk-text-muted); font-size: var(--bk-text-sm); line-height: 1.35; }
-.where > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.where > .dot { flex: none; }
+.where > :not(.dot) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .above { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .above:hover { color: var(--bk-accent-text); text-decoration: underline; }
 .above:focus-visible { outline: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring)); outline-offset: -1px; }
@@ -102,7 +105,9 @@ export const controlsStyles = css`
   letter-spacing: var(--bk-tracking-heading);
   text-transform: var(--bk-transform-heading, none);
 }
-.head h2 { min-width: 0; color: var(--bk-text-heading); text-wrap: balance; overflow-wrap: anywhere; }
+.head h2 { min-width: 0; color: var(--bk-text-heading); text-wrap: balance; overflow-wrap: anywhere; ${CLAMPED} }
+/* A title that is cut in the picture stands whole over the text. */
+.whole { margin: 0 0 var(--bk-space-3); color: var(--bk-text-heading); font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-tight); overflow-wrap: anywhere; }
 .number { flex: none; color: var(--bk-accent-text); font-variant-numeric: tabular-nums lining-nums; }
 .number i { font-style: normal; font-weight: 500; opacity: .75; }
 .playing { min-width: 0; }
@@ -139,7 +144,7 @@ export const controlsStyles = css`
 /* The switch has the longer words of some languages in the narrowest panel too. */
 @container (max-width: 900px) { .tools { padding-inline: var(--bk-space-5); --bk-segmented-segment-padding-md: var(--bk-space-2); } }
 /* On a phone the switch lies on the picture, the words stand right above the text, and the list covers both. */
-@container (max-width: 760px) {
+@container ${NARROW} {
   .tools { grid-area: 1 / 1; align-self: start; z-index: 6; padding: var(--bk-space-3); border: 0; pointer-events: none; }
   .tools > * { pointer-events: auto; }
   .tools + .side > .body { padding-top: var(--bk-space-4); }
@@ -155,7 +160,13 @@ export const controlsStyles = css`
   .playing, .line:not(.asks) > .piece.here:not(.edge) { flex-basis: 50%; }
 }
 /* As in the room that is kept: a low player leaves out the line over the title. */
-@container (max-width: 760px) and (max-height: 560px) { .where { display: none; } .bar > bk-button { margin-bottom: 2px; } }
+@container ${LOW} {
+  .where { display: none; }
+  .tools { padding-block: 6px 0; --bk-segmented-height-md: 36px; --bk-control-md: 36px; }
+  .frame.listing > .side { padding-top: 44px; }
+  .bar { padding-top: var(--bk-space-4); }
+  .bar > bk-button { margin-bottom: 2px; }
+}
 @container (max-height: 440px) {
   .where { display: none; }
   .bar > bk-button { margin-bottom: 6px; }

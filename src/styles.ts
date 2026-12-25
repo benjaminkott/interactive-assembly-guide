@@ -1,10 +1,11 @@
 import { css } from "lit";
+import { LOW, NARROW } from "./sizes.js";
 /** Every colour, size and shape is a token of @bk2k/ui; the controls are its elements. */
 export const styles = css`
 :host{display:block;container-type:size;height:100%;position:relative;min-height:320px;font-family:var(--bk-font);font-size:var(--bk-text-lg);line-height:var(--bk-line-height-body);color:var(--bk-text);background:var(--bk-surface)}
 [hidden]{display:none!important}
 .told{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.frame{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(400px,38cqw)}.frame>.stage:not(:only-child){grid-area:1/1/3/2}.frame>.side{grid-area:2/2}
+.frame{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(400px,max(38cqw,290px))}.frame>.stage:not(:only-child){grid-area:1/1/3/2}.frame>.side{grid-area:2/2}
 .frame:has(>.stage:only-child){grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--assembly-guide-stage-bg,var(--bk-layer-sunken-bg))}
 .stage canvas{position:absolute;inset:0;touch-action:none;outline:0;cursor:grab}.stage canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,var(--bk-accent-ring));outline-offset:calc(-1 * var(--bk-focus-width))}.stage canvas:active{cursor:grabbing}
@@ -25,7 +26,8 @@ h3{font-size:var(--bk-text-sm);color:var(--bk-text-muted);font-weight:var(--bk-w
 .becomes .pic{width:min(100%,260px);aspect-ratio:1.35}.becomes .pic img{object-fit:contain}
 .foot{padding:var(--bk-space-4) var(--bk-space-8) var(--bk-space-6);border-top:var(--bk-border-width) solid var(--bk-line)}
 .nav{display:flex;gap:var(--bk-space-cluster)}.nav .next{flex:1}
-@container (max-width:760px){.frame{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}.frame>.stage:not(:only-child){grid-area:1/1}.frame>.side{grid-area:2/1}.side{border:0;border-top:var(--bk-border-width) solid var(--bk-line);max-height:48cqh}.body{padding:var(--bk-space-4) var(--bk-space-5) var(--bk-space-2)}.notes{margin-top:var(--bk-space-3)}h3{margin:var(--bk-space-3) 0 var(--bk-space-2)}.foot{padding:var(--bk-space-2) var(--bk-space-5) var(--bk-space-3)}}
+@container ${NARROW} {.frame{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}.frame>.stage:not(:only-child){grid-area:1/1}.frame>.side{grid-area:2/1}.side{border:0;border-top:var(--bk-border-width) solid var(--bk-line);max-height:var(--side,48cqh)}.body{padding:var(--bk-space-4) var(--bk-space-5) var(--bk-space-2)}.notes{margin-top:var(--bk-space-3)}h3{margin:var(--bk-space-3) 0 var(--bk-space-2)}.foot{padding:var(--bk-space-2) var(--bk-space-5) var(--bk-space-3)}}
+@container ${LOW}{.frame{--side:40cqh}}
 @container (max-height:440px){.body{padding:var(--bk-space-3) var(--bk-space-5) var(--bk-space-2)}.notes{margin-top:var(--bk-space-3)}h3{margin:var(--bk-space-3) 0 var(--bk-space-2)}.foot{padding:var(--bk-space-2) var(--bk-space-5) var(--bk-space-3)}}
 @media (forced-colors:active){.badge,.doing,.tally,.pin,.tip,.hint,.mark span{border:1px solid CanvasText}}
 `;
