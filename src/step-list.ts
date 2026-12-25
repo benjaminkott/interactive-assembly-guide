@@ -190,7 +190,7 @@ export const stepListStyles = css`
 .asks .nr { margin-block: -4px; padding-block: 4px; border-radius: 9em; outline: 1.5px dashed var(--bk-line-strong); outline-offset: -1px; }
 .is-now .nr:not(:empty), .group[aria-current] .nr {
   margin-block: -4px;
-  padding: 4px 6px;
+  padding-block: 4px;
   border-radius: 9em;
   outline: 0;
   background: var(--bk-accent-solid);
@@ -215,4 +215,9 @@ export const stepListStyles = css`
 .group .nr { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
 .group small { color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
 .group svg, .group .gap { flex: none; width: 18px; height: 18px; }
+/* For a finger. */
+@container (max-width: 760px) {
+  .index { padding-inline: var(--bk-space-2); }
+  .row, .group { min-height: 44px; padding-block: var(--bk-space-3); }
+}
 `;

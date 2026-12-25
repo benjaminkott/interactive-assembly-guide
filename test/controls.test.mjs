@@ -1,4 +1,4 @@
-/** The controls at the bottom of the picture in a wide player, in a real browser: where they stand, what they say, and that a narrow player keeps its bar. */
+/** The controls at the bottom of the picture, in a real browser: where they stand and what they say. What a finger does on a phone is in phone.test.mjs. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -98,7 +98,6 @@ const look = (guide) =>
       play: box(".bar bk-button"),
       line: box(".line"),
       slider: box(".bar bk-input-slider"),
-      top: box(".top"),
       take: box(".along"),
       side: box(".side"),
       back: box(".nav bk-button"),
@@ -119,7 +118,6 @@ test("wide, the words, the play button and the slider stand in the room at the b
       }, step);
       const at = await look(guide);
       const about = `${name} ${step}: ${JSON.stringify(at)}`;
-      assert.equal(at.top, null, about);
       assert.equal(at.stage.top, 0, about);
       assert.ok(at.now.top >= at.room - 1 && at.now.bottom < at.stage.bottom - 30, about);
       assert.ok(at.title.right <= at.stage.right, about);
@@ -186,7 +184,7 @@ test("wide, the download is an icon above the panel that says its name", async (
   const at = await look(guide);
   assert.ok(at.take.left > at.side.left && at.take.bottom <= at.side.top, JSON.stringify(at));
   const button = page.getByRole("button", { name: "Download" });
-  assert.equal(await guide.locator(".along .word").count(), 0);
+  assert.equal((await button.innerText()).trim(), "");
   const tip = guide.locator("[role=tooltip]", { hasText: "Download" });
   assert.equal(await tip.isVisible(), false);
   await button.hover();
@@ -195,20 +193,21 @@ test("wide, the download is an icon above the panel that says its name", async (
   await guide.locator(".kinds .kind").first().waitFor();
   await page.close();
 });
-test("a player that becomes narrow gets its bar above the picture, and the other way round", async () => {
+test("a player that becomes narrow has the words over the text and the switch on the picture, and the other way round", async () => {
   const { page, guide, problems } = await open("side-table", "#step-8");
   await guide.evaluate((g) => g.seek(0.4));
   await page.setViewportSize(PHONE);
-  await guide.locator(".top .pill").waitFor();
+  await page.waitForTimeout(150);
   const narrow = await look(guide);
-  assert.equal(narrow.stage.top, narrow.top.bottom);
-  assert.ok(narrow.play && narrow.slider && narrow.take.bottom <= narrow.top.bottom, JSON.stringify(narrow));
+  const about = JSON.stringify(narrow);
+  assert.ok(narrow.stage.top === 0 && narrow.stage.right === 390 && narrow.side.top === narrow.stage.bottom, about);
+  assert.ok(narrow.now.top >= narrow.room - 1 && narrow.line.bottom <= narrow.stage.bottom, about);
+  assert.ok(narrow.play.right < narrow.now.left && narrow.take.bottom < narrow.now.top, about);
   assert.equal(await guide.locator("h2").count(), 1);
   await page.setViewportSize(WIDE);
-  await guide.locator(".wide .number").waitFor();
+  await page.waitForTimeout(150);
   const wide = await look(guide);
-  assert.equal(wide.top, null);
-  assert.equal(await guide.locator("h2").count(), 1);
+  assert.ok(wide.stage.bottom === 750 && wide.side.left === wide.stage.right, JSON.stringify(wide));
   assert.deepEqual(
     await guide.evaluate((g) => [g.step, g.share, g.renderRoot.querySelector("bk-input-slider").value]),
     [8, 0.4, 0.4],

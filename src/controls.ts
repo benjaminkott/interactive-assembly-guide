@@ -1,4 +1,4 @@
-/** What stands at the bottom of the picture in a wide player: the play button, which step this is and what it is called. */
+/** What stands in the picture: at its bottom the play button, which step this is, what it is called and the line; and the switch, above the panel or on a phone at the top. */
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { Stop, TitleBar } from "./title-bar.js";
 import { fill, type Words } from "./words.js";
@@ -49,19 +49,25 @@ export const viewOf = (list: boolean, words: Words, turn: (list: boolean) => voi
     turn((e.currentTarget as HTMLElement & { value: string }).value === "list");
   }}><bk-segmented-item value="guide">${words.guide}</bk-segmented-item><bk-segmented-item value="list">${words.allSteps}</bk-segmented-item></bk-segmented>`;
 
-/** Whether the player is wide: the same line as in the container queries of the styles. */
-export const NARROW = 760;
-
 export const controlsStyles = css`
-.wide { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(400px, 38cqw); }
-.wide > .stage { grid-area: 1 / 1 / 3 / 2; }
-.wide > .side { grid-area: 2 / 2; }
-.wide > .tools { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-3); padding: var(--bk-space-4) var(--bk-space-8) var(--bk-space-3); border-inline-start: var(--bk-border-width) solid var(--bk-line); }
-.wide > .side > .body { padding-top: var(--bk-space-3); }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tools {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bk-space-3);
+  padding: var(--bk-space-4) var(--bk-space-8) var(--bk-space-3);
+  border-inline-start: var(--bk-border-width) solid var(--bk-line);
+}
+.tools + .side > .body { padding-top: var(--bk-space-3); }
 .scrub { flex: 1; min-width: 0; }
 .scrub bk-input-slider { display: block; }
 /* The ground of the picture comes in behind the words. The model can be taken hold of through them. */
-.wide .bar {
+.bar {
+  position: absolute;
+  display: flex;
+  gap: var(--bk-space-4);
   inset-inline: 0;
   bottom: 0;
   z-index: 4;
@@ -78,13 +84,14 @@ export const controlsStyles = css`
   );
   pointer-events: none;
 }
-.wide .bar :is(bk-button, bk-input-slider, .above) { pointer-events: auto; }
+.bar :is(bk-button, bk-input-slider, .above) { pointer-events: auto; }
 /* In the middle of a title of one line; a longer one grows upwards, and the button stays. */
-.wide .bar > bk-button { margin-bottom: 15px; }
-.wide .now { display: block; }
-.wide .where { display: flex; gap: .4em; height: 1.35em; color: var(--bk-text-muted); font-size: var(--bk-text-sm); line-height: 1.35; }
-.wide .where > * { flex: 0 1 auto; min-width: 0; }
-.wide .where .name { max-width: none; font-size: inherit; }
+.bar > bk-button { flex: none; margin-bottom: 15px; }
+.where { display: flex; gap: .4em; height: 1.35em; color: var(--bk-text-muted); font-size: var(--bk-text-sm); line-height: 1.35; }
+.where > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.above { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.above:hover { color: var(--bk-accent-text); text-decoration: underline; }
+.above:focus-visible { outline: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring)); outline-offset: -1px; }
 .head { display: flex; gap: var(--bk-space-3); }
 .head > * {
   margin: 0;
@@ -99,9 +106,9 @@ export const controlsStyles = css`
 .number { flex: none; color: var(--bk-accent-text); font-variant-numeric: tabular-nums lining-nums; }
 .number i { font-style: normal; font-weight: 500; opacity: .75; }
 .playing { min-width: 0; }
-.wide .line { display: flex; align-items: center; height: 28px; margin-top: 2px; }
+.line { display: flex; align-items: center; height: 28px; margin-top: 2px; }
 /* The knob reaches a little over the ends of its track. */
-.wide .playing { flex: 0 0 42%; box-sizing: border-box; padding-inline: 4px 9px; }
+.playing { flex: 0 0 42%; box-sizing: border-box; padding-inline: 4px 9px; }
 .piece { position: relative; container-type: inline-size; flex: var(--share, 1) 1 0; min-width: 3px; height: 44px; }
 /* The step that the reader is on is as wide without a movement; a question and the first and last pages are not. */
 .line:not(.asks) > .piece.here:not(.edge) { flex: 0 0 42%; }
@@ -130,11 +137,28 @@ export const controlsStyles = css`
   .piece:is(.done, .here) button::before { border-color: Highlight; background: Highlight; opacity: 1; }
 }
 /* The switch has the longer words of some languages in the narrowest panel too. */
-@container (max-width: 900px) { .wide > .tools { padding-inline: var(--bk-space-5); --bk-segmented-segment-padding-md: var(--bk-space-2); } }
+@container (max-width: 900px) { .tools { padding-inline: var(--bk-space-5); --bk-segmented-segment-padding-md: var(--bk-space-2); } }
+/* On a phone the switch lies on the picture, the words stand right above the text, and the list covers both. */
+@container (max-width: 760px) {
+  .tools { grid-area: 1 / 1; align-self: start; z-index: 6; padding: var(--bk-space-3); border: 0; pointer-events: none; }
+  .tools > * { pointer-events: auto; }
+  .tools + .side > .body { padding-top: var(--bk-space-4); }
+  .frame.listing > .side { grid-area: 1 / 1 / 3 / 2; z-index: 5; max-height: none; border: 0; padding-top: calc(2 * var(--bk-space-3) + var(--bk-control-md)); background: var(--bk-surface); }
+  /* The picture keeps its size behind the list, and with it the view the reader has turned it to. */
+  .frame.listing { grid-template-rows: min(var(--picture), 100cqh) minmax(0, 1fr); }
+  .frame.listing > .stage { visibility: hidden; }
+  .bar { gap: var(--bk-space-3); padding: var(--bk-space-6) var(--bk-space-3) var(--bk-space-2); }
+  .bar > bk-button { margin-bottom: 11px; }
+  .where { font-size: 13px; }
+  .head { gap: var(--bk-space-2); }
+  .head > * { font-size: 19px; }
+  .playing, .line:not(.asks) > .piece.here:not(.edge) { flex-basis: 50%; }
+}
 /* As in the room that is kept: a low player leaves out the line over the title. */
+@container (max-width: 760px) and (max-height: 560px) { .where { display: none; } .bar > bk-button { margin-bottom: 2px; } }
 @container (max-height: 440px) {
-  .wide .where { display: none; }
-  .wide .bar > bk-button { margin-bottom: 6px; }
-  .wide > .tools { padding-block: var(--bk-space-2); }
+  .where { display: none; }
+  .bar > bk-button { margin-bottom: 6px; }
+  .tools { padding-block: var(--bk-space-2); }
 }
 `;

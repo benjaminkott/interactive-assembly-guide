@@ -64,12 +64,12 @@ async function open(name, step, options = {}) {
   });
   await page.goto(`${pages[name]}#step-${step}`);
   await page.locator("assembly-guide canvas").waitFor();
-  return { page, guide: page.locator("assembly-guide"), bars: page.locator("assembly-guide .dot") };
+  return { page, guide: page.locator("assembly-guide") };
 }
 
 for (const [where, options, number, says, name] of [
   ["wide", {}, ".number", "3 / 6", "Weather Sensor"],
-  ["on a phone", PHONE, ".pill", "3/6", "Weather Sensor"],
+  ["on a phone", PHONE, ".number", "3 / 6", "Weather Sensor"],
 ]) {
   test(`${where} the player says the step, its title and the guide's name`, async () => {
     const { page, guide } = await open("esp32-sensor", 3, options);
@@ -105,40 +105,46 @@ test("wide, a click on a piece of the line goes to every step", async () => {
   await page.close();
 });
 
-test("a click or a key on the bars goes to every step", async () => {
-  const { page, guide, bars } = await open("side-table", 2, PHONE);
+test("on a phone a tap in the list goes to every step, and the arrow keys go on from there", async () => {
+  const { page, guide } = await open("side-table", 2, PHONE);
   const step = () => guide.evaluate((g) => g.step);
-  const focused = () => guide.evaluate((g) => g.renderRoot.activeElement?.getAttribute("aria-current"));
+  const rows = guide.locator(".index .row");
   for (let i = 0; i <= 12; i++) {
-    await bars.nth(i).click();
+    await page.getByRole("radio", { name: "All steps" }).tap();
+    assert.equal(await rows.count(), 13);
+    await rows.nth(i).tap();
     assert.equal(await step(), i);
   }
-  assert.equal(await guide.locator('.dot[tabindex="0"]').count(), 1, "one stop for the tab key");
   for (const [key, to] of [
-    ["Home", 0],
-    ["ArrowRight", 1],
-    ["ArrowRight", 2],
-    ["ArrowLeft", 1],
-    ["End", 12],
+    ["ArrowLeft", 11],
+    ["ArrowLeft", 10],
+    ["ArrowRight", 11],
+    ["ArrowRight", 12],
   ]) {
     await page.keyboard.press(key);
     await guide.evaluate((g) => g.updateComplete);
     assert.equal(await step(), to, key);
-    assert.equal(await focused(), "step", `the focus goes along with ${key}`);
+    assert.ok(await guide.evaluate((g) => g.renderRoot.activeElement !== null), `the focus stays with ${key}`);
   }
   await page.close();
 });
 
 test("28 steps on a phone can be touched, and the one that is on is in sight", async () => {
-  const { page, guide, bars } = await open("long", 28, PHONE);
+  const { page, guide } = await open("long", 28, PHONE);
   for (const step of [28, 14, 1]) {
     await guide.evaluate(async (g, step) => {
       g.step = step;
       await g.updateComplete;
     }, step);
-    const { x, width, height } = await bars.nth(step).boundingBox();
+    await page.getByRole("radio", { name: "All steps" }).tap();
+    await page.waitForTimeout(150);
+    const list = await guide.locator(".index").boundingBox();
+    const row = guide.locator(".index .row").nth(step);
+    assert.equal(await row.getAttribute("aria-current"), "step");
+    const { x, y, width, height } = await row.boundingBox();
     assert.ok(width >= 24 && height >= 44, `${width} × ${height}`);
     assert.ok(x >= 0 && x + width <= 390, `step ${step} at ${x}`);
+    assert.ok(y >= list.y && y + height <= list.y + list.height, `step ${step} at ${y}`);
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.close();
@@ -186,7 +192,8 @@ test("a view the player chose shows all that stands still, above the slider", as
         const plan = stage.timeline.steps[g.step - 1];
         const { clientWidth: w, clientHeight: h } = root.querySelector(".stage");
         const moved = new Set(plan.runs.flatMap((r) => r.ways.flatMap((way) => stage.timeline.members(way.what))));
-        const low = root.querySelector(".bar").offsetTop;
+        // Where the room for the words begins; the ground that fades in above it covers nothing.
+        const low = root.querySelector(".room-low").offsetTop;
         const over = [];
         stage.camera.updateMatrixWorld();
         for (const [part, { mesh, box }] of stage.parts) {

@@ -27,7 +27,7 @@ import { styles } from "./styles.js";
 import type { Opening } from "./camera-stage.js";
 import type { Edges, FilmShape } from "./film-size.js";
 import { kindsOf, takeAlong, takeAlongStyles } from "./take-along.js";
-import { followPage, titleBar, titleBarStyles, type Stop, type TitleBar } from "./title-bar.js";
+import type { Stop, TitleBar } from "./title-bar.js";
 import {
   askedAgain,
   addressOf,
@@ -69,7 +69,7 @@ import {
 } from "./asking.js";
 import { TOGETHER } from "./ending.js";
 import type { Timeline, Built, Mark, Round, StepPlan } from "./timeline.js";
-import { controlsStyles, lineOf, NARROW, type Piece, viewOf, wordsOf } from "./controls.js";
+import { controlsStyles, lineOf, type Piece, viewOf, wordsOf } from "./controls.js";
 import { roomFor, roomIn, roomStyles, tellRoom } from "./room.js";
 import { hexOf, Over, overStyles, written } from "./over.js";
 import { seatList, stepList, stepListStyles, stepRows, type StepRow } from "./step-list.js";
@@ -111,9 +111,6 @@ const counted = (r: Row) => (r.count > 1 ? `${r.name} ×\u00a0${r.count}` : r.na
 /** Seconds until a jump's old picture is gone, and until the new one is there. */
 const GONE = 0.18;
 const THERE = 0.45;
-/** Whether a key was pressed on the bars of the steps. */
-const onBars = (e: KeyboardEvent): boolean =>
-  e.composedPath().some((x) => x instanceof Element && x.classList.contains("dots"));
 const note = (n: NonNullable<Guide["steps"][number]["notes"]>[number]): { kind: string; text: GuideText } =>
   typeof n === "object" && "text" in n && "kind" in n
     ? (n as { kind: string; text: GuideText })
@@ -151,7 +148,6 @@ export class AssemblyGuide extends LitElement {
     overStyles,
     styles,
     roomStyles,
-    titleBarStyles,
     controlsStyles,
     askingStyles,
     contentsStyles,
@@ -246,17 +242,11 @@ export class AssemblyGuide extends LitElement {
   private raf = 0;
   private last = 0;
   private loading: AbortController | null = null;
-  /** Whether the controls stand in the picture; a narrow player has the bar above it. */
-  private wide = true;
   private sized = new ResizeObserver(() => {
-    if (this.wide !== this.isWide()) {
-      this.requestUpdate();
-    }
     // A canvas of another size is empty, and the next frame may be far away: it is drawn before the browser shows it.
     this.keepRoom();
     this.stage?.resize();
     this.stage?.tick(0);
-    followPage(this.renderRoot);
   });
   private unwatch = () => {};
   private motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -533,10 +523,6 @@ export class AssemblyGuide extends LitElement {
     const counts = chapters.length ? chapters.map((_, i) => numbered(places, i).length) : [numbered(places).length];
     const longest = Math.max(...pages.map((p) => numberOf(p).length), 1);
     return `${"0".repeat(longest)} / ${Math.max(...counts)}`;
-  }
-  private isWide(): boolean {
-    const width = Number.parseFloat(getComputedStyle(this).width);
-    return Number.isNaN(width) ? this.wide : width > NARROW;
   }
   private keepRoom(): void {
     const host = this.renderRoot.querySelector<HTMLElement>(".stage");
@@ -1190,7 +1176,7 @@ export class AssemblyGuide extends LitElement {
       this.step = before;
     }
   }
-  /** Goes to a place of the bar: its first page, or its question where it has none. */
+  /** Goes to a place of the line: its first page, or its question where it has none. */
   private go(place: Place): void {
     const page = this.loaded!.pages.findIndex((p) => p.place === place) + 1;
     if (!page) {
@@ -1584,10 +1570,6 @@ export class AssemblyGuide extends LitElement {
       this.next();
     } else if (e.key === "ArrowLeft") {
       this.previous();
-    } else if (e.key === "Home" && onBars(e)) {
-      this.show(0);
-    } else if (e.key === "End" && onBars(e)) {
-      this.show(this.count + 1);
     } else {
       return;
     }
@@ -2129,7 +2111,7 @@ export class AssemblyGuide extends LitElement {
     return (this.views = { choice, flat: names.length < 3 && Math.max(size.x, size.y) > 1.3 * size.z, all });
   }
 
-  /** What the title bar says on a page; the film has it drawn. */
+  /** What the player says about a page; the film has it drawn. */
   top(now = this.step): TitleBar {
     const { guide, pages, places, chapters } = this.loaded!;
     const w = words(this.language);
@@ -2197,7 +2179,10 @@ export class AssemblyGuide extends LitElement {
       ...(above && { above }),
     };
   }
+  /** How high the picture was when the list was opened. */
+  private kept = 0;
   private turnList = (list: boolean): void => {
+    this.kept = this.renderRoot.querySelector<HTMLElement>(".stage")!.offsetHeight;
     this.listing = list;
   };
   /** The list of all steps; `inside` stands under the current one. */
@@ -2278,7 +2263,7 @@ export class AssemblyGuide extends LitElement {
     }
     return stops;
   }
-  /** The one line of a wide player: like the bar's, but in a chapter the other chapters and the two ends are there as well. */
+  /** The line: in a chapter the other chapters and the two ends are there as well. */
   private piecesOf({ stops }: TitleBar): Piece[] {
     const { guide, pages } = this.loaded!;
     const here = (this.asking !== null ? this.placeOf(this.asking) : pages[this.step - 1]?.place)?.chapter ?? null;
@@ -2330,7 +2315,6 @@ export class AssemblyGuide extends LitElement {
     ) {
       return;
     }
-    followPage(this.renderRoot);
     const body = this.renderRoot.querySelector(".body");
     if (body) {
       body.scrollTop = 0;
@@ -2383,8 +2367,6 @@ export class AssemblyGuide extends LitElement {
     const way = choices[(mark === "start" ? this.loaded.chapters[place!.chapter!]!.choice : place?.choice) ?? -1];
     const plays = !asked && (moves.length > 0 || (end && !this.calm));
     const top = this.bare ? null : this.top();
-    this.wide = this.isWide();
-    const wide = top !== null && this.wide;
     const told = html`<p class="text">${this.say(step?.text)}</p>
         ${
           step?.notes?.length || this.untold(now)
@@ -2396,21 +2378,20 @@ export class AssemblyGuide extends LitElement {
             : nothing
         }`;
     const tells = Boolean(this.say(step?.text) || step?.notes?.length || this.untold(now));
-    const listing = wide && this.listing;
-    return html`<section class="frame ${wide ? "wide" : ""}" aria-label=${this.say(guide.title)}>
-      ${top && !wide ? titleBar(top, this.along) : nothing}
+    const listing = top !== null && this.listing;
+    return html`<section class="frame ${listing ? "listing" : ""}" style=${listing ? `--picture:${this.kept}px` : nothing} aria-label=${this.say(guide.title)}>
       <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
         ${
           this.bare
             ? nothing
-            : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar" ?hidden=${!plays && !wide}><bk-button ?hidden=${!plays} floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
-          <div class="scrub">${wide ? wordsOf(top!) : nothing}${lineOf(wide ? this.piecesOf(top!) : [], { moves: plays || !wide, asks: asked !== null, name: w.steps }, html`<bk-input-slider .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider>`)}</div></div>`
+            : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar"><bk-button ?hidden=${!plays} floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
+          <div class="scrub">${wordsOf(top!)}${lineOf(this.piecesOf(top!), { moves: plays, asks: asked !== null, name: w.steps }, html`<bk-input-slider .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider>`)}</div></div>`
         }
         ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}</div>
       ${
         this.bare
           ? nothing
-          : html`${wide ? html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div>` : nothing}<div class="side"><div class="told" role="status">${this.told}</div>${
+          : html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div><div class="side"><div class="told" role="status">${this.told}</div>${
               listing
                 ? this.allSteps(tells && !mark && !asked ? told : null)
                 : html`<div class="body">${
@@ -2516,7 +2497,7 @@ export class AssemblyGuide extends LitElement {
     };
     return html`<details class="more" @toggle=${show}><summary>${w.phone}</summary>${this.code ? html`<div class="phone"><span class="code" .innerHTML=${this.code}></span><p>${w.phoneScan}</p></div>` : nothing}</details>`;
   }
-  /** The menu of the title bar: the guide on paper or as a video. */
+  /** The menu beside the switch: the guide on paper or as a video. */
   private get along() {
     const kinds = kindsOf(this.exports);
     if (!kinds.pdf && !kinds.video) {
@@ -2529,7 +2510,6 @@ export class AssemblyGuide extends LitElement {
       chapters: this.contents().filter((c) => this.pagesOf(c.index).length),
       taking: this.taking,
       words: words(this.language),
-      small: this.wide,
       take: (chapter) => {
         this.taking = chapter;
       },

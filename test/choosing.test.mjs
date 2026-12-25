@@ -499,17 +499,20 @@ test("on a phone the guide's name keeps off the title, however long either is", 
   for (const width of [390, 320, 600, 390]) {
     await page.setViewportSize({ width, height: 780 });
     await page.waitForTimeout(150);
-    const [title, name, seen] = await guide.evaluate((g) => {
+    const [title, name, stage, seen] = await guide.evaluate((g) => {
       const words = document.createRange();
       words.selectNodeContents(g.renderRoot.querySelector("h2"));
       const name = g.renderRoot.querySelector(".name");
-      return [
-        words.getBoundingClientRect().right,
-        name.getBoundingClientRect().left,
-        getComputedStyle(name).visibility,
-      ];
+      return [words, name, g.renderRoot.querySelector(".stage")]
+        .map((x) => {
+          const { left, top, right, bottom } = x.getBoundingClientRect();
+          return { left, top, right, bottom };
+        })
+        .concat(name.checkVisibility({ visibilityProperty: true }));
     });
-    assert.ok(seen === "hidden" || name >= title + 8, `${width}: ${title} and ${name}`);
+    const about = `${width}: ${JSON.stringify([title, name, stage])}`;
+    assert.ok(seen && name.bottom <= title.top + 4, about);
+    assert.ok(name.right <= stage.right && title.right <= stage.right && title.bottom < stage.bottom - 30, about);
   }
   await context.close();
 });

@@ -1,4 +1,4 @@
-/** The button in the title bar that gives the guide along: on paper, or as a video, wide or tall. */
+/** The button beside the switch that gives the guide along: on paper, or as a video, wide or tall. */
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { FilmShape } from "./film-size.js";
 import type { Words } from "./words.js";
@@ -15,8 +15,6 @@ export interface TakeAlong {
   /** What is offered. */
   kinds: { pdf: boolean; video: boolean };
   words: Words;
-  /** The button is its icon alone, and says its name when it is pointed at. */
-  small: boolean;
   take: (chapter: number | null) => void;
   sheet: () => void;
   film: (shape: FilmShape) => void;
@@ -47,7 +45,7 @@ export function takeAlong(t: TakeAlong): TemplateResult {
   const w = t.words;
   const films = typeof t.making === "number";
   return html`<bk-popover class="along" label=${w.take} placement="bottom-end">
-    <bk-button slot="trigger" icon="download" label=${films ? `${w.filming}, ${t.making} %` : w.take} ?hide-tooltip=${!t.small} ?loading=${t.making === "sheet"}>${films ? html`<span class="percent">${t.making} %</span>` : t.small ? nothing : html`<span class="word">${w.take}</span>`}</bk-button>
+    <bk-button slot="trigger" icon="download" label=${films ? `${w.filming}, ${t.making} %` : w.take} ?loading=${t.making === "sheet"}>${films ? html`<span class="percent">${t.making} %</span>` : nothing}</bk-button>
     <div class="kinds">${
       films
         ? html`<bk-progress label=${w.filming} value=${t.making as number} show-value></bk-progress><bk-button class="stop" @click=${t.stop}>${w.stop}</bk-button>`
@@ -90,5 +88,4 @@ export const takeAlongStyles = css`
 .kind small { display: block; margin-top: 2px; color: var(--bk-text-muted); font-size: var(--bk-text-sm); font-weight: var(--bk-weight-normal, 400); }
 .kinds .stop { justify-self: end; margin-top: var(--bk-space-2); }
 .percent { font-variant-numeric: tabular-nums; }
-@container (max-width: 760px) { .along .word { display: none; } .along bk-button:has(.word) { --bk-button-gap: 0px; } }
 `;

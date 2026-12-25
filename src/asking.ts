@@ -257,7 +257,7 @@ export const askingStyles = css`
 @keyframes write { from { stroke-dashoffset: 40; } }
 @container (max-width: 760px) {
   /* The cards need the height more than the text, which says the same once more and can be scrolled. */
-  .frame:has(.ways) .side { max-height: 36cqh; }
+  .frame:not(.listing):has(.ways) > .side { max-height: 36cqh; }
   .ways { gap: var(--bk-space-2); padding: max(var(--bk-space-3), var(--room-above, 0px)) var(--bk-space-3) max(var(--bk-space-3), var(--room-below, 0px)); }
   .label { gap: var(--bk-space-2); padding: var(--bk-space-2) var(--bk-space-3); font-size: var(--bk-text-md); }
   .things .pic { width: 36px; }

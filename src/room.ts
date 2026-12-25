@@ -39,7 +39,7 @@ export const roomStyles = css`
 .kept { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 /* However long a title is, the model keeps the larger part of a small picture. */
 .room-top, .room-low { position: absolute; inset-inline: 0; box-sizing: border-box; overflow: hidden; }
-.room-top { display: none; top: 0; height: 56px; max-height: 20%; }
+.room-top { display: none; top: 0; height: calc(var(--bk-space-3) + var(--bk-control-md) + var(--bk-space-2)); max-height: 20%; }
 .room-low {
   bottom: 0;
   max-height: 40%;

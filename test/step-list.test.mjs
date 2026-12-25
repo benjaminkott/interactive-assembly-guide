@@ -360,6 +360,10 @@ test("30 steps: the list opens where the reader is, at the beginning, in the mid
       has.every((n) => near.includes(n)),
       `${step}: ${near}`,
     );
+    const lefts = await guide
+      .locator(".index .called")
+      .evaluateAll((all) => all.map((e) => Math.round(10 * e.getBoundingClientRect().left)));
+    assert.equal(new Set(lefts).size, 1, `${step}: the titles stand in one line`);
     if (step) {
       const [row, box] = await Promise.all(
         [".index [aria-current]", ".index"].map((s) => guide.locator(s).boundingBox()),
@@ -399,14 +403,27 @@ test("in German the switch has its words, and they fit in the narrowest wide pla
   }
 });
 
-test("a player without words and a narrow one have no switch and no list", async () => {
+test("an open list stays open when the player gets narrow or wide, with the current step in sight", async () => {
+  const { page, guide, now, side, row } = await open("side-table", "#step-8");
+  await side("All steps").click();
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1200, height: 750 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(150);
+    const at = await now();
+    assert.deepEqual([at.on, at.list, at.body], ["list", true, false]);
+    assert.ok((await seen(guide)).includes("8"), JSON.stringify(viewport));
+  }
+  await row("Lock the cams").click();
+  assert.deepEqual([(await now()).title, (await now()).list], ["Lock the cams", false]);
+  await page.close();
+});
+
+test("a player without words has no switch and no list", async () => {
   const { page, guide, side } = await open("side-table", "#step-8");
   await side("All steps").click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await guide.locator(".top").waitFor();
-  assert.equal(await guide.locator("bk-segmented, .index").count(), 0);
-  assert.equal(await guide.locator(".body").count(), 1);
-  await page.setViewportSize({ width: 1200, height: 750 });
   await guide.evaluate(async (g) => {
     g.bare = true;
     await g.updateComplete;

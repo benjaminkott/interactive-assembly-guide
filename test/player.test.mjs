@@ -1161,8 +1161,7 @@ test("cables: the pins have their names before a plug comes, both ends go on, an
 test("a dozen cables on a phone keep their names apart, and follow boards that are turned over", async () => {
   const { page, problems, guide } = await open(single("wires", "test/fixtures"), {
     reducedMotion: "reduce",
-    // 56 more than the phone has: as much as the title bar takes, until it gives way to the words in the picture.
-    viewport: { width: 390, height: 844 + 56 },
+    viewport: { width: 390, height: 844 },
   });
   const seen = await guide.evaluate(async (g) => {
     const out = [];
