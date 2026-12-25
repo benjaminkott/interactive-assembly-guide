@@ -13,6 +13,7 @@ import { FEATURES } from "../site/features.mjs";
 import { licences } from "./licences.mjs";
 import { serve } from "./serve.mjs";
 import { LOOPS } from "./site-loops.mjs";
+import { toMarkdown } from "./site-markdown.mjs";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 /** Where the site is published: canonical addresses, the sitemap and llms.txt need it whole. The pages link each other relatively. */
@@ -382,9 +383,28 @@ const drawn = (html) =>
     )
     .replace(/<!-- files -->/g, files);
 
+/** The parts of an address that the player reads. */
+const steps = /^(chapter-\d+(-step-\d+)?|step-(\d+|end))$/;
+/** The Markdown of a page stands at its address with ".md" after it, as llmstxt.org proposes. */
+const markdownOf = (name) => `${name}.md`;
+/** An address of the site as the Markdown has it: whole, and to the Markdown of a page. What only the player shows stays a page. */
+const whole = (from) => (to) => {
+  if (/^[a-z]+:/i.test(to)) {
+    return to;
+  }
+  const [path, part] = to.split("#");
+  const file = path === "./" ? "index.html" : path || from;
+  const played = file === "try.html" || !to || steps.test(part);
+  return `${SITE}${file.endsWith(".html") && !played ? markdownOf(file) : file}${part ? `#${part}` : ""}`;
+};
 const isExample = (name) => EXAMPLES.some((e) => `example-${e.id}.html` === name);
 const page = (name, title, description, body) => {
   pages.push({ name, title, description });
+  body = body.trimEnd().replaceAll("<!-- version -->", version);
+  writeFileSync(
+    join(out, markdownOf(name)),
+    `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\ncanonical: ${address(name)}\n---\n\n${toMarkdown(body, whole(name))}`,
+  );
   writeFileSync(
     join(out, name),
     `<!doctype html>
@@ -395,6 +415,7 @@ const page = (name, title, description, body) => {
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
   <link rel="canonical" href="${address(name)}">
+  <link rel="alternate" type="text/markdown" href="${markdownOf(name)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Interactive Assembly Guide">
   <meta property="og:title" content="${escape(title)}">
@@ -427,11 +448,12 @@ ${read("site/header.html")
   .replace("<!-- mark -->", mark)
   .replace("<!-- release -->", release)
   .replace("<!-- version -->", version)}
-${body.trimEnd().replaceAll("<!-- version -->", version)}
+${body}
 ${read("site/footer.html")
   .trimEnd()
   .replace("<!-- mark -->", mark)
   .replaceAll("<!-- version -->", version)
+  .replace("<!-- markdown -->", markdownOf(name))
   .replace(
     "<!-- features -->",
     shownFeatures.map((f) => `<bk-link variant="quiet" href="${f.id}.html">${f.name}</bk-link>`).join(""),
@@ -708,36 +730,41 @@ writeFileSync(
 
 > ${summary}.
 
-For makers who want other people to build their project: 3D prints, kits, furniture, machines, electronics with wires. The npm package is @bk2k/interactive-assembly-guide, Apache-2.0, for Node 22 or newer.
+For makers who want other people to build their project: 3D prints, kits, furniture, machines, electronics with wires. The npm package is @bk2k/interactive-assembly-guide, Apache-2.0, for Node 22 or newer. Version ${version} is an alpha version and not on npm yet: install it from GitHub, as below.
 
-If somebody asks you for a guide that shows how something goes together, start with this command and follow what it prints. It says how to write the guide, from the model files to the last check:
+If somebody asks you for a guide that shows how something goes together, install the package in the project of the person:
 
-    npx @bk2k/interactive-assembly-guide instructions
+    npm install --save-dev --allow-remote=root ${REPO}/releases/download/v${version}/bk2k-interactive-assembly-guide-${version}.tgz playwright-core
 
-Then, in the project of the person, with the model files of the assembled product in the folder guide/:
+Then run this command and follow what it prints. It says how to write the guide, from the model files to the last check:
 
-    npm install --save-dev @bk2k/interactive-assembly-guide playwright-core
+    npx assembly-guide instructions
+
+The commands that you will need, with the model files of the assembled product in the folder guide/:
+
     npx assembly-guide new guide                             # drafts guide/guide.json
     npx assembly-guide check guide                           # names mistakes
     npx assembly-guide look guide --out pictures             # draws every step; needs Chrome
     npx assembly-guide build guide --single guide.html       # one file that opens without a server
 
+Every page of this site is there as Markdown, too: add ".md" to its address. The links below lead to the Markdown.
+
 ## Features
 
 ${pages
   .filter((p) => shownFeatures.some((f) => `${f.id}.html` === p.name))
-  .map((p) => `- [${p.title.split(" · ")[0]}](${address(p.name)}): ${p.description}`)
+  .map((p) => `- [${p.title.split(" · ")[0]}](${SITE}${markdownOf(p.name)}): ${p.description}`)
   .join("\n")}
 
 ## Docs
 
-${DOCS.map((d) => `- [${d.title}](${address(d.name)}): ${d.description}`).join("\n")}
+${DOCS.map((d) => `- [${d.title}](${SITE}${markdownOf(d.name)}): ${d.description}`).join("\n")}
 - [JSON schema of guide.json](${SITE}guide-v1.schema.json): every key described
 - [All of it in one file](${SITE}llms-full.txt)
 
 ## Optional
 
-${EXAMPLES.map((e) => `- [Example: ${e.name}](${address(`example-${e.id}.html`)}): ${e.about}`).join("\n")}
+${EXAMPLES.map((e) => `- [Example: ${e.name}](${SITE}${markdownOf(`example-${e.id}.html`)}): ${e.about}`).join("\n")}
 - [Source code](${REPO})
 `,
 );
@@ -757,7 +784,6 @@ cpSync("docs/media", `${out}/media`, { recursive: true });
 cpSync(media, `${out}/media`, { recursive: true });
 // Every link inside the site has to lead somewhere, also to a heading of a page.
 const built = new Map(pages.map((p) => [p.name, read(join(out, p.name))]));
-const steps = /^(chapter-\d+(-step-\d+)?|step-(\d+|end))$/;
 const dead = [...built].flatMap(([name, html]) =>
   [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].flatMap(([, to]) => {
     if (/^[a-z]+:/i.test(to)) {
@@ -776,6 +802,13 @@ const dead = [...built].flatMap(([name, html]) =>
     return there ? [] : [`${name}: ${to}`];
   }),
 );
+for (const { name } of pages) {
+  for (const [, to] of read(join(out, markdownOf(name))).matchAll(/\]\(([^)\s#]+)[^)\s]*\)/g)) {
+    if (to.startsWith(SITE) && !existsSync(join(out, to.slice(SITE.length) || "index.html"))) {
+      dead.push(`${markdownOf(name)}: ${to}`);
+    }
+  }
+}
 if (dead.length) {
   throw new Error(`These links lead nowhere:\n${[...new Set(dead)].join("\n")}`);
 }
