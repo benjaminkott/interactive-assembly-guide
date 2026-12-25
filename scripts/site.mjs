@@ -385,8 +385,8 @@ const drawn = (html) =>
 
 /** The parts of an address that the player reads. */
 const steps = /^(chapter-\d+(-step-\d+)?|step-(\d+|end))$/;
-/** The Markdown of a page stands at its address with ".md" after it, as llmstxt.org proposes. */
-const markdownOf = (name) => `${name}.md`;
+/** The Markdown of a page stands beside it: wires.html and wires.md. */
+const markdownOf = (name) => name.replace(/\.html$/, ".md");
 /** An address of the site as the Markdown has it: whole, and to the Markdown of a page. What only the player shows stays a page. */
 const whole = (from) => (to) => {
   if (/^[a-z]+:/i.test(to)) {
@@ -747,7 +747,7 @@ The commands that you will need, with the model files of the assembled product i
     npx assembly-guide look guide --out pictures             # draws every step; needs Chrome
     npx assembly-guide build guide --single guide.html       # one file that opens without a server
 
-Every page of this site is there as Markdown, too: add ".md" to its address. The links below lead to the Markdown.
+Every page of this site is there as Markdown, too: write ".md" in place of ".html" (the first page is index.md). The links below lead to the Markdown.
 
 ## Features
 
