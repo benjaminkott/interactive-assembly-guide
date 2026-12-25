@@ -763,6 +763,12 @@ export class Stage {
     this.arrows.forget();
     this.stale = true;
   }
+  /** Steps back or comes nearer until all of the step fills the picture; the reader's own turn stays. */
+  gather(): void {
+    this.framing.gather();
+    this.arrows.forget();
+    this.stale = true;
+  }
   /** Back to the view the page has. */
   home(): void {
     this.framing.home();

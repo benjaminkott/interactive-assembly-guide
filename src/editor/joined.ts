@@ -1,4 +1,5 @@
 /** What holds together when a step ends: the things that lie there, what they are called, and what is not joined yet. */
+import { Vector3 } from "three";
 import type { WrittenGuide } from "../format.js";
 import { alike } from "./floor.js";
 import type { Room } from "./room.js";
@@ -43,7 +44,15 @@ export function thingsAt(work: Work, at: number): Thing[] {
   const there = new Set(rest);
   const together = (a: string, b: string) => {
     const [p, q] = [poses.get(a)!, poses.get(b)!];
-    return alike(p, q) || Boolean(p.bent ?? q.bent) || room.touch(room.boxAt(a, p), room.boxAt(b, q));
+    if (alike(p, q) || (p.bent ?? q.bent)) {
+      return true;
+    }
+    // A dowel that is only halfway in is joined. Two things that lie side by side on the floor are not, though they may touch.
+    const off = (n: string) => {
+      const at = new Vector3(...room.middle(n));
+      return at.clone().applyMatrix4(p).distanceTo(at.applyMatrix4(q));
+    };
+    return Math.min(off(a), off(b)) < 0.15 * room.size && room.touch(room.boxAt(a, p), room.boxAt(b, q));
   };
   const out: Thing[] = [];
   for (const first of there) {

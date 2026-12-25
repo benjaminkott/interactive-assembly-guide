@@ -37,6 +37,7 @@ import "@bk2k/ui/icons/arrow-down.js";
 import "@bk2k/ui/icons/arrow-up.js";
 import "@bk2k/ui/icons/book-2.js";
 import "@bk2k/ui/icons/call-split.js";
+import "@bk2k/ui/icons/arrow-forward.js";
 import "@bk2k/ui/icons/check-circle.js";
 import "@bk2k/ui/icons/check.js";
 import "@bk2k/ui/icons/close.js";

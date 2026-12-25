@@ -3,6 +3,7 @@ import { html, nothing } from "lit";
 import { Vector3 } from "three";
 import { DOING, say, type GuideText } from "../format.js";
 import type { GuideEditor } from "./app.js";
+import { takeOut } from "./build.js";
 import { nameOfNode, turnWords } from "./handles.js";
 import { cable } from "./kept.js";
 import { dot, unit, wayOf, type Member, type Stage, type V } from "./moves.js";
@@ -10,7 +11,7 @@ import { beginsThere, canChange, matrixAt, originOf, routeOf, twinsOf, type Rout
 import { listed } from "./shown.js";
 import { afterwards } from "./step-pane.js";
 import { picture } from "./steps-pane.js";
-import { addPart, movePart, movePlace, removePart, splitStep } from "./steps.js";
+import { movePart, movePlace, splitStep } from "./steps.js";
 import { remove, set } from "./text.js";
 import { mm, setEnd, setTurned, setWay, told } from "./ways.js";
 
@@ -61,13 +62,6 @@ export function partsSection(app: GuideEditor) {
 
 // ── A part from elsewhere ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Everything that is in place before a step. */
-function before(app: GuideEditor, step: number): Set<string> {
-  const work = app.work!;
-  const at = work.seenAs(step);
-  const seen = at ? work.plan.timeline.steps[at - 1]!.visible : [];
-  return new Set([...seen, ...work.members(step).flatMap((m) => (m.what ? work.room.own(m.what) : []))]);
-}
 function adder(app: GuideEditor) {
   const work = app.work!;
   const step = work.step!;
@@ -80,15 +74,13 @@ function adder(app: GuideEditor) {
           .filter((m) => m.what && !here.has(m.what))
           .map((m) => ({ m, i })),
   );
-  if (!work.loose.length && !elsewhere.length) {
+  if (!elsewhere.length) {
     return nothing;
   }
-  const add = (what: string) => app.does(addPart(work.text, step, what, work.room.comes(what, before(app, step)) as V));
   // There may be many of them, so their pictures are only drawn when somebody looks.
   const small = (id: string | null) => (app.adding ? picture(app, id) : nothing);
-  return html`<bk-menu filter filter-label="Find a part" placement="bottom-start" @open=${() => (app.adding = true)} @close=${() => (app.adding = false)}><bk-button slot="trigger" size="sm" variant="ghost" flush="start" icon="add">Add a part</bk-button>
-    ${work.loose.length ? html`<bk-menu-label>In no step</bk-menu-label>${work.loose.map((id) => html`<bk-menu-item value=${id} description=${id} @click=${afterwards(() => add(id))}>${small(id)}${work.name(id)}</bk-menu-item>`)}` : nothing}
-    ${elsewhere.length ? html`<bk-menu-label>From another step</bk-menu-label>${elsewhere.map(({ m, i }) => html`<bk-menu-item value="${i} ${m.move} ${m.nth}" description="${m.what}, step ${i + 1}" @click=${afterwards(() => app.does(movePart(work.text, i, m.move, m.nth, step)))}>${small(m.what)}${work.name(m.what!)}</bk-menu-item>`)}` : nothing}</bk-menu>`;
+  return html`<bk-menu filter filter-label="Find a part" placement="bottom-start" @open=${() => (app.adding = true)} @close=${() => (app.adding = false)}><bk-button slot="trigger" size="sm" variant="ghost" flush="start" icon="add">Take a part from another step</bk-button>
+    ${elsewhere.map(({ m, i }) => html`<bk-menu-item value="${i} ${m.move} ${m.nth}" description="${m.what}, step ${i + 1}" @click=${afterwards(() => app.does(movePart(work.text, i, m.move, m.nth, step)))}>${small(m.what)}${work.name(m.what!)}</bk-menu-item>`)}</bk-menu>`;
 }
 
 // ── How it comes in ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -120,7 +112,7 @@ function wayEditor(app: GuideEditor, row: Row, member: Member) {
     <bk-menu-item icon="arrow-down" ?disabled=${m === count - 1} @click=${afterwards(() => app.does(movePlace(text, step, m, m + 1)))}>Move later in this step</bk-menu-item>
     <bk-menu-item icon="call-split" ?disabled=${m === 0} description="This part and all later parts go to a new step" @click=${afterwards(split)}>Split the step here</bk-menu-item>
     <bk-menu-divider></bk-menu-divider>
-    <bk-menu-item icon="delete" tone="danger" description=${together ? all : ""} @click=${afterwards(() => app.does(removePart(text, step, m, nth)))}>Remove from this step</bk-menu-item></bk-menu>`;
+    <bk-menu-item icon="delete" tone="danger" description=${together ? all : ""} @click=${afterwards(() => app.does(takeOut(text, step, m, nth)))}>Remove from this step</bk-menu-item></bk-menu>`;
   const other = html`<bk-menu filter filter-label="Find a step" placement="bottom-start"><bk-button slot="trigger" size="sm" variant="ghost" flush="start" icon="swap-horiz">Move to another step</bk-button>
     ${mates > 0 ? html`<bk-text slot="header" variant="small" muted>${together ? `These parts move together: ${all}.` : `This moves only ${member.what}.`}</bk-text>` : nothing}
     ${work.steps.map((s, i) => (i === step ? nothing : html`<bk-menu-item value=${i} @click=${afterwards(() => app.does(movePart(text, step, m, nth, i)))}>${i + 1}. ${say(s.title, work.language)}</bk-menu-item>`))}</bk-menu>`;

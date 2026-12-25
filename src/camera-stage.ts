@@ -1,7 +1,7 @@
 /** The camera: where it stands for a page, how it flies there, what the reader turns, and that the slider does not cover what matters. */
 import { Box3, MathUtils, type PerspectiveCamera, Raycaster, Sphere, Spherical, Vector2, Vector3 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ease, type Cue, type Stand, type Timeline } from "./timeline.js";
+import { ease, type Cue, Stand, type Timeline } from "./timeline.js";
 import type { View } from "./format.js";
 import { Sight } from "./arrow.js";
 import { corners, looking, type Near } from "./layout.js";
@@ -214,6 +214,21 @@ export class CameraStage {
       this.goRound();
     }
   }
+  /** Everything of the page is in the picture again, seen from the side the reader has turned it to. */
+  gather(): void {
+    const to = this.aimed && this.measure(this.aimed.step, this.aimed.view);
+    if (to) {
+      this.fly = null;
+      const { target } = this.controls;
+      const off = this.camera.position.clone().sub(target).normalize();
+      target.copy(to.middle);
+      this.camera.position.copy(target).addScaledVector(off, this.far);
+      this.camera.lookAt(target);
+      if (to.changed) {
+        this.stage.framed();
+      }
+    }
+  }
   /** Draws no larger than `most` pixels for a unit of the model; false when that was so already. */
   atMost(most: number): boolean {
     if (most === this.most) {
@@ -371,6 +386,11 @@ export class CameraStage {
         ? [0, ...plan.runs.map((r) => (r.from + r.to) / 2), plan.length]
         : [0]) {
       room.union(this.parts.bounds(names, this.stage.poses(step, time)));
+    }
+    if (room.isEmpty()) {
+      // Nothing is there yet: the room for the whole product.
+      const all = [...this.parts.keys()];
+      room.copy(this.parts.bounds(all, new Map(all.map((n) => [n, new Stand()]))));
     }
     if (room.isEmpty()) {
       return null;

@@ -11,6 +11,7 @@ import { keptIn, type Kept } from "./kept.js";
 import type { V } from "./moves.js";
 import { joinedSection } from "./joined-pane.js";
 import { remedyFor, type Remedy } from "./remedy.js";
+import { traySection } from "./tray-pane.js";
 import { partsSection } from "./way-pane.js";
 import { addPart, addStep, joinStep, moveStep, removeStep } from "./steps.js";
 import { remove, set, type Path } from "./text.js";
@@ -238,7 +239,7 @@ export function stepPane(app: GuideEditor) {
     return html`<bk-stack gap="6">
       <bk-stack gap="4">${field(app, [...path, "title"], "Title", own.title, { needed: true })}
       ${field(app, [...path, "text"], "Instruction", own.text, { long: true, hint: own.text ? "" : "Tell the reader what to do, in one to three short sentences." })}${hints(app)}</bk-stack>
-      ${partsSection(app)}${joinedSection(app)}
+      ${traySection(app)}${partsSection(app)}${joinedSection(app)}
       ${notes(app)}${camera(app)}${keptSection(app, keptIn(work.written, step!, work.language))}</bk-stack>`;
   };
   // One button for both, so that the keyboard stays on it from the first page to the last step.

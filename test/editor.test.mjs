@@ -603,14 +603,122 @@ test("steps are dragged to another place, and parts go to another step, out of t
     eleven,
   );
   // It is in no step now, and comes back with a way of its own.
-  await button(page, "Add a part").click();
-  await page.getByRole("menuitem").first().click();
+  await page.locator(".tile").first().focus();
+  await page.keyboard.press("Enter");
+  await button(page, "Put it here").click();
   await page.waitForFunction(
     (n) => (document.querySelector("guide-editor").work.steps[10].moves?.length ?? 0) === n,
     eleven,
   );
   const back = valueOf(await text(page)).steps[10].moves.at(-1);
   assert.ok(back.from.some((x) => x !== 0));
+  await done(page);
+});
+
+/** How many parts are in no step. */
+const loose = (page) => page.evaluate(() => document.querySelector("guide-editor").work.loose.length);
+const left = (page, n) =>
+  page.waitForFunction((n) => document.querySelector("guide-editor").work.loose.length === n, n);
+const tile = (page, name) => page.locator(".tile", { hasText: name }).first();
+const moves = async (page) => (valueOf(await text(page)).steps[0].moves ?? []).map((m) => m.what);
+async function apart(page) {
+  await ready(page);
+  await button(page, "Start with no steps").click();
+  await heading(page, "Step 1 of 1").waitFor();
+  await page.getByText("Nothing is here yet. Take a part.").waitFor();
+}
+
+test("a guide is built from nothing with the keys alone: parts are laid down, joined, rolled over and stood up", async () => {
+  const page = await open("?example=side-table");
+  const { keyboard } = page;
+  await apart(page);
+  const all = await loose(page);
+  const take = async (name) => {
+    await tile(page, name).focus();
+    await keyboard.press("Enter");
+    await button(page, "Cancel").waitFor();
+  };
+  await take("Leg A");
+  await button(page, "Lay it on the floor").click();
+  await left(page, all - 1);
+  // Escape puts a part back, and nothing is written.
+  const before = await text(page);
+  await take("Side rail");
+  await page.getByText("Goes here").waitFor();
+  await keyboard.press("Escape");
+  await button(page, "Cancel").waitFor({ state: "detached" });
+  assert.equal(await text(page), before);
+  await take("Side rail");
+  await keyboard.press("Enter");
+  await left(page, all - 2);
+  await page.getByText("All parts are joined").waitFor();
+  const focused = await page.evaluate(() => document.activeElement.dataset.tile);
+  assert.equal(focused, "Side rail", "the next equal part can be taken at once");
+  const lies = await text(page);
+  await button(page, "Lay on another side").click();
+  await page.waitForFunction((t) => document.querySelector("guide-editor").work.text !== t, lies);
+  assert.equal((await moves(page)).length, 2, "it lies on another side, and nothing new moves");
+  await button(page, "Take it out").click();
+  await left(page, all - 1);
+  await button(page, "Undo").click();
+  await left(page, all - 2);
+  await take("moves as one");
+  await keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("guide-editor").work.steps[0].moves.length === 3);
+  assert.equal((await moves(page)).at(-1), "assembly-1");
+  assert.equal(await button(page, "Lay on another side").count(), 0, "it stands in its place");
+  await done(page);
+});
+
+test("a part is pulled to a blue place with the pointer, and is written once, when the hand lets go", async () => {
+  const page = await open("?example=side-table");
+  const { mouse } = page;
+  await apart(page);
+  await tile(page, "Leg A").focus();
+  await page.keyboard.press("Enter");
+  await button(page, "Lay it on the floor").click();
+  const all = await loose(page);
+  const canvas = await page.locator("guide-picture canvas").boundingBox();
+  const pull = async (name) => {
+    const own = await tile(page, name).boundingBox();
+    await mouse.move(own.x + 20, own.y + 20);
+    await mouse.down();
+    await mouse.move(canvas.x + 60, canvas.y + 120, { steps: 5 });
+  };
+  /** Where the first place is in the window. */
+  const spot = () =>
+    page.evaluate(() => {
+      const { hand } = document.querySelector("guide-picture");
+      const was = hand.pick;
+      hand.pick = 0;
+      const { x, y } = hand.spot();
+      hand.pick = was;
+      return [x, y];
+    });
+  const before = await text(page);
+  // Let go outside of the picture it goes back.
+  await pull("Side rail");
+  await mouse.move(canvas.x - 100, canvas.y + 200, { steps: 3 });
+  await mouse.up();
+  await button(page, "Cancel").waitFor({ state: "detached" });
+  assert.equal(await text(page), before);
+
+  await pull("Side rail");
+  const [x, y] = await spot();
+  await mouse.move(x + 12, y + 6, { steps: 4 });
+  await page.getByText("Let go: it goes in here").waitFor();
+  assert.equal(await text(page), before, "nothing is written while the hand has it");
+  await mouse.up();
+  await left(page, all - 1);
+  assert.deepEqual(await moves(page), ["leg-front-left", "side-rail-left"]);
+  await button(page, "Undo").click();
+  assert.equal(await text(page), before, "it was one change");
+
+  // Pressed and let go, the part waits, and a press on the place puts it there.
+  await tile(page, "Side rail").click();
+  await page.getByText("Bring it to a blue place").waitFor();
+  await mouse.click(...(await spot()));
+  await left(page, all - 1);
   await done(page);
 });
 

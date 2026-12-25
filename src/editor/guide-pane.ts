@@ -2,6 +2,7 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import type { GuideEditor } from "./app.js";
+import { apart } from "./build.js";
 import { keptAll } from "./kept.js";
 import { listed } from "./shown.js";
 import { field, keptSection } from "./step-pane.js";
@@ -49,7 +50,7 @@ export function guidePage(app: GuideEditor) {
         ? html`<bk-alert variant="soft" tone="warning">${listed(
             loose.map((id) => work.name(id)),
             6,
-          )} ${loose.length > 1 ? "are" : "is"} in no step. Go to the correct step and choose “Add a part”.</bk-alert>`
+          )} ${loose.length > 1 ? "are" : "is"} in no step. Go to the correct step. Its parts are under “Parts not used yet”.</bk-alert>`
         : nothing
     }
     <bk-stack gap="4">${field(app, ["title"], "Title", written.title, { needed: true })}
@@ -57,5 +58,11 @@ export function guidePage(app: GuideEditor) {
     ${field(app, ["finish", "text"], "Text on the last page", written.finish?.text, { long: true, hint: written.finish?.text ? "" : "Example: how to use the product." })}</bk-stack>
     <section><h3>Part names</h3><bk-text variant="small" muted>Parts with the same name share one line in the parts list.</bk-text>
     <bk-stack gap="2">${names(app).map(name)}</bk-stack></section>
+    <section><h3>Build it by hand</h3><bk-text variant="small" muted>Take all parts apart, and put them together yourself, step by step. “Undo” brings your steps back.</bk-text>
+    <div><bk-button size="sm" @click=${() => {
+      if (app.does(apart(work.text))) {
+        void work.go(0);
+      }
+    }}>Start with no steps</bk-button></div></section>
     ${keptSection(app, keptAll(written, work.language))}</bk-stack>`;
 }

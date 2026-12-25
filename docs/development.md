@@ -39,7 +39,7 @@ for the player and for the editor. `stage.seen()` gives the view the hand has tu
 
 ## The visual editor
 
-A page in which somebody corrects a guide without writing JSON. It is a page of its own: neither the player, nor the site,
+A page in which somebody builds or corrects a guide without writing JSON. It is a page of its own: neither the player, nor the site,
 nor the npm package contains it.
 
 ```bash
@@ -59,11 +59,12 @@ browsers save as a download.
 | `folder.ts` `keeper.ts` `first.ts` `draft.ts` | open, save, notice other programs, draft |
 | `picture.ts` `handles.ts` | the picture, and the handles that change a movement |
 | `route.ts` | a movement as a start, stops and an end: `from`, `legs` and `path` read and written alike |
+| `hand.ts` `places.ts` `build.ts` | building by hand: a part in the hand, the places where it fits, and what letting go writes |
 | `floor.ts` `thumbs.ts` | how a step begins and ends, and the small pictures of it |
 | `joined.ts` | what is joined when a step ends, and the names of joined parts |
 | `app.ts` and the `-pane` files | the page |
 
-Four rules hold it together:
+Five rules hold it together:
 
 - **The text is the truth.** Every change makes a new text, and the picture is planned from it. What the editor does not know
   stays as it is written. `kept.ts` names it in the page, with a way to its lines.
@@ -71,6 +72,8 @@ Four rules hold it together:
   the hint was gone with it. A right guide opens without a hint.
 - **A hand never waits.** While a part is dragged only the picture knows where it is. It is written and planned once, when the
   hand lets go.
+- **What is done stays as it is.** Before a part comes in or goes out, the change is tried: the steps before have to show what
+  they showed. If they do not, the editor says so and changes nothing.
 - **Whatever a drag can do, a key can do.** The page has to work with the keyboard alone.
 
 ## Check a file for Bambu Studio

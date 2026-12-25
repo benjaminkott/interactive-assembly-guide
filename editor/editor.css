@@ -116,6 +116,51 @@ guide-editor .end {
   flex: 1;
   min-width: 0;
 }
+.tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--bk-space-2);
+  margin-top: var(--bk-space-3);
+}
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--bk-space-3);
+  min-width: 0;
+  padding: var(--bk-space-2);
+  border: var(--bk-border-width) solid var(--bk-line);
+  border-radius: var(--bk-radius-md);
+  background: var(--bk-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--bk-text-sm);
+  text-align: start;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.tile img {
+  pointer-events: none;
+}
+.tile span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tile small {
+  color: var(--bk-text-muted);
+}
+.tile:hover {
+  border-color: var(--bk-text-muted);
+}
+.tile[aria-pressed="true"] {
+  border-color: var(--bk-info-solid);
+  box-shadow: 0 0 0 1px var(--bk-info-solid);
+}
+.tile:focus-visible {
+  outline: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring));
+  outline-offset: 2px;
+}
 .nodes {
   --bk-item-text-min: 3rem;
 }

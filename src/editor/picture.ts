@@ -2,6 +2,7 @@
 import { base, observeColors } from "@bk2k/ui/kit.js";
 import { css, html, LitElement, nothing, render, type PropertyValues } from "lit";
 import { Mesh, MeshBasicMaterial, Vector3 } from "three";
+import type { Outcome } from "./steps.js";
 import { say } from "../format.js";
 import { holdModel } from "../hold.js";
 import type { LoadedPart } from "../load.js";
@@ -11,7 +12,9 @@ import type { Doubt } from "./check.js";
 import type { Member } from "./moves.js";
 import { beginsAs, endsAs } from "./floor.js";
 import { endOf, thingName } from "./joined.js";
+import { Hand, type Held } from "./hand.js";
 import { Handles, nameOfNode, type Px } from "./handles.js";
+import { isHome } from "./room.js";
 import { Thumbs, type Kind } from "./thumbs.js";
 import type { Work } from "./work.js";
 
@@ -107,6 +110,16 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     equal: () => this.follow,
     told: (type, text) => void this.dispatchEvent(new CustomEvent(type, { detail: text })),
   });
+  private hand = new Hand({
+    work: () => this.work!,
+    stage: () => this.picture,
+    host: () => this.host,
+    at: () => this.at ?? 0,
+  });
+  /** Which tile the part in the hand comes from. */
+  holds: string | null = null;
+  /** A tile is pressed; the part comes into the hand when the pointer goes on. */
+  private reaching: (Px & { id: number; held: () => Held; key: string }) | null = null;
   /** The pointer over the picture, looked at once for each drawing. */
   private over: Px | null = null;
   private wording = new Over();
@@ -176,7 +189,10 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     };
     on("change", this.changed);
     on("go", this.arrive);
-    on("pick", () => this.show("in"));
+    on("pick", () => {
+      this.letGo();
+      this.show("in");
+    });
     on("node", this.opened);
   }
   private begin(): void {
@@ -193,7 +209,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     this.picture = picture;
     picture.drawn = (over) => {
       // While a movement is changed, its line takes the place of the arrows that show it.
-      const own = !this.playing && (work.node !== null || this.about !== null);
+      const own = !this.playing && (work.node !== null || this.about !== null || this.hand.held !== null);
       this.wording.write(host, own ? { ...over, arrows: [], doing: null, end: null, round: null } : over, {
         language: work.language,
       });
@@ -208,7 +224,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
       holdModel(host, canvas, this, picture, () => {}),
       observeColors(this, () => {
         picture.recolor(hexOf(this, "--bk-accent-solid"), hexOf(this, "--bk-text"));
-        this.handles.recolor(hexOf(this, "--bk-text"));
+        this.tint();
         this.portraits.clear();
         this.thumbs.clear();
         this.thumbs.changed(work);
@@ -223,8 +239,12 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     this.thumbs.changed(work);
-    this.handles.recolor(hexOf(this, "--bk-text"));
+    this.tint();
     this.arrive();
+  }
+  private tint(): void {
+    this.handles.recolor(hexOf(this, "--bk-text"));
+    this.hand.recolor(hexOf(this, "--bk-info-solid"), hexOf(this, "--bk-accent-solid"));
   }
   private close(): void {
     cancelAnimationFrame(this.raf);
@@ -234,6 +254,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     }
     this.reasonsIn([]);
     this.handles.forget();
+    this.letGo();
     this.picture?.dispose();
     this.picture = null;
   }
@@ -264,7 +285,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     }
     this.hover();
     // Small pictures wait until the large one is there. They are drawn on its canvas, so it is drawn after them.
-    this.rest = this.handles.held || this.playing || this.picture!.flying ? 0 : this.rest + dt;
+    this.rest = this.handles.held || this.hand.held || this.playing || this.picture!.flying ? 0 : this.rest + dt;
     if (this.rest > 0.5) {
       this.portray();
       this.thumbs.next(this.work!, this.picture!);
@@ -277,10 +298,12 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     if (own) {
       own.value = this.length ? this.time / this.length : 0;
     }
-    this.when = this.playing ? null : this.time <= 0 ? "start" : this.time >= this.length ? "end" : null;
+    // A step in which nothing moves is only seen as it ends.
+    this.when = this.playing ? null : this.time >= this.length ? "end" : this.time <= 0 ? "start" : null;
   }
   /** Another step: it plays once, so that one sees what it says. */
   private arrive = (): void => {
+    this.letGo();
     this.other = null;
     this.unmark();
     const calm = this.motion.matches;
@@ -295,6 +318,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   /** The guide was changed. */
   private changed = (): void => {
     const work = this.work!;
+    this.letGo();
     this.rest = 0;
     if (work.parts !== this.drawn) {
       this.close();
@@ -406,6 +430,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     picture.redraw();
   }
   play = (): void => {
+    this.letGo();
     this.unmark();
     if (this.playing) {
       this.playing = false;
@@ -431,6 +456,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   };
   /** Stands still at a moment of the step. */
   private stand(time: number): void {
+    this.letGo();
     this.unmark();
     this.playing = false;
     this.mode = "play";
@@ -468,9 +494,11 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
 
   /** The picture of a part or a group, or of several parts with a line for each; it is drawn when nothing else is to do, and `portraits` tells when one is there. */
   portrait(id: string): string | null {
-    const own = this.portraits.get(id);
+    // By its parts: a group that has got another one has another picture.
+    const key = id.includes("\n") ? id : this.work!.room.own(id).join("\n");
+    const own = this.portraits.get(key);
     if (!own) {
-      this.wanted.add(id);
+      this.wanted.add(key);
     }
     return own ?? null;
   }
@@ -480,7 +508,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
       return;
     }
     this.wanted.delete(id);
-    const names = id.includes("\n") ? id.split("\n") : this.work!.room.own(id);
+    const names = id.split("\n").filter((n) => this.work!.parts.has(n));
     if (names.length && !this.portraits.has(id)) {
       this.portraits.set(id, this.picture!.portrait(names, PORTRAIT).toDataURL());
       // The small one was drawn on the large one's canvas, so that is drawn once more in a frame of its own.
@@ -498,6 +526,81 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     const all = work!.members().filter((m) => m.what && part && work!.room.own(m.what).includes(part));
     return all.find((m) => m.move === work!.picked?.move) ?? all.at(-1) ?? null;
   }
+  // ── A part in the hand ───────────────────────────────────────────────────────────────────────────────────────────
+
+  /** A tile is pressed: with the next movement of the pointer its part comes along, else it is taken as with the keys. */
+  reachFor(held: () => Held, { clientX: x, clientY: y, pointerId: id, currentTarget }: PointerEvent): void {
+    const key = (currentTarget as HTMLElement).dataset.tile!;
+    this.reaching = { x, y, id, held, key };
+  }
+  /** Takes a part, or a thing that is built. The step is seen as it ends, for that is where the part goes. */
+  take(held: Held, key: string, pointer = false): void {
+    const work = this.work!;
+    if (this.at === null) {
+      return;
+    }
+    work.open(null);
+    this.other = null;
+    this.playing = false;
+    this.mode = "in";
+    this.time = this.length;
+    this.picture!.hold(this.at, this.time, true);
+    this.unmark();
+    this.slide();
+    this.holds = key;
+    this.hand.take(held, pointer);
+    // Every blue place is in the picture.
+    for (let i = 0; i < 10 && this.hand.outside(); i++) {
+      this.picture!.nudge(0, 0, 1 / 1.12);
+      this.picture!.tick(0);
+    }
+    this.told();
+    if (!pointer) {
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>(".acts bk-button")?.focus({ preventScroll: true }),
+      );
+    }
+  }
+  /** The page shows what the hand has. */
+  private told(): void {
+    this.requestUpdate();
+    this.dispatchEvent(new Event("hand"));
+  }
+  private letGo(): boolean {
+    this.reaching = null;
+    if (!this.hand.drop()) {
+      return false;
+    }
+    this.holds = null;
+    this.told();
+    return true;
+  }
+  /** Lets go of the part where it is, and what comes of it goes to the page. */
+  private give(out: Outcome | null): void {
+    const key = this.holds;
+    this.letGo();
+    if (out) {
+      this.dispatchEvent(new CustomEvent("built", { detail: { out, key } }));
+    } else {
+      this.mark();
+    }
+  }
+  /** What the hand can do, below the part. */
+  private giving() {
+    const { hand } = this;
+    const { name, places, taken } = hand.held!;
+    const many = places.length > 1;
+    const next = () => {
+      hand.next();
+      this.requestUpdate();
+    };
+    return html`<bk-surface class="acts" layer="overlay" radius="md" role="group" aria-label="${name} in the hand"><b>${name}</b>
+      ${places.length ? html`<bk-button size="sm" variant="solid" tone="accent" icon="check" ?disabled=${hand.pick === null} @click=${() => this.give(hand.put())}>Put it here</bk-button>` : nothing}
+      ${many ? html`<bk-button size="sm" icon="arrow-forward" @click=${next}>Other place${hand.pick === null ? "" : ` (${hand.pick + 1} of ${places.length})`}</bk-button>` : nothing}
+      ${taken.from ? nothing : html`<bk-button size="sm" @click=${() => this.give(hand.lie())}>Lay it on the floor</bk-button>`}
+      <bk-button size="sm" variant="ghost" @click=${() => this.give(null)}>Cancel</bk-button></bk-surface>`;
+  }
+
   private tapped: (Px & { part: string }) | null = null;
   /** Before the drawing's own listener: a grey copy is taken hold of, everything else turns the picture. */
   private press = (e: PointerEvent): void => {
@@ -506,6 +609,10 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
       return;
     }
     const { clientX: x, clientY: y } = e;
+    if (this.hand.held) {
+      this.tapped = { x, y, part: "" };
+      return;
+    }
     const part = this.picture!.at(x, y);
     const node = this.mode === "in" && this.work.node !== null && !part ? this.handles.ghostAt(x, y) : null;
     if (node === null) {
@@ -518,6 +625,20 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   };
   /** Only takes note of where the pointer is: the next drawing goes by it. */
   private along = (e: PointerEvent): void => {
+    const { reaching: r, hand } = this;
+    if (r && e.pointerId === r.id && Math.hypot(e.clientX - r.x, e.clientY - r.y) > 5) {
+      this.take(r.held(), r.key, true);
+    }
+    if (hand.held && (hand.pointer || !e.buttons)) {
+      const was = hand.pick;
+      if (hand.pointer || e.composedPath()[0] instanceof HTMLCanvasElement) {
+        hand.move({ x: e.clientX, y: e.clientY });
+      }
+      if (was !== hand.pick) {
+        this.requestUpdate();
+      }
+      return;
+    }
     if (!this.handles.held) {
       this.over =
         !e.buttons && e.composedPath()[0] instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null;
@@ -534,8 +655,30 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     this.over = null;
   }
   private release = (e: PointerEvent): void => {
-    const { tapped, work } = this;
+    const { tapped, work, hand, reaching } = this;
     this.tapped = null;
+    this.reaching = null;
+    if (hand.held?.taken && hand.pointer) {
+      const { left, right, top, bottom } = this.host.getBoundingClientRect();
+      const inside = e.clientX > left && e.clientX < right && e.clientY > top && e.clientY < bottom;
+      this.give(inside && e.type !== "pointercancel" ? hand.put() : null);
+      return;
+    }
+    if (reaching) {
+      if (e.type !== "pointercancel") {
+        this.take(reaching.held(), reaching.key);
+      }
+      return;
+    }
+    if (hand.held) {
+      const at = { x: e.clientX, y: e.clientY };
+      const near = tapped && Math.hypot(at.x - tapped.x, at.y - tapped.y) < 5 ? hand.near(at) : null;
+      if (near !== null) {
+        hand.pick = near;
+        this.give(hand.put());
+      }
+      return;
+    }
     if (this.handles.release(e)) {
       this.mark();
       this.requestUpdate();
@@ -580,6 +723,10 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   }
   /** Lets go of what the hand is doing, as if it had not begun; else closes the movement. */
   escape(): boolean {
+    if (this.letGo()) {
+      this.mark();
+      return true;
+    }
     if (this.handles.drop()) {
       this.mark();
       return true;
@@ -605,7 +752,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     const open = work.node !== null && this.mode === "in" && !this.playing && !this.about;
     const line = open || (this.mode === "out" && this.about?.kind === "blocked");
     const own = this.at !== null && line ? this.handles.draw(open) : { lines: [], buttons: [] };
-    const words: Word[] = [...this.reasons(), ...(open ? [] : this.things())];
+    const words: Word[] = this.hand.held ? this.aim() : [...this.reasons(), ...(open ? [] : this.things())];
     const inside = (p: Px): Px => ({
       x: Math.max(40, Math.min(layer.clientWidth - 40, p.x)),
       y: Math.max(16, Math.min(layer.clientHeight - 16, p.y)),
@@ -621,9 +768,42 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
       layer,
     );
   }
+  /** The word at the place where the part goes. */
+  private aim(): Word[] {
+    const at = this.hand.spot();
+    const { left, top } = this.host.getBoundingClientRect();
+    const text = this.hand.pointer ? "Let go: it goes in here" : "Goes here";
+    return at ? [{ at: { x: at.x - left, y: at.y - top - 40 }, text, why: true }] : [];
+  }
+  /** Whether the part lies where this step has laid it, by itself or with what it is joined to, and not in its place. */
+  private lying(what: string): boolean {
+    const work = this.work!;
+    const { groups = {}, steps } = work.written;
+    const part = work.room.own(what)[0]!;
+    if (isHome(work.plan.timeline.matrices(this.at!, Infinity).get(part)!)) {
+      return false;
+    }
+    return Object.keys(steps[work.step!]!.set ?? {}).some((id) => groups[id] && work.room.own(id).includes(part));
+  }
+  /** After a part has come in: the step is seen as it ends, and all of it, if some of it is not. */
+  gather(): void {
+    this.playing = false;
+    this.mode = "in";
+    this.time = this.length;
+    this.picture!.hold(this.at, this.time, true);
+    this.mark();
+    this.slide();
+    this.requestUpdate();
+    if (this.picture!.overflow() > 0) {
+      this.picture!.gather();
+    }
+  }
   /** What can be done with the picked part, below it. */
   private doing() {
     const work = this.work!;
+    if (this.hand.held) {
+      return this.giving();
+    }
     const { route, member } = this.handles;
     if (!route || !member?.what || this.playing || this.mode !== "in" || this.about) {
       return nothing;
@@ -631,7 +811,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     const name = work.name(member.what);
     const i = work.node;
     if (i === null) {
-      return html`<bk-surface class="acts" layer="overlay" radius="md"><b>${name}</b><bk-button size="sm" icon="edit" @click=${() => void this.change()}>Change its movement</bk-button></bk-surface>`;
+      return html`<bk-surface class="acts" layer="overlay" radius="md"><b>${name}</b><bk-button size="sm" icon="edit" @click=${() => void this.change()}>Change its movement</bk-button>${this.lying(member.what) ? html`<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("roll"))}>Lay on another side</bk-button>` : nothing}<bk-button size="sm" @click=${() => this.dispatchEvent(new Event("out"))}>Take it out</bk-button></bk-surface>`;
     }
     const h = this.handles;
     const [turns, tips] = [h.canTurn(i, false), h.canTurn(i, true)];
@@ -670,6 +850,14 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   private standing(at: number) {
     const work = this.work!;
     const { state } = endOf(work, at);
+    const held = this.hand.held;
+    if (held) {
+      const text = held.places.length ? "Bring it to a blue place" : "Lay it on the floor";
+      return html`<div class="state" role="status">${text}</div>`;
+    }
+    if (!work.plan.timeline.steps[at]!.visible.size) {
+      return html`<div class="state" role="status">Nothing is here yet. Take a part.</div>`;
+    }
     const done = state.kind !== "loose" && work.checked.has(work.history.ids[work.step!]!);
     return html`<div class="state ${done ? "joined" : state.kind}" role="status">${done || state.kind === "joined" ? html`<bk-icon name="check-circle"></bk-icon>` : nothing}${done ? "Step finished" : state.text}</div>`;
   }

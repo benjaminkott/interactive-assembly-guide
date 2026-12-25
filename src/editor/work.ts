@@ -133,6 +133,10 @@ export class Work extends EventTarget {
     return this.doubts.get(this.history.ids[step]!) ?? [];
   }
 
+  /** How the guide would play with another text; throws where it would not. */
+  planOf(text: string): Planned {
+    return this.planned(shownOf(valueOf(text), this.shown.sight));
+  }
   /** What there would be to say about a step with another text; null where that text cannot be shown. */
   tried(text: string, step: number): Doubt[] | null {
     try {
