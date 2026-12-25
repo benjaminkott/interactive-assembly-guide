@@ -593,7 +593,8 @@ export async function print(page: string): Promise<void> {
 }
 
 const FPS = 25;
-const HOLD = 0.9;
+/** How many pictures the last one of a page stands for. */
+const HOLD = 23;
 /** Every picture is drawn for its own moment, so the film runs evenly however slow the computer is. */
 export async function film(
   player: AssemblyGuide,
@@ -627,7 +628,7 @@ export async function film(
     const ground = twin.color("--bk-layer-sunken-bg");
     twin.parentElement!.style.height = `${height - bar.height}px`;
     twin.resized();
-    let time = 0;
+    let count = 0;
     try {
       for (const [i, step] of pages.entries()) {
         await go(twin, step);
@@ -641,10 +642,11 @@ export async function film(
           moves = twin.advance(1 / FPS);
           paint(twin, pen, 1, ground, bar.height);
           bar.paint(pen, own);
-          // The last picture stands for a moment.
-          const lasts = moves ? 1 / FPS : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
-          await video.add(time, lasts);
-          time += lasts;
+          // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
+          const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
+          for (let k = 0; k < times; k++) {
+            await video.add(count++ / FPS, 1 / FPS);
+          }
           await breathe();
           progress?.((i + twin.share) / pages.length);
         }
