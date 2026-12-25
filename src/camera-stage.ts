@@ -1,4 +1,4 @@
-/** The camera: where it stands for a page, how it flies there, what the reader turns, and that the slider does not cover what matters. */
+/** The camera: where it stands for a page, how it flies there, what the reader turns, and that words and buttons do not cover what matters. */
 import { Box3, MathUtils, type PerspectiveCamera, Raycaster, Sphere, Spherical, Vector2, Vector3 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ease, type Cue, Stand, type Timeline } from "./timeline.js";
@@ -6,13 +6,14 @@ import type { View } from "./format.js";
 import { Sight } from "./arrow.js";
 import { corners, looking, shadowOf, type Near } from "./layout.js";
 import type { Rect } from "./beside.js";
+import type { Room } from "./room.js";
 import { TABLE, turnedBy } from "./ending.js";
 import type { DrawnParts } from "./drawn-parts.js";
 
 /** What the camera asks of the stage, and tells it. */
 export interface Framed {
-  /** The page's slider or time line that lies over the lower edge of the picture. */
-  bar(): HTMLElement | null;
+  /** What the page around the picture takes of it for its words and buttons. */
+  room(): Room;
   /** Pixels at the lower edge that a page keeps free for other words. */
   foot(step: number | null): number;
   frame(): { step: number | null; time: number } | null;
@@ -227,7 +228,7 @@ export class CameraStage {
   }
   /** The picture has another size. With `stay` the reader's own turn and zoom are kept, as they lie to the page's own view. */
   reframe(stay = false): void {
-    this.clearBar(this.aimed?.step ?? null);
+    this.clearRoom(this.aimed?.step ?? null);
     if (this.aimed && this.middle && stay && !this.fly) {
       const { far, middle } = this;
       const { target } = this.controls;
@@ -548,7 +549,7 @@ export class CameraStage {
   /** Stands where a moment of the opening is seen from. The parts stay in the host, and `above` it for as long as nothing else is there. */
   open(opening: Opening, above: number): () => void {
     const { step, time } = this.stage.frame()!;
-    this.clearBar(step);
+    this.clearRoom(step);
     if (this.way?.room !== opening.room) {
       this.way = this.wayFrom(opening);
     }
@@ -590,17 +591,18 @@ export class CameraStage {
     };
   }
 
-  /** The room below that the slider takes; the camera frames what matters above it. The overview has no slider. */
-  barRoom(step: number | null): number {
-    const bar = step === null ? null : this.stage.bar();
-    return bar ? Math.min(this.host.clientHeight - bar.offsetTop, this.host.clientHeight * 0.3) : this.stage.foot(step);
+  /** The room that is taken at the edges: the camera frames what matters between them. */
+  room(step: number | null): Room {
+    const { top, bottom } = this.stage.room();
+    return { top, bottom: bottom || this.stage.foot(step) };
   }
-  /** Lets the camera's angle span the free part of the picture; what is below it is drawn beyond that angle. */
-  clearBar(step: number | null): void {
+  /** Lets the camera's angle span the free part of the picture; what is above and below it is drawn beyond that angle. */
+  clearRoom(step: number | null): void {
     const { clientWidth: w, clientHeight: h } = this.host;
-    const free = h - this.barRoom(step);
+    const { top, bottom } = this.room(step);
+    const free = h - top - bottom;
     this.camera.aspect = w / free;
-    this.camera.setViewOffset(w, free, 0, 0, w, h);
+    this.camera.setViewOffset(w, free, 0, 0 - top, w, h);
   }
 
   /** The parts of its chapter, which a step is framed by; null where everything is. A chapter's last page shows all that is built. */
@@ -610,7 +612,7 @@ export class CameraStage {
   }
   /** Finds where the camera stands to have everything in the picture that the step moves through. */
   private measure(step: number | null, view: View): { middle: Vector3; pos: Vector3; changed: boolean } | null {
-    this.clearBar(step);
+    this.clearRoom(step);
     this.aimed = { step, view };
     const table = view === TABLE;
     const end = step !== null && step === this.timeline.end?.step ? this.timeline.end : null;
@@ -664,7 +666,8 @@ export class CameraStage {
         : { middle: ball.center, far: close };
     const { middle, far: off } =
       this.whole && plan && !table ? this.holding(step!, view, fitted, half, near.isEmpty()) : fitted;
-    const unit = (this.host.clientHeight - this.barRoom(step)) / (2 * Math.tan(half));
+    const { top, bottom } = this.room(step);
+    const unit = (this.host.clientHeight - top - bottom) / (2 * Math.tan(half));
     const scale = unit / off;
     const far = unit / Math.min(scale, this.most);
     const changed = scale !== this.scale;
@@ -710,7 +713,7 @@ export class CameraStage {
     }
   }
 
-  /** How far the drawn parts reach over the edge of the free picture, the slider's room left out, in shares of it; 0 is all inside. */
+  /** How far the drawn parts reach over the edge of the free picture, the room of the words left out, in shares of it; 0 is all inside. */
   overflow(): number {
     if (
       this.aimed?.view.on ||
@@ -723,7 +726,8 @@ export class CameraStage {
     this.camera.updateMatrixWorld();
     let out = 0;
     const v = new Vector3();
-    const low = 1 - (2 * this.barRoom(this.aimed?.step ?? null)) / this.host.clientHeight;
+    const room = this.room(this.aimed?.step ?? null);
+    const [high, low] = [room.top, room.bottom].map((r) => 1 - (2 * r) / this.host.clientHeight) as [number, number];
     for (const p of this.parts.values()) {
       if (p.mesh.visible) {
         const { mesh } = p;
@@ -735,7 +739,7 @@ export class CameraStage {
           v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)
             .applyMatrix4(mesh.matrix)
             .project(this.camera);
-          out = Math.max(out, Math.abs(v.x) - 1, v.y - 1, -v.y - low);
+          out = Math.max(out, Math.abs(v.x) - 1, v.y - high, -v.y - low);
         }
       }
     }

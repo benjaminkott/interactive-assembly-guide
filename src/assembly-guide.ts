@@ -67,6 +67,7 @@ import {
 } from "./asking.js";
 import { TOGETHER } from "./ending.js";
 import type { Timeline, Built, Mark, Round, StepPlan } from "./timeline.js";
+import { roomFor, roomIn, roomStyles, tellRoom } from "./room.js";
 import { hexOf, Over, overStyles, written } from "./over.js";
 import { fill, words } from "./words.js";
 import { joined, wiresOf } from "./pins.js";
@@ -141,7 +142,16 @@ interface Loaded {
  * It takes the look of @bk2k/ui from where it stands: accent, theme, corners, type. With `hash` the page stands in the address, with `bare` there is only the picture. Fires `step` with `detail.step` when the page changes, and `choose` with `detail.way` when the reader takes a way.
  */
 export class AssemblyGuide extends LitElement {
-  static override styles = [base, overStyles, styles, titleBarStyles, askingStyles, contentsStyles, takeAlongStyles];
+  static override styles = [
+    base,
+    overStyles,
+    styles,
+    roomStyles,
+    titleBarStyles,
+    askingStyles,
+    contentsStyles,
+    takeAlongStyles,
+  ];
   static override properties = {
     src: {},
     variant: {},
@@ -229,6 +239,7 @@ export class AssemblyGuide extends LitElement {
   private loading: AbortController | null = null;
   private sized = new ResizeObserver(() => {
     // A canvas of another size is empty, and the next frame may be far away: it is drawn before the browser shows it.
+    this.keepRoom();
     this.stage?.resize();
     this.stage?.tick(0);
     followPage(this.renderRoot);
@@ -465,6 +476,7 @@ export class AssemblyGuide extends LitElement {
     if (signal.aborted) {
       return;
     }
+    this.keepRoom();
     if (stage) {
       stage.update(plan, { product: this.laidOut(), anew: true });
       this.stage = stage;
@@ -473,7 +485,10 @@ export class AssemblyGuide extends LitElement {
     }
     this.nameModel();
     this.resized();
-    this.sized.observe(this.renderRoot.querySelector(".stage")!);
+    // A longer title or another font changes the room as well.
+    for (const el of this.renderRoot.querySelectorAll(".stage, .room-low, .room-top")) {
+      this.sized.observe(el);
+    }
     this.enter();
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -493,6 +508,19 @@ export class AssemblyGuide extends LitElement {
       addEventListener("load", scroll, { once: true });
     }
   }
+  /** The longest number of a step in this guide, with the count beside it. */
+  private get widest(): string {
+    const { pages, places, chapters } = this.loaded!;
+    const counts = chapters.length ? chapters.map((_, i) => numbered(places, i).length) : [numbered(places).length];
+    const longest = Math.max(...pages.map((p) => numberOf(p).length), 1);
+    return `${"0".repeat(longest)} / ${Math.max(...counts)}`;
+  }
+  private keepRoom(): void {
+    const host = this.renderRoot.querySelector<HTMLElement>(".stage");
+    if (host && !this.bare) {
+      tellRoom(host);
+    }
+  }
   /** Makes the stage, and listens to the reader and the page there. */
   private set(plan: Planned): void {
     const host = this.renderRoot.querySelector<HTMLElement>(".stage")!;
@@ -506,7 +534,7 @@ export class AssemblyGuide extends LitElement {
       beyond: this.beyond,
       foot: this.foot,
       product: this.laidOut(),
-      bar: () => host.querySelector<HTMLElement>(".bar"),
+      room: () => roomIn(host),
     });
     this.stage = stage;
     stage.drawn = this.write;
@@ -2256,13 +2284,14 @@ export class AssemblyGuide extends LitElement {
     const mark = place?.kind === "start" || place?.kind === "end" ? place.kind : null;
     const way = choices[(mark === "start" ? this.loaded.chapters[place!.chapter!]!.choice : place?.choice) ?? -1];
     const plays = !asked && (moves.length > 0 || (end && !this.calm));
+    const top = this.bare ? null : this.top();
     return html`<section class="frame" aria-label=${this.say(guide.title)}>
-      ${this.bare ? nothing : titleBar(this.top(), this.along)}
+      ${top ? titleBar(top, this.along) : nothing}
       <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
         ${
           this.bare
             ? nothing
-            : html`<div class="bar" ?hidden=${!plays}><bk-button floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
+            : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar" ?hidden=${!plays}><bk-button floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
           <bk-input-slider .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider></div>`
         }
         ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}</div>

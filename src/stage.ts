@@ -30,6 +30,7 @@ import {
 } from "three";
 import { Moments, type Moment } from "./moments.js";
 import { Portraits } from "./portraits.js";
+import { NO_ROOM, type Room } from "./room.js";
 import { ArrowStage } from "./arrow-stage.js";
 import { CameraStage, type Opening } from "./camera-stage.js";
 import type { Edges } from "./film-size.js";
@@ -131,8 +132,8 @@ export interface StageOptions {
   ratio?: number | null;
   /** The parts of the first page; those of the product where it is not said. */
   product?: Iterable<string>;
-  /** The page's slider or time line, if one lies over the lower edge of the picture: the camera and the arrows stay clear of it. */
-  bar?: () => HTMLElement | null;
+  /** What the page takes at the edges of the picture for its words and buttons: the camera and the arrows stay clear of it. */
+  room?: () => Room;
   /** For a film: how many pixels of the page the picture is drawn beyond each edge of the host. Everything that moves is framed inside the host. */
   beyond?: Edges | null;
   /** For a film: how many pixels of the page stay free at the lower edge of the host on the last page, for words that are drawn there. */
@@ -192,7 +193,7 @@ export class Stage {
   private loaded: ReadonlyMap<string, LoadedPart>;
   private accent: string;
   private calm: boolean;
-  private bar: () => HTMLElement | null;
+  private room: () => Room;
   private beyond: Edges | null;
 
   constructor(
@@ -203,7 +204,7 @@ export class Stage {
     this.loaded = parts;
     this.accent = accent;
     this.calm = calm;
-    this.bar = options.bar ?? (() => null);
+    this.room = options.room ?? (() => NO_ROOM);
     this.beyond = options.beyond ?? null;
     this.renderer.setPixelRatio(ratio ?? Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -225,7 +226,7 @@ export class Stage {
       this.size,
       calm,
       {
-        bar: this.bar,
+        room: this.room,
         foot: (step) => (step === this.timeline.end?.step && !this.frame?.opening ? (options.foot ?? 0) : 0),
         frame: () => this.frame,
         visible: (step) => this.visible(step),
@@ -281,7 +282,7 @@ export class Stage {
     this.wires = new WireStage(timeline, parts, size);
     this.wires.recolor(this.accent, this.edges.color);
     const one = guide.outline === "new";
-    this.arrows = new ArrowStage(timeline, parts, size, scene, camera, host, this.framing, this.wires, this.bar, one);
+    this.arrows = new ArrowStage(timeline, parts, size, scene, camera, host, this.framing, this.wires, this.room, one);
     this.portraits = new Portraits(this.renderer, parts, this.wires, timeline, this.edges);
     scene.add(this.wires.group, this.glue.group);
   }
@@ -404,7 +405,9 @@ export class Stage {
     const stands = this.timeline.matrices(end?.step ?? 0, Infinity);
     const all = this.parts.bounds(pieces.flat(), stands);
     const middle = all.getCenter(new Vector3()).setZ(all.min.z);
-    const { clientWidth: w, clientHeight: h } = this.host;
+    const { clientWidth: w, clientHeight } = this.host;
+    const { top, bottom } = this.room();
+    const h = clientHeight - top - bottom;
     const loose = pieces.map((own) =>
       own.map((name) => {
         const p = this.parts.get(name)!;
@@ -941,7 +944,7 @@ export class Stage {
         this.outline.draw(this.renderer, this.camera, lines);
       }
       if (this.beyond) {
-        this.framing.clearBar(at);
+        this.framing.clearRoom(at);
       }
       this.stale = false;
       if (this.frame) {
@@ -957,14 +960,16 @@ export class Stage {
       const { clientWidth: w, clientHeight: h } = this.host;
       const { top, right, bottom, left } = this.beyond;
       const { x, y } = this.framing.moved;
-      const free = h - this.framing.barRoom(this.frame?.step ?? null);
-      this.camera.setViewOffset(w, free, -left - x, -top - y, w + left + right, h + top + bottom);
+      const room = this.framing.room(this.frame?.step ?? null);
+      const free = h - room.top - room.bottom;
+      this.camera.setViewOffset(w, free, -left - x, -top - room.top - y, w + left + right, h + top + bottom);
     }
   }
   private drawnAt = "";
   resize(stay = false): void {
     const { clientWidth: w, clientHeight: h } = this.host;
-    const size = `${w} ${h} ${this.framing.barRoom(1)}`;
+    const room = this.room();
+    const size = `${w} ${h} ${room.top} ${room.bottom}`;
     if (!w || !h || size === this.drawnAt) {
       return;
     }

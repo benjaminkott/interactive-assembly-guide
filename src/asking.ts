@@ -139,7 +139,7 @@ export const askingStyles = css`
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 40%), 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--bk-space-4);
-  padding: var(--bk-space-6);
+  padding: max(var(--bk-space-6), var(--room-above, 0px)) var(--bk-space-6) max(var(--bk-space-6), var(--room-below, 0px));
   background: var(--assembly-guide-stage-bg, var(--bk-layer-sunken-bg));
   outline: 0;
 }
@@ -256,7 +256,9 @@ export const askingStyles = css`
 @keyframes pop { from { scale: 0; } }
 @keyframes write { from { stroke-dashoffset: 40; } }
 @container (max-width: 760px) {
-  .ways { gap: var(--bk-space-2); padding: var(--bk-space-3); }
+  /* The cards need the height more than the text, which says the same once more and can be scrolled. */
+  .frame:has(.ways) .side { max-height: 36cqh; }
+  .ways { gap: var(--bk-space-2); padding: max(var(--bk-space-3), var(--room-above, 0px)) var(--bk-space-3) max(var(--bk-space-3), var(--room-below, 0px)); }
   .label { gap: var(--bk-space-2); padding: var(--bk-space-2) var(--bk-space-3); font-size: var(--bk-text-md); }
   .things .pic { width: 36px; }
   .ways:not(.flat) .things { display: none; }

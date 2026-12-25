@@ -196,7 +196,10 @@ test("what is built is seen whole at the end of every chapter, on a wide page an
       await visit(`#chapter-${n}-end`);
       await now();
       const { room, size } = await guide.evaluate((g) => {
-        const r = g.renderRoot.querySelector(".stage").getBoundingClientRect();
+        const whole = g.renderRoot.querySelector(".stage").getBoundingClientRect();
+        // The model has what the page leaves free for it.
+        const [above, below] = [".room-top", ".room-low"].map((x) => g.renderRoot.querySelector(x).offsetHeight);
+        const r = new DOMRect(whole.x, whole.y + above, whole.width, whole.height - above - below);
         const seen = [...g.stage.state(g.step - 1).values()].filter((p) => p.shown);
         const spots = seen.flatMap(({ box: { min, max } }) =>
           [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>

@@ -7,6 +7,7 @@ import { corners, facing, looking } from "./layout.js";
 import type { Coords } from "./bend.js";
 import type { DrawnParts } from "./drawn-parts.js";
 import type { CameraStage } from "./camera-stage.js";
+import { edgesOf, type Room } from "./room.js";
 import type { WireStage } from "./wire-stage.js";
 
 export class ArrowStage {
@@ -29,7 +30,7 @@ export class ArrowStage {
     private framing: CameraStage,
     private wires: WireStage,
     /** The page's slider or time line: no arrow lies under it. */
-    private bar: () => HTMLElement | null,
+    private room: () => Room,
     /** What comes at the same time has one arrow together, at the first part. */
     private one = false,
   ) {}
@@ -65,13 +66,8 @@ export class ArrowStage {
   }
   /** The arrows of a moment, one for each way that is seen. */
   private place(step: number, run: Run, time: number, twin = false): Vector3[][] {
-    const own = this.host.getBoundingClientRect();
-    const bar = this.bar();
-    const taken = (bar && !bar.hidden ? [bar] : []).map((e) => {
-      const r = e.getBoundingClientRect();
-      return { left: r.left - own.left, top: r.top - own.top, right: r.right - own.left, bottom: r.bottom - own.top };
-    });
-    const sight = new Sight(this.camera, this.host.clientWidth, this.host.clientHeight, taken);
+    const { clientWidth: w0, clientHeight: h0 } = this.host;
+    const sight = new Sight(this.camera, w0, h0, edgesOf(this.room(), w0, h0));
     return run.ways.flatMap((way, w) => {
       const leg = this.timeline.leg(way, time - run.from);
       if (!leg || (w && this.one) || ((w || twin) && this.behind(way, leg.stretch))) {
