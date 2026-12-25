@@ -310,8 +310,11 @@ test("by keyboard the switch turns with the arrow keys and the page stays; the r
   assert.deepEqual([at.title, at.on, at.list], ["Put the right side on", "guide", false]);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Tab");
-  assert.equal(await guide.evaluate((g) => g.renderRoot.activeElement.textContent.includes("What you need")), true);
-  await page.keyboard.press("Tab");
+  const here = () => guide.evaluate((g) => g.renderRoot.activeElement.querySelector(".called")?.textContent);
+  assert.equal(await here(), "Put the right side on");
+  await page.keyboard.press("Home");
+  assert.equal(await here(), "What you need");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   at = await now();
   assert.deepEqual([at.title, at.on, at.focus], ["Dowels into the rails", "guide", "next"]);

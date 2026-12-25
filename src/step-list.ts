@@ -115,16 +115,49 @@ const line = (r: StepRow, { words: w, go, inside }: Listing): TemplateResult => 
   const now = r.state === "now";
   const about = r.question === "open" ? w.yours : r.question === "out" ? w.leftOut : "";
   return html`<li class="${now ? "is-now" : r.state === "done" ? "is-done" : ""} ${r.question ? `asks ${r.question}` : ""}">
-    <button type="button" class="row" aria-current=${now ? "step" : nothing} @click=${() => go(r.to)}><span class="nr">${r.nr}</span><span class="called">${r.title}${about ? html`<small>${about}</small>` : nothing}</span>${r.state === "done" ? html`${ticked}<span class="spoken">${w.done}</span>` : nothing}</button>${now && inside ? html`<div class="inside">${inside}</div>` : nothing}</li>`;
+    <button type="button" tabindex="-1" class="row" aria-current=${now ? "step" : nothing} @click=${() => go(r.to)}><span class="nr">${r.nr}</span><span class="called">${r.title}${about ? html`<small>${about}</small>` : nothing}</span>${r.state === "done" ? html`${ticked}<span class="spoken">${w.done}</span>` : nothing}</button>${now && inside ? html`<div class="inside">${inside}</div>` : nothing}</li>`;
 };
 const heading = (c: ChapterShown, now: boolean, { words: w, chapter }: Listing): TemplateResult =>
-  html`<button type="button" class="group" aria-current=${now ? "step" : nothing} @click=${() => chapter(c.index)}><span class="nr">${c.index + 1}</span><b>${c.title}</b><small>${c.state === "out" ? w.leftOut : size({ steps: c.steps, parts: 0 }, w)}</small>${c.state === "done" ? html`${TICK}<span class="spoken">${w.done}</span>` : html`<span class="gap"></span>`}</button>`;
+  html`<button type="button" tabindex="-1" class="group" aria-current=${now ? "step" : nothing} @click=${() => chapter(c.index)}><span class="nr">${c.index + 1}</span><b>${c.title}</b><small>${c.state === "out" ? w.leftOut : size({ steps: c.steps, parts: 0 }, w)}</small>${c.state === "done" ? html`${TICK}<span class="spoken">${w.done}</span>` : html`<span class="gap"></span>`}</button>`;
 
 export const stepList = (groups: StepGroup[], listing: Listing): TemplateResult =>
-  html`<nav class="index" aria-label=${listing.words.steps}>${groups.map(
+  html`<nav class="index" aria-label=${listing.words.allSteps} @keydown=${move} @focusin=${landed}>${groups.map(
     ({ chapter, now, rows }) =>
       html`<section class=${chapter?.state === "out" ? "left-out" : ""}>${chapter ? heading(chapter, now, listing) : nothing}<ol>${rows.map((r) => line(r, listing))}</ol></section>`,
   )}</nav>`;
+
+const stopsIn = (index: Element) => [...index.querySelectorAll<HTMLElement>(".row, .group")];
+/** The list is one stop for the tab key: the row the reader was on last, and before that the current step. */
+export function oneStop(root: DocumentFragment | HTMLElement, to?: HTMLElement): void {
+  const index = root.querySelector(".index");
+  if (!index) {
+    return;
+  }
+  const all = stopsIn(index);
+  const stop = to ?? all.find((r) => r.tabIndex === 0) ?? all.find((r) => r.ariaCurrent) ?? all[0];
+  for (const r of all) {
+    r.tabIndex = r === stop ? 0 : -1;
+  }
+}
+/** Up, down, Home and End go through the rows. The page stays, whatever the key. */
+function move(e: KeyboardEvent): void {
+  if (e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  const all = stopsIn(e.currentTarget as Element);
+  const at = all.indexOf((e.target as Element).closest<HTMLElement>(".row, .group")!);
+  const to = { ArrowUp: Math.max(0, at - 1), ArrowDown: at + 1, Home: 0, End: all.length - 1 }[e.key];
+  if (to !== undefined) {
+    e.preventDefault();
+    all[Math.min(to, all.length - 1)]?.focus();
+  }
+}
+const landed = (e: FocusEvent) => {
+  const row = (e.target as Element).closest<HTMLElement>(".row, .group");
+  if (row) {
+    oneStop((e.currentTarget as HTMLElement).parentElement!, row);
+  }
+};
 
 /** Puts the current step near the top of the list: a little of what is done above it, and what comes below. */
 export async function seatList(root: DocumentFragment | HTMLElement): Promise<void> {
@@ -172,6 +205,8 @@ export const stepListStyles = css`
   text-align: start;
   cursor: pointer;
 }
+/* A row that the arrow keys reach is not left under its chapter's name. */
+section:has(.group) .row { scroll-margin-top: 56px; }
 .row:hover { background: var(--bk-layer-sunken-bg); }
 .row:focus-visible, .group:focus-visible { outline: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring)); outline-offset: -2px; }
 .nr {
@@ -216,6 +251,12 @@ export const stepListStyles = css`
 .group .nr { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
 .group small { color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
 .group svg, .group .gap { flex: none; width: 18px; height: 18px; }
+@media (forced-colors: active) {
+  .index .is-now { outline: 2px solid Highlight; outline-offset: -2px; }
+  .is-now .nr:not(:empty), .group[aria-current] .nr { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .is-now .row:focus-visible { outline-offset: -6px; }
+  .ticked { stroke: CanvasText; }
+}
 /* For a finger. */
 @container ${NARROW} {
   .index { padding-inline: var(--bk-space-2); }

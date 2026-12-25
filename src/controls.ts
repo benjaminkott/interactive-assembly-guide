@@ -62,7 +62,7 @@ export const controlsStyles = css`
   padding: var(--bk-space-4) var(--bk-space-8) var(--bk-space-3);
   border-inline-start: var(--bk-border-width) solid var(--bk-line);
 }
-.tools + .side > .body { padding-top: var(--bk-space-3); }
+.tools ~ .side > .body { padding-top: var(--bk-space-3); }
 .scrub { flex: 1; min-width: 0; }
 .scrub bk-input-slider { display: block; }
 /* The ground of the picture comes in behind the words. The model can be taken hold of through them. */
@@ -108,7 +108,8 @@ export const controlsStyles = css`
 .head h2 { min-width: 0; color: var(--bk-text-heading); text-wrap: balance; overflow-wrap: anywhere; ${CLAMPED} }
 /* A title that is cut in the picture stands whole over the text. */
 .whole { margin: 0 0 var(--bk-space-3); color: var(--bk-text-heading); font-weight: var(--bk-weight-semibold); line-height: var(--bk-line-height-tight); overflow-wrap: anywhere; }
-.number { flex: none; color: var(--bk-accent-text); font-variant-numeric: tabular-nums lining-nums; }
+/* Also in a page that runs from right to left it is step 2 of 4, and not 4 of 2. */
+.number { flex: none; direction: ltr; color: var(--bk-accent-text); font-variant-numeric: tabular-nums lining-nums; }
 .number i { font-style: normal; font-weight: 500; opacity: .75; }
 .playing { min-width: 0; }
 .line { display: flex; align-items: center; height: 28px; margin-top: 2px; }
@@ -138,6 +139,8 @@ export const controlsStyles = css`
 /* A piece too narrow to be hit for sure only shows. */
 @container (max-width: 23.99px) { .piece button { pointer-events: none; } }
 @media (forced-colors: active) {
+  /* With the mouse on it, the side that is on would lose its colour. */
+  .view-of > :state(checked):hover::part(base) { background: Highlight; color: HighlightText; }
   .piece button::before { box-sizing: border-box; border: 1px solid ButtonText; background: Canvas; opacity: 1; }
   .piece:is(.done, .here) button::before { border-color: Highlight; background: Highlight; opacity: 1; }
 }
@@ -145,9 +148,10 @@ export const controlsStyles = css`
 @container (max-width: 900px) { .tools { padding-inline: var(--bk-space-5); --bk-segmented-segment-padding-md: var(--bk-space-2); } }
 /* On a phone the switch lies on the picture, the words stand right above the text, and the list covers both. */
 @container ${NARROW} {
+  .frame { --switch-first: 1; }
   .tools { grid-area: 1 / 1; align-self: start; z-index: 6; padding: var(--bk-space-3); border: 0; pointer-events: none; }
   .tools > * { pointer-events: auto; }
-  .tools + .side > .body { padding-top: var(--bk-space-4); }
+  .tools ~ .side > .body { padding-top: var(--bk-space-4); }
   .frame.listing > .side { grid-area: 1 / 1 / 3 / 2; z-index: 5; max-height: none; border: 0; padding-top: calc(2 * var(--bk-space-3) + var(--bk-control-md)); background: var(--bk-surface); }
   /* The picture keeps its size behind the list, and with it the view the reader has turned it to. */
   .frame.listing { grid-template-rows: min(var(--picture), 100cqh) minmax(0, 1fr); }

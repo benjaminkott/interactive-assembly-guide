@@ -57,7 +57,7 @@ export function waysToGo(
   };
   return html`<div class="ways ${choice.ways.length > 2 ? "many" : flat ? "flat" : ""}" role="group" tabindex="-1" aria-label=${w.ways} @step=${(e: Event) => e.stopPropagation()}>${choice.ways.map(
     (way, i) => html`
-    <button type="button" class="way" aria-pressed=${choice.taken === way.name} aria-keyshortcuts=${letter(i)} @pointerenter=${replay} @focus=${replay} @click=${() => take(choice.index, way.name)}>
+    <button type="button" class="way" aria-label=${choice.taken === way.name ? `${way.title}, ${w.chosen}` : way.title} aria-pressed=${choice.taken === way.name} aria-keyshortcuts=${letter(i)} @pointerenter=${replay} @focus=${replay} @click=${() => take(choice.index, way.name)}>
       <span class="view" aria-hidden="true">${picture(way)}</span>
       <span class="label">${round(i)}<span>${way.title}${choice.taken === way.name ? html`<small>${w.chosen}</small>` : nothing}</span>
         ${way.parts.length ? html`<span class="things" aria-hidden="true">${way.parts.slice(0, 3).map(({ id }) => shot(id))}</span>` : nothing}</span>
@@ -143,6 +143,15 @@ export const askingStyles = css`
   padding: max(var(--bk-space-6), var(--room-above, 0px)) var(--bk-space-6) max(var(--bk-space-6), var(--room-below, 0px));
   background: var(--assembly-guide-stage-bg, var(--bk-layer-sunken-bg));
   outline: 0;
+}
+/* The question itself has the focus when it comes, so that a second press of the key does not take the first way. */
+.ways:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: max(4px, var(--room-above, 0px) - 6px) 4px max(4px, var(--room-below, 0px) - 6px);
+  border-radius: var(--bk-radius-lg, 12px);
+  outline: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring));
+  pointer-events: none;
 }
 .ways.flat { grid-template-columns: minmax(0, 1fr); }
 /* Three or more: two in a row, so that each picture is wider than high; a last one alone has the row. */

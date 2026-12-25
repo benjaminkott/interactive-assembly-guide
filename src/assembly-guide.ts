@@ -72,7 +72,7 @@ import type { Timeline, Built, Mark, Round, StepPlan } from "./timeline.js";
 import { controlsStyles, lineOf, type Piece, viewOf, wordsOf } from "./controls.js";
 import { roomFor, roomIn, roomStyles, tellRoom } from "./room.js";
 import { hexOf, Over, overStyles, written } from "./over.js";
-import { seatList, stepList, stepListStyles, stepRows, type StepRow } from "./step-list.js";
+import { oneStop, seatList, stepList, stepListStyles, stepRows, type StepRow } from "./step-list.js";
 import { fill, words } from "./words.js";
 import { joined, wiresOf } from "./pins.js";
 import { partsOf } from "./variant.js";
@@ -175,6 +175,7 @@ export class AssemblyGuide extends LitElement {
     pinned: { state: true },
     under: { state: true },
     told: { state: true },
+    switchFirst: { state: true },
     progress: { state: true },
     taking: { state: true },
     code: { state: true },
@@ -201,6 +202,7 @@ export class AssemblyGuide extends LitElement {
   declare private unmade: string | null;
   /** What a screen reader hears of the video: that it has begun, and how it ended. */
   declare private told: string;
+  declare private switchFirst: boolean;
   private stop: AbortController | null = null;
   /** What the reader has ticked off in the parts list. */
   declare private had: ReadonlySet<string>;
@@ -246,6 +248,7 @@ export class AssemblyGuide extends LitElement {
     // A canvas of another size is empty, and the next frame may be far away: it is drawn before the browser shows it.
     this.keepRoom();
     this.tellWhole();
+    this.place();
     this.stage?.resize();
     this.stage?.tick(0);
   });
@@ -293,6 +296,7 @@ export class AssemblyGuide extends LitElement {
     this.pinned = null;
     this.under = null;
     this.told = "";
+    this.switchFirst = false;
   }
 
   /** Pixels of the picture per pixel of the page; the screen's if left out. */
@@ -1566,20 +1570,27 @@ export class AssemblyGuide extends LitElement {
     if (
       e
         .composedPath()
-        .some((x) => x instanceof Element && ["bk-input-slider", "bk-popover", "bk-segmented"].includes(x.localName)) ||
+        .some(
+          (x) =>
+            x instanceof Element &&
+            (["bk-input-slider", "bk-popover", "bk-segmented"].includes(x.localName) || x.matches(".index")),
+        ) ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey
     ) {
       return;
     }
-    const ways = this.asking === null || !this.loaded ? [] : namesOf(this.loaded.whole.choices![this.asking]!);
+    const ways =
+      this.asking === null || this.listing || !this.loaded ? [] : namesOf(this.loaded.whole.choices![this.asking]!);
     const way = ways.find((_, i) => letter(i) === e.key.toUpperCase());
+    // The line runs from right to left there, and so do the pages.
+    const back = this.matches(":dir(rtl)");
     if (way !== undefined) {
       void this.take(this.asking!, way);
-    } else if (e.key === "ArrowRight" && this.loaded && this.step <= this.count) {
+    } else if (e.key === (back ? "ArrowLeft" : "ArrowRight") && this.loaded && this.step <= this.count) {
       this.next();
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === (back ? "ArrowRight" : "ArrowLeft")) {
       this.previous();
     } else {
       return;
@@ -2210,24 +2221,43 @@ export class AssemblyGuide extends LitElement {
       titles: [w.overview, ...guide.steps.map((s) => this.say(s.title)), this.say(guide.finish?.title) || w.done],
       questions: this.asked().map((c) => c.title),
     });
+    // The words in the picture were hidden behind the list on a phone, and nothing is told of what comes back into sight.
+    const covered = () => !this.renderRoot.querySelector(".now")?.checkVisibility({ visibilityProperty: true });
     // The row is gone with the list, also where the page stays.
-    const leave = () => void this.updateComplete.then(() => this.focusOn(this.asking === null ? ".next" : ".ways"));
+    const leave = (hidden: boolean) =>
+      void this.updateComplete.then(() => {
+        if (hidden) {
+          this.tellHere();
+        }
+        return this.focusOn(this.asking === null ? ".next" : ".ways");
+      });
     return stepList(groups, {
       words: w,
       go: (to: StepRow["to"]) => {
+        const hidden = covered();
         if ("page" in to) {
           this.show(to.page);
         } else {
           this.ask(to.choice);
         }
-        leave();
+        leave(hidden);
       },
       chapter: (index) => {
+        const hidden = covered();
         this.showing.go(index);
-        leave();
+        leave(hidden);
       },
       inside,
     });
+  }
+  /** Says once where the reader is now. Then it goes, so that nobody who reads through the page finds it twice. */
+  private tellHere(): void {
+    const own = [".now .spoken", ".now h2"].map((s) => this.renderRoot.querySelector(s)?.textContent?.trim() ?? "");
+    const said = own.filter(Boolean).join(" ");
+    this.told = said;
+    setTimeout(() => {
+      this.told = this.told === said ? "" : this.told;
+    }, 1500);
   }
   /** A line for each page of these places, and one for a choice that has none. */
   private stopsOf(places: Place[], now: number, here: number, questions: string[]): Stop[] {
@@ -2258,7 +2288,9 @@ export class AssemblyGuide extends LitElement {
         continue;
       }
       for (const page of own) {
-        const title = this.say(guide.steps[page - 1]!.title);
+        const name = this.say(guide.steps[page - 1]!.title);
+        // The first and the last page of a chapter would both be called by its name.
+        const title = place.kind === "end" ? fill(words(this.language).chapterDone, name) : name;
         stops.push({
           label: place.kind ? title : `${numberOf(pages[page - 1]!)}: ${title}`,
           title,
@@ -2317,6 +2349,7 @@ export class AssemblyGuide extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     this.nameModel();
     this.tellWhole();
+    oneStop(this.renderRoot);
     if (changed.has("listing" as never) && this.listing) {
       void seatList(this.renderRoot);
     }
@@ -2351,6 +2384,27 @@ export class AssemblyGuide extends LitElement {
     }
   }
 
+  /** What the reader was on is not seen at every size: the picture lies behind the list on a phone, and a low player has no line over the title. */
+  private keepFocus = (e: FocusEvent): void => {
+    const had = e.target as HTMLElement;
+    if (had.isConnected && !had.checkVisibility({ visibilityProperty: true })) {
+      void this.focusOn(this.listing ? '.index [tabindex="0"]' : this.asking === null ? ".next" : ".ways");
+    }
+  };
+  /** The switch comes before the picture where it lies at its top, and before the panel where it stands above that: for the tab key, and for whoever has the page read out. The styles say where it is. */
+  private place(): void {
+    const frame = this.renderRoot.querySelector(".frame");
+    const above = !!frame && !this.bare && getComputedStyle(frame).getPropertyValue("--switch-first").trim() === "1";
+    if (above === this.switchFirst) {
+      return;
+    }
+    const on = this.shadowRoot?.activeElement;
+    const held = [".view-of", ".along > [slot=trigger]"].find((s) => on?.closest(s));
+    this.switchFirst = above;
+    if (held) {
+      void this.updateComplete.then(() => this.focusOn(held));
+    }
+  }
   /** A button that has only just come takes the focus once it is drawn. */
   private async focusOn(what: string): Promise<void> {
     const el = this.renderRoot.querySelector<HTMLElement & { updateComplete?: Promise<unknown> }>(what);
@@ -2391,19 +2445,23 @@ export class AssemblyGuide extends LitElement {
         }`;
     const tells = Boolean(this.say(step?.text) || step?.notes?.length || this.untold(now));
     const listing = top !== null && this.listing;
-    return html`<section class="frame ${listing ? "listing" : ""}" style=${listing ? `--picture:${this.kept}px` : nothing} aria-label=${this.say(guide.title)}>
+    const tools = this.bare
+      ? nothing
+      : html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div>`;
+    return html`<section class="frame ${listing ? "listing" : ""}" style=${listing ? `--picture:${this.kept}px` : nothing} aria-label=${this.say(guide.title)} @focusout=${this.keepFocus}>
+      ${this.switchFirst ? tools : nothing}
       <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
+        ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}
         ${
           this.bare
             ? nothing
             : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar"><bk-button ?hidden=${!plays} floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
           <div class="scrub">${wordsOf(top!)}${lineOf(this.piecesOf(top!), { moves: plays, asks: asked !== null, name: w.steps }, html`<bk-input-slider .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider>`)}</div></div>`
-        }
-        ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}</div>
+        }</div>
       ${
         this.bare
           ? nothing
-          : html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div><div class="side"><div class="told" role="status">${this.told}</div>${
+          : html`${this.switchFirst ? nothing : tools}<div class="side"><div class="told" role="status">${this.told}</div>${
               listing
                 ? this.allSteps(tells && !mark && !asked ? told : null)
                 : html`<div class="body"><p class="whole" aria-hidden="true" hidden></p>${
