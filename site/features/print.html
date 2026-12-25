@@ -15,10 +15,11 @@
   <bk-page-section id="reader" layer="sunken" heading="The reader makes both">
     <bk-grid cols="2" min="lg">
       <div class="text">
-        <p>Add <code>exports</code> to the player. The first page then has the buttons “Print or PDF” and “Save as video”.</p>
+        <p>Add <code>exports</code> to the player. Its title bar then has a download button, on every page.</p>
         <p>The reader's browser makes both files. Nothing is uploaded, and no server takes part.</p>
-        <p>The video button asks for the shape: wide for YouTube, or tall for Shorts and Reels.</p>
-        <p>The video button needs an <code>https://</code> page and a browser that can encode video.</p>
+        <p>The video is wide for YouTube, or tall for Shorts and Reels.</p>
+        <p>With <code>exports="pdf"</code> or <code>exports="video"</code> it offers only that one.</p>
+        <p>The video needs an <code>https://</code> page and a browser that can encode video.</p>
         <h3>On the sheet</h3>
         <ul>
           <li>All parts, with a list to tick off.</li>
@@ -87,7 +88,7 @@ assembly-guide markdown guide --out guide.md</bk-code>
         <bk-code wrap>--link is a web address like https://example.com/guide/, at most 2331 characters</bk-code>
         <p>Put the guide on the web first, then write its address.</p>
       </bk-accordion-item>
-      <bk-accordion-item heading="The button “Save as video” is missing">
+      <bk-accordion-item heading="The download button offers no video">
         <div class="text"><p>There is no message. Open the page with <code>https://</code>, or use a different browser.</p></div>
       </bk-accordion-item>
     </bk-accordion></bk-surface>

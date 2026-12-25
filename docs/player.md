@@ -19,7 +19,7 @@ The attributes, methods and events of the web component `<assembly-guide>`:
 | `step` | the page: 0 is the overview, then the steps, then the end. With [chapters](../FORMAT.md#chapters), the first and last page of each chapter count too |
 | `hash` | the address of your page contains the step: `#step-3`, `#step-3.2`, `#step-end`, or `#chapter-2`, `#chapter-2-step-3`, `#chapter-2-end`. A link with it opens this step |
 | `bare` | the picture only, without texts and buttons |
-| `exports` | buttons to print the guide and to save it as a video |
+| `exports` | a download button in the title bar, for a PDF and a video. `exports="pdf"` or `exports="video"` offers only that one; without `exports` there is no button |
 | `link` | the web address of the guide. The printed sheet has a QR code for it |
 | `lang` | the language, see [languages](#languages) |
 

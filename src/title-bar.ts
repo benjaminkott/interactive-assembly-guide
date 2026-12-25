@@ -45,7 +45,10 @@ const line = ({
 }: Stop): TemplateResult => html`<button class="dot ${state === "done" ? "done" : ""} ${out ? "out" : ""}" style=${share === 1 ? nothing : `flex-grow:${share}`}
   tabindex=${state === "now" ? 0 : -1} aria-current=${state === "now" ? "step" : nothing} aria-label=${label} title=${title} @click=${go}></button>`;
 
-export function titleBar({ number, count, title, titles, above, stops, guide, words }: TitleBar): TemplateResult {
+export function titleBar(
+  { number, count, title, titles, above, stops, guide, words }: TitleBar,
+  more: unknown = nothing,
+): TemplateResult {
   const none = number === "list" || number === "done";
   // Every title is laid out, unseen, so that the bar is as high on each page and the picture below it keeps its size.
   return html`<header class="top ${number === "list" ? "first" : ""}" style="--digits:${String(count).length}">
@@ -56,6 +59,7 @@ export function titleBar({ number, count, title, titles, above, stops, guide, wo
         <div class="heads">${above ? html`<button type="button" class="above" title=${words.chapters} @click=${above.go}>${above.text}</button>` : nothing}<div class="titles"><h2>${title}</h2>${titles.map((t) => html`<span class="room" aria-hidden="true">${t}</span>`)}</div></div>
       </div>
       <div class="name">${guide === title ? nothing : guide}</div>
+      ${more}
     </div>
     <div class="dots" role="group" aria-label=${words.steps}>${stops.map(line)}</div>
   </header>`;

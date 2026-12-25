@@ -79,7 +79,7 @@ import type { AssemblyGuide } from "@bk2k/interactive-assembly-guide";
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
-      "assembly-guide": DetailedHTMLProps<HTMLAttributes<AssemblyGuide> & { src?: string; hash?: boolean; exports?: boolean }, AssemblyGuide>;
+      "assembly-guide": DetailedHTMLProps<HTMLAttributes<AssemblyGuide> & { src?: string; hash?: boolean; exports?: boolean | string }, AssemblyGuide>;
     }
   }
 }

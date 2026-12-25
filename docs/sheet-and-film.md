@@ -100,12 +100,21 @@ or `--chapter`, you get only these pieces.
 
 ## Let the reader make them
 
-With the attribute `exports`, the player has two buttons on the first page, to print the guide and to save it as a video:
+With the attribute `exports`, the player has a download button in its title bar, on every page:
 
 ```html
 <assembly-guide src="guide/guide.json" exports></assembly-guide>
 ```
 
-The video button asks for the shape: wide for YouTube, or tall for Shorts and Reels. The browser of the reader makes both files; nothing is
-uploaded. If it cannot make a video of 1080 pixels, it makes one of 720. The video button needs an `https://` page and a browser that can encode
-videos.
+The reader takes the guide on paper or as a PDF, as a wide video for YouTube, or as a tall one for Shorts and Reels. In a guide with chapters
+they can take one chapter alone. You decide what is offered:
+
+| | |
+|---|---|
+| `exports` | everything |
+| `exports="pdf"` | paper and PDF, no video |
+| `exports="video"` | videos, no PDF |
+| no `exports` | no button |
+
+The browser of the reader makes the files; nothing is uploaded. If it cannot make a video of 1080 pixels, it makes one of 720. The video needs
+an `https://` page and a browser that can encode videos.

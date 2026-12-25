@@ -3,8 +3,11 @@ import "@bk2k/ui/bk-alert.js";
 import "@bk2k/ui/bk-button.js";
 import "@bk2k/ui/bk-checkbox.js";
 import "@bk2k/ui/bk-input-slider.js";
+import type { BkPopover } from "@bk2k/ui/bk-popover.js";
+import "@bk2k/ui/bk-popover.js";
 import "@bk2k/ui/bk-progress.js";
 import "@bk2k/ui/bk-spinner.js";
+import "@bk2k/ui/icons/download.js";
 import "@bk2k/ui/icons/info.js";
 import "@bk2k/ui/icons/pause-fill.js";
 import "@bk2k/ui/icons/play-arrow-fill.js";
@@ -20,6 +23,7 @@ import { Planner, productOf, type Planned } from "./planner.js";
 import { bodies, shells } from "./shells.js";
 import { styles } from "./styles.js";
 import type { Edges, FilmShape } from "./film-size.js";
+import { kindsOf, takeAlong, takeAlongStyles } from "./take-along.js";
 import { followPage, titleBar, titleBarStyles, type Stop, type TitleBar } from "./title-bar.js";
 import {
   askedAgain,
@@ -136,7 +140,7 @@ interface Loaded {
  * It takes the look of @bk2k/ui from where it stands: accent, theme, corners, type. With `hash` the page stands in the address, with `bare` there is only the picture. Fires `step` with `detail.step` when the page changes, and `choose` with `detail.way` when the reader takes a way.
  */
 export class AssemblyGuide extends LitElement {
-  static override styles = [base, overStyles, styles, titleBarStyles, askingStyles, contentsStyles];
+  static override styles = [base, overStyles, styles, titleBarStyles, askingStyles, contentsStyles, takeAlongStyles];
   static override properties = {
     src: {},
     variant: {},
@@ -144,14 +148,13 @@ export class AssemblyGuide extends LitElement {
     step: { type: Number, reflect: true },
     hash: { type: Boolean },
     bare: { type: Boolean, reflect: true },
-    exports: { type: Boolean },
+    exports: { converter: (value: string | null) => value ?? false },
     link: {},
     lang: {},
     source: { attribute: false },
     playing: { state: true },
     had: { state: true },
     making: { state: true },
-    shaping: { state: true },
     unmade: { state: true },
     loaded: { state: true },
     error: { state: true },
@@ -176,13 +179,11 @@ export class AssemblyGuide extends LitElement {
   /** Shows the picture alone, without texts and buttons. */
   declare bare: boolean;
   /** Offers the guide as a sheet to print and as a film, both made in the reader's browser. */
-  declare exports: boolean;
+  declare exports: boolean | string;
   /** The address the guide is at; the sheet then has a QR code that opens it. */
   declare link: string | null;
   /** What is being made: the sheet, or how much of the film there is. */
   declare private making: "sheet" | number | null;
-  /** The reader is asked which shape the video shall have. */
-  declare private shaping: boolean;
   declare private unmade: string | null;
   /** What a screen reader hears of the video: that it has begun, and how it ended. */
   declare private told: string;
@@ -266,7 +267,6 @@ export class AssemblyGuide extends LitElement {
     this.exports = false;
     this.link = null;
     this.making = null;
-    this.shaping = false;
     this.unmade = null;
     this.playing = false;
     this.over = false;
@@ -1260,6 +1260,7 @@ export class AssemblyGuide extends LitElement {
         ...(taking === null ? [] : [`${taking + 1} ${this.say(this.loaded!.chapters[taking]!.title)}`]),
       ].join(", ");
       if (what === "sheet") {
+        this.along$?.hide();
         await this.print(one);
       } else {
         const blob = await this.film({
@@ -1286,6 +1287,8 @@ export class AssemblyGuide extends LitElement {
       if (!mine.signal.aborted) {
         console.error(e);
         this.unmade = e instanceof Error ? e.message : String(e);
+        // The reader may have closed the menu while it was made.
+        this.along$?.show();
       }
     } finally {
       this.making = null;
@@ -1490,7 +1493,7 @@ export class AssemblyGuide extends LitElement {
 
   private key = (e: KeyboardEvent): void => {
     if (
-      e.composedPath().some((x) => x instanceof Element && x.localName === "bk-input-slider") ||
+      e.composedPath().some((x) => x instanceof Element && ["bk-input-slider", "bk-popover"].includes(x.localName)) ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey
@@ -2233,7 +2236,7 @@ export class AssemblyGuide extends LitElement {
     const way = choices[(mark === "start" ? this.loaded.chapters[place!.chapter!]!.choice : place?.choice) ?? -1];
     const plays = !asked && (moves.length > 0 || (end && !this.calm));
     return html`<section class="frame" aria-label=${this.say(guide.title)}>
-      ${this.bare ? nothing : titleBar(this.top())}
+      ${this.bare ? nothing : titleBar(this.top(), this.along)}
       <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
         ${
           this.bare
@@ -2312,10 +2315,10 @@ export class AssemblyGuide extends LitElement {
     const also = supplies.length ? html`<h3>${w.supplies}</h3>${this.list(supplies, "s")}` : nothing;
     const asked = choices.length ? allChoices(choices, (ids) => this.pick(ids), this.tools) : nothing;
     if (!all.length) {
-      return html`<p class="text">${this.say(guide.intro)}</p>${asked}<h3>${w.all}</h3>${list}${also}${this.table(this.wiring(null))}${this.takeAlong(all)}`;
+      return html`<p class="text">${this.say(guide.intro)}</p>${asked}<h3>${w.all}</h3>${list}${also}${this.table(this.wiring(null))}`;
     }
     return html`${here && !here.place.kind ? goOn(all[chapter!]!, numberOf(here), this.say(guide.steps[page - 1]!.title), () => this.show(page), this.showing) : guide.intro ? html`<p class="text">${this.say(guide.intro)}</p>` : nothing}
-      ${chapterList(all, chapter, this.showing)}${asked}${also}<details class="more"><summary>${w.all}</summary>${list}${this.table(this.wiring(null))}</details>${this.phone()}${this.takeAlong(all)}`;
+      ${chapterList(all, chapter, this.showing)}${asked}${also}<details class="more"><summary>${w.all}</summary>${list}${this.table(this.wiring(null))}</details>${this.phone()}`;
   }
   /** The page of a chapter: what to lay out for it, or what is built and what comes next. */
   private chapterPage(mark: NonNullable<Mark>, way: ChoiceShown | undefined) {
@@ -2356,27 +2359,38 @@ export class AssemblyGuide extends LitElement {
     };
     return html`<details class="more" @toggle=${show}><summary>${w.phone}</summary>${this.code ? html`<div class="phone"><span class="code" .innerHTML=${this.code}></span><p>${w.phoneScan}</p></div>` : nothing}</details>`;
   }
-  private takeAlong(chapters: ChapterShown[]) {
-    if (!this.exports) {
+  /** The menu of the title bar: the guide on paper or as a video. */
+  private get along() {
+    const kinds = kindsOf(this.exports);
+    if (!kinds.pdf && !kinds.video) {
       return nothing;
     }
-    const w = words(this.language);
-    const busy = this.making !== null;
-    return html`<h3>${w.take}</h3>${
-      chapters.length
-        ? html`<label class="which">${w.which}<select ?disabled=${busy} @change=${(e: Event) => {
-            const { value } = e.target as HTMLSelectElement;
-            this.taking = value ? Number(value) : null;
-          }}><option value="">${w.wholeGuide}</option>${chapters.filter((c) => this.pagesOf(c.index).length).map((c) => html`<option value=${c.index} ?selected=${this.taking === c.index}>${c.index + 1} ${c.title}</option>`)}</select></label>`
-        : nothing
-    }
-      <div class="take"><bk-button ?disabled=${typeof this.making === "number"} ?loading=${this.making === "sheet"} @click=${() => this.make("sheet")}>${w.print}</bk-button>${"VideoEncoder" in globalThis ? html`<bk-button ?disabled=${this.making === "sheet"} aria-expanded=${typeof this.making === "number" ? nothing : this.shaping} @click=${() => (typeof this.making === "number" ? this.make("film") : (this.shaping = !this.shaping))}>${typeof this.making === "number" ? w.stop : w.film}</bk-button>` : nothing}</div>${this.shaping && !busy ? html`<div class="take shapes" role="group" aria-label=${w.filmShape}>${(["wide", "tall"] as const).map((shape) => html`<bk-button size="sm" variant="outline" @click=${() => this.filmed(shape)}>${shape === "wide" ? w.filmWide : w.filmTall}</bk-button>`)}</div>` : nothing}${typeof this.making === "number" ? html`<bk-progress label=${w.filming} value=${this.making} show-value></bk-progress>` : nothing}${this.unmade ? html`<bk-alert variant="soft" tone="danger" live>${this.unmade}</bk-alert>` : nothing}`;
+    return takeAlong({
+      kinds,
+      making: this.making,
+      unmade: this.unmade,
+      chapters: this.contents().filter((c) => this.pagesOf(c.index).length),
+      taking: this.taking,
+      words: words(this.language),
+      take: (chapter) => {
+        this.taking = chapter;
+      },
+      sheet: () => void this.make("sheet"),
+      film: (shape) => void this.filmed(shape),
+      stop: () => {
+        this.stop?.abort();
+        this.along$?.hide();
+      },
+    });
   }
-  private filmed(shape: FilmShape): void {
-    this.shaping = false;
-    // The button that was pressed goes away; the one that stops the video takes its place.
-    this.renderRoot.querySelector<HTMLElement>(".take bk-button:last-child")?.focus();
+  private get along$() {
+    return this.renderRoot.querySelector<BkPopover>(".along");
+  }
+  private async filmed(shape: FilmShape): Promise<void> {
     void this.make("film", shape);
+    await this.updateComplete;
+    // The button that was pressed is gone; the one that stops the video takes its place.
+    await this.focusOn(".along .stop");
   }
   private pictureOf(choice: ChoiceShown, way: WayShown) {
     const { source, choices, step, calm } = this.viewsOf(choice.index).all.get(way.name)!;

@@ -1319,6 +1319,7 @@ test("the reader makes the film and the sheet in the browser, and the player sta
     { ...seen, seconds: 0 },
     { steps: 0, last: 1, rising: true, type: "video/mp4", width: 320, height: 240, seconds: 0, left: 1, step: 0 },
   );
+  await page.getByRole("button", { name: "Download" }).click();
   await page.getByRole("button", { name: "Print or PDF" }).click();
   await page.waitForFunction(() => window.printed === 7);
   assert.deepEqual(problems, []);
@@ -1330,17 +1331,64 @@ test("a film that is stopped leaves nothing behind", async () => {
     g.exports = true;
     await g.updateComplete;
   });
-  await page.getByRole("button", { name: "Save as video" }).click();
-  await page.getByRole("button", { name: "Tall, for Shorts and Reels" }).click();
+  await page.getByRole("button", { name: "Download" }).click();
+  await page.getByRole("button", { name: "Video, tall" }).click();
   const said = () => page.locator("assembly-guide .side [role=status]").textContent();
   await page.getByRole("button", { name: "Stop" }).waitFor();
   assert.equal(await said(), "Making the video");
   assert.equal(await page.locator("assembly-guide bk-progress").count(), 1);
   await page.getByRole("button", { name: "Stop" }).click();
-  await page.getByRole("button", { name: "Save as video" }).waitFor();
+  await page.getByRole("button", { name: "Download" }).waitFor();
   assert.equal(await said(), "Video stopped");
   assert.equal(await page.locator("assembly-guide").count(), 1);
   assert.equal(await page.locator("assembly-guide bk-alert").count(), 0);
+  assert.deepEqual(problems, []);
+  await page.close();
+});
+test("the download button is on every page and offers what `exports` names", async () => {
+  const { page, problems, guide } = await open(`http://localhost:${port}/`);
+  const button = page.getByRole("button", { name: "Download" });
+  const offered = async (exports) => {
+    await guide.evaluate(async (g, value) => {
+      g.toggleAttribute("exports", false);
+      if (value !== null) {
+        g.setAttribute("exports", value);
+      }
+      await g.updateComplete;
+    }, exports);
+    return guide.evaluate((g) =>
+      [...g.renderRoot.querySelectorAll(".kind")].map((b) =>
+        [...b.querySelector("span").childNodes]
+          .filter((n) => n.nodeType === 3)
+          .map((n) => n.data)
+          .join("")
+          .trim(),
+      ),
+    );
+  };
+  const all = ["Print or PDF", "Video, wide", "Video, tall"];
+  assert.deepEqual(await offered("pdf"), all.slice(0, 1));
+  assert.deepEqual(await offered("video"), all.slice(1));
+  assert.deepEqual(await offered("pdf video"), all);
+  assert.deepEqual(await offered("true"), all);
+  for (const none of [null, "nothing"]) {
+    assert.deepEqual(await offered(none), []);
+    assert.equal(await button.count(), 0);
+  }
+  assert.deepEqual(await offered(""), all);
+  const last = await guide.evaluate((g) => g.count + 1);
+  for (const step of [0, 1, last]) {
+    await guide.evaluate(async (g, s) => {
+      g.step = s;
+      await g.updateComplete;
+    }, step);
+    assert.equal(await button.isVisible(), true, `page ${step}`);
+  }
+  // The arrow keys belong to the menu while the reader is in it.
+  await button.click();
+  await page.getByRole("button", { name: "Video, wide" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await guide.evaluate((g) => g.step), last);
   assert.deepEqual(problems, []);
   await page.close();
 });
