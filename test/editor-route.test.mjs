@@ -20,6 +20,7 @@ import {
 } from "../dist/editor/route.js";
 import { valueOf } from "../dist/editor/text.js";
 import { parseGuide } from "../dist/format.js";
+import { Timeline } from "../dist/timeline.js";
 
 const textOf = (name) =>
   readFileSync(fileURLToPath(new URL(`../examples/${name}/guide.json`, import.meta.url)), "utf8");
@@ -145,7 +146,7 @@ test("a straight movement with a stop becomes a path; the words of the others st
   ]);
 });
 
-test("a part turns about its middle, a stop that stands as the start does turns with it, and a second line is refused", () => {
+test("a part turns about its middle, a stop that stands as the start does turns with it, and a stop can turn about a line of its own", () => {
   const middle = [10, 20, 30];
   const text = guide({
     what: "a",
@@ -172,8 +173,18 @@ test("a part turns about its middle, a stop that stands as the start does turns 
   assert.equal(over.nodes[1].degrees, over.nodes[0].degrees);
   assert.ok(spot(over, 1).distanceTo(spot(r, 1)) < 0.05);
   assert.equal(over.nodes[2].degrees, 0);
-  // One movement turns about one line.
-  assert.equal(turnNode(both, 1, [1, 0, 0], 90, middle), null);
+  // The stop alone about another line: the rest stays as it is.
+  const own = turnNode(both, 1, [1, 0, 0], 90, middle);
+  assert.ok(spot(own, 1).distanceTo(spot(r, 1)) < 0.05);
+  assert.ok(own.nodes[1].line);
+  assert.deepEqual([own.nodes[0], own.nodes[2]], [both.nodes[0], both.nodes[2]]);
+  const said = changeRoute(text, m, own, false, PLACES).text;
+  const path = valueOf(said).steps[0].moves[0].path;
+  assert.notDeepEqual(path[0].turn.axis, path[1].turn.axis);
+  assert.deepEqual(path.slice(2), valueOf(text).steps[0].moves[0].path.slice(2));
+  // In stages there is one line for all.
+  const legs = routeOf({ what: "a", legs: [{ by: [0, 0, -9] }, { turn: { axis: [0, 0, 1], degrees: 90 } }] });
+  assert.equal(turnNode(legs, 1, [1, 0, 0], 90, middle), null);
   const back = routeOf(membersOf(changeRoute(text, m, over, false, PLACES).text)[0].track);
   over.nodes.forEach((_, i) => assert.ok(near(matrixAt(back, i), matrixAt(over, i))));
   // Four quarters are none.
@@ -315,6 +326,74 @@ test("where an earlier step has left a part, it lies there too when the start mo
 test("what the editor cannot change it says", () => {
   assert.deepEqual(routeOf({ what: "a", bend: {} }), { kept: "bend" });
   assert.deepEqual(routeOf({ what: "a", from: "somewhere" }), { kept: "points" });
-  const two = [{ turn: { axis: [1, 0, 0], degrees: 90 } }, { turn: { axis: [0, 0, 1], degrees: 90 } }, [0, 0, 0]];
-  assert.deepEqual(routeOf({ what: "a", path: two }), { kept: "turned" });
+});
+
+/** A part that turns about three axes on its way. */
+const THREE = [
+  { move: [0, -90, 0], turn: { axis: [1, 0, 0], degrees: 90, at: [10, 20, 30] }, do: "lift" },
+  { move: [0, -90, 50], turn: { axis: [0, 0, 1], degrees: 90, at: [10, 20, 0] } },
+  { move: [0, 0, 50], turn: { axis: [0, 1, 0], degrees: -45, at: [0, 0, 0] }, do: "insert" },
+  [0, 0, 0],
+];
+
+test("about several axes the editor shows the way the player goes", () => {
+  const text = guide({ what: "a", path: THREE });
+  const t = new Timeline(parseGuide({ format: "assembly-guide", version: 1, ...valueOf(text) }), new Set(["a"]), 100);
+  const [run] = t.steps[0].runs;
+  const r = routeOf(membersOf(text)[0].track);
+  let i = 0;
+  for (const s of run.ways[0].stretches) {
+    for (let k = 0; k < s.lengths.length; k++, i++) {
+      for (const share of [0, 0.3, 0.5, 1]) {
+        const seen = t.matrices(0, run.from + t.reaches(s, k, share)).get("a");
+        assert.ok(near(matrixBetween(r, i, share), seen, 1e-3), `${i} ${share}`);
+      }
+    }
+  }
+  assert.equal(i, 3);
+});
+
+test("about several axes each stop is moved, turned, added and taken out, and the others stay", () => {
+  const text = guide({ what: "a", path: THREE });
+  const [m] = membersOf(text);
+  const r = routeOf(m.track);
+  assert.equal(changeRoute(text, m, r, false, PLACES).text, text);
+  for (let i = 0; i < 3; i++) {
+    const to = changeRoute(text, m, moveNode(r, i, plus(r.nodes[i].move, [7, -3, 5])), false, PLACES).text;
+    assert.deepEqual(
+      apart(valueOf(text), valueOf(to)).map((p) => p.split(".").slice(0, 6).join(".")),
+      Array(3).fill(`steps.0.moves.0.path.${i}`),
+    );
+    const back = at(to, m);
+    const home = moveNode(routeOf(back.track), i, r.nodes[i].move);
+    assert.equal(changeRoute(to, back, home, false, PLACES).text, text);
+    const turned = turnNode(r, i, [0, 0, 1], 90, PLACES.middle());
+    const written = routeOf(at(changeRoute(text, m, turned, false, PLACES).text, m).track);
+    r.nodes.forEach((_, k) => assert.ok(near(matrixAt(written, k), matrixAt(k === i ? turned : r, k))));
+    // A new stop lies on the way: the part goes on just as before.
+    const more = addStop(r, i);
+    assert.ok(near(matrixBetween(more, i, 0.5), matrixBetween(r, i, 0.25), 0.05), `first half ${i}`);
+    assert.ok(near(matrixBetween(more, i + 1, 0.5), matrixBetween(r, i, 0.75), 0.05), `second half ${i}`);
+    const with4 = changeRoute(text, m, more, false, PLACES).text;
+    const less = removeStop(routeOf(at(with4, m).track), i + 1);
+    assert.equal(changeRoute(with4, at(with4, m), less, false, PLACES).text, text);
+  }
+});
+
+test("a twin on the other side goes along about several axes, too", () => {
+  const places = { ...PLACES, middle: (n) => (n === "a" ? [50, 0, 0] : [-50, 0, 0]) };
+  const turn = (axis, degrees, x) => ({ axis, degrees, at: [x, 0, 0] });
+  const path = (k) => [
+    { move: [60 * k, 0, 40], turn: turn([0, 0, 1], 90 * k, 50 * k) },
+    { move: [60 * k, 0, 20], turn: turn([1, 0, 0], 90, 50 * k) },
+    [0, 0, 0],
+  ];
+  const text = guide({ what: "a", path: path(1), with: [{ what: "b", path: path(-1) }] });
+  const [m] = membersOf(text);
+  const r = routeOf(m.track);
+  assert.equal(twinsOf(membersOf(text), m, places).length, 1);
+  const out = changeRoute(text, m, turnNode(r, 1, [0, 0, 1], 90, [50, 0, 0]), true, places).text;
+  const [a, b] = membersOf(out);
+  assert.equal(twinsOf([a, b], a, places).length, 1, "still its mirror image");
+  assert.notDeepEqual(b.track.path[1], path(-1)[1]);
 });

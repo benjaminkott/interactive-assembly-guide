@@ -4,6 +4,7 @@
  */
 import { MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import type { WrittenGuide } from "../format.js";
+import { matrix, on, pieceOf, type Piece, type Place } from "../turning.js";
 import { dot, long, membersOf, neat, times, unit, type Member, type V, type WrittenTrack } from "./moves.js";
 import { drop, insert, remove, set, valueOf, type Path } from "./text.js";
 import { mirrored, type Places } from "./ways.js";
@@ -11,14 +12,20 @@ import { mirrored, type Places } from "./ways.js";
 /** The start, a stop or the end. Its place is told from the part's own place in the product. */
 export interface Node {
   move: V;
-  /** Turned by this about the line of the whole movement. */
+  /** Turned by this about the line of the whole movement, or about its own. */
   degrees: number;
+  /** A line of its own, where the one of the movement is not enough for how it is turned. */
+  line?: Line;
+}
+export interface Line {
+  axis: V;
+  at: V;
 }
 export interface Route {
   form: "from" | "legs" | "path";
   /** The start first, the end last. */
   nodes: Node[];
-  /** The line the part turns about; null as long as it does not turn. */
+  /** The line the part turns about, as far as a node has none of its own; null as long as it does not turn. */
   axis: V | null;
   at: V;
   /** The stretches, by the node they begin at, on which it is turned in like a screw. */
@@ -98,7 +105,9 @@ export function routeOf(track: WrittenTrack): Route | { kept: Kept } {
         return { kept: "points" };
       }
       if (turn?.degrees && !same(turn)) {
-        return { kept: "turned" };
+        const { axis, degrees, at } = turn;
+        nodes.push({ move, degrees, line: { axis, at } });
+        continue;
       }
       nodes.push({ move, degrees: turn?.degrees ? along(turn) : 0 });
     }
@@ -116,18 +125,25 @@ const poseOf = (move: V, degrees: number, axis: V | null, at: V): Matrix4 => {
   return new Matrix4().compose(to, q, new Vector3(1, 1, 1));
 };
 /** How a part stands at a node, from its place in the product. */
-export const matrixAt = (r: Route, i: number): Matrix4 => {
-  const { move, degrees } = r.nodes[i]!;
-  return poseOf(move, degrees, r.axis, r.at);
+export const matrixAt = (r: Route, i: number): Matrix4 => matrix(placeAt(r, i));
+const placeAt = (r: Route, i: number): Place => {
+  const n = r.nodes[i]!;
+  const { axis, at } = n.line ?? r;
+  return { move: vec(n.move), degrees: axis ? n.degrees : 0, axis: vec(axis ?? [0, 0, 1]).normalize(), at: vec(at) };
 };
+/** The way from a node to the next one, as the player goes it. */
+const pieceAfter = (r: Route, i: number): Piece => pieceOf(placeAt(r, i), placeAt(r, i + 1));
 /** The same between two nodes, as the player goes there: `share` 0 is node `i`, 1 the next one. */
 export function matrixBetween(r: Route, i: number, share: number): Matrix4 {
-  const [a, b] = [r.nodes[i]!, r.nodes[i + 1]!];
-  const move = a.move.map((x, k) => MathUtils.lerp(x, b.move[k]!, share)) as V;
-  return poseOf(move, MathUtils.lerp(a.degrees, b.degrees, share), r.axis, r.at);
+  return matrix(on(pieceAfter(r, i), share));
 }
 /** How far the part turns from a node to the next one. */
-export const turnsAfter = (r: Route, i: number): number => Math.abs(r.nodes[i + 1]!.degrees - r.nodes[i]!.degrees);
+export const turnsAfter = (r: Route, i: number): number => {
+  const [a, b] = pieceAfter(r, i);
+  return Math.abs(b.degrees - a.degrees);
+};
+/** The axis it turns about on that way. */
+export const axisAfter = (r: Route, i: number): V => list(pieceAfter(r, i)[1].axis);
 
 const rotation = (m: Matrix4) => new Quaternion().setFromRotationMatrix(m);
 /** The turn of a pose as one about a line; null for none. */
@@ -162,6 +178,12 @@ function nodeFrom(m: Matrix4, axis: V | null, at: V, near: number): Node | null 
   const move = to.sub(vec(at)).add(vec(at).applyQuaternion(rotation(m)));
   return { move: neat(list(move)), degrees };
 }
+/** The node that puts a part where a pose has it, about a line of its own through a point. */
+function ownNode(m: Matrix4, at: V): Node | null {
+  const axis = lineOf(m)?.axis;
+  const node = axis && nodeFrom(m, axis, at, 0);
+  return node ? { ...node, line: { axis, at } } : null;
+}
 const same = (a: Matrix4, b: Matrix4, most = 0.03) =>
   a.elements.every((x, k) => Math.abs(x - b.elements[k]!) < (k < 12 ? 1e-3 : most));
 
@@ -185,13 +207,14 @@ export function moveNode(r: Route, i: number, to: V): Route {
   }
   return { ...r, nodes: r.nodes.with(i, { ...own, move: neat(move, 0.01) }) };
 }
-/** The part stands at a node as this pose says. A movement has one line to turn about: null where that is not enough for it. `middle` is the part's in the product. */
+/** The part stands at a node as this pose says. As long as it can, a movement keeps one line to turn about; else the node of a path gets its own, and stages allow none: null. `middle` is the part's in the product. */
 export function poseNode(r: Route, i: number, pose: Matrix4, middle: V): Route | null {
   if (r.screws.has(i) || r.screws.has(i - 1)) {
     return null;
   }
   const others = r.nodes.map((n, k) => (k === i ? 0 : n.degrees));
-  const near = r.nodes[i + 1]?.degrees ?? 0;
+  const after = r.nodes[i + 1];
+  const near = after && !after.line ? after.degrees : 0;
   const line = lineOf(pose);
   const own = nodeFrom(pose, r.axis, r.at, near);
   if (own && !(line && others.every((d) => !d))) {
@@ -200,11 +223,17 @@ export function poseNode(r: Route, i: number, pose: Matrix4, middle: V): Route |
   if (!line) {
     return null;
   }
+  const mine = r.nodes[i]!.line;
+  const kept = mine && nodeFrom(pose, mine.axis, mine.at, r.nodes[i]!.degrees);
+  if (kept) {
+    return { ...r, nodes: r.nodes.with(i, { ...kept, line: mine }) };
+  }
   // Another line. What stands as the start does turns with it, what stands as the end does stays.
   const start = r.nodes[0]!.degrees;
   const follow = (d: number) => (start ? d / start : 0);
-  if (others.some((d) => d) && (i !== 0 || !start || r.nodes.at(-1)!.degrees)) {
-    return null;
+  if (r.nodes.some((n) => n.line) || (others.some((d) => d) && (i !== 0 || !start || r.nodes.at(-1)!.degrees))) {
+    const node = r.form === "path" ? ownNode(pose, neat(middle, 0.1)) : null;
+    return node && { ...r, nodes: r.nodes.with(i, node) };
   }
   const at = neat(middle, 0.1);
   const nodes = r.nodes.map((n, k): Node => {
@@ -244,10 +273,14 @@ export function addStop(r: Route, after: number): Route | null {
     return null;
   }
   const [a, b] = [r.nodes[after]!, r.nodes[after + 1]!];
-  const stop: Node = {
+  const half = {
     move: neat(a.move.map((x, k) => (x + b.move[k]!) / 2) as V),
     degrees: (a.degrees + b.degrees) / 2,
   };
+  // Between two lines it turns about a third one, through the same point.
+  const pose = matrixBetween(r, after, 0.5);
+  const at = list(pieceAfter(r, after)[1].at);
+  const stop: Node = a.line || b.line ? (ownNode(pose, at) ?? nodeFrom(pose, null, at, 0)!) : half;
   const nodes = r.nodes.toSpliced(after + 1, 0, stop);
   const screws = new Set([...r.screws].map((s) => (s > after ? s + 1 : s)));
   return { ...r, form: r.form === "from" ? "path" : r.form, nodes, screws };
@@ -262,20 +295,22 @@ export function removeStop(r: Route, i: number): Route | null {
 
 // ── Into the text ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const poseValue = ({ move, degrees }: Node, r: Route, raw?: unknown): unknown => {
+const poseValue = ({ move, degrees, line }: Node, r: Route, raw?: unknown): unknown => {
   const { move: _, turn: __, ...rest } = raw && !Array.isArray(raw) ? (raw as Raw) : ({} as Raw);
   if (!degrees) {
     return Object.keys(rest).length ? { move, ...rest } : move;
   }
   const still = move.every((x) => !x);
-  return { ...(!still && { move }), turn: { axis: r.axis, degrees, at: r.at }, ...rest };
+  return { ...(!still && { move }), turn: { axis: (line ?? r).axis, degrees, at: (line ?? r).at }, ...rest };
 };
+const sameLine = (a: Line | Route, b: Line | Route) =>
+  a === b || (String(a.axis) === String(b.axis) && String(a.at) === String(b.at));
 /** What stands there now says the same: it stays as somebody has written it. */
 const sameNode = (a: Node | undefined, b: Node, x: Route, y: Route) =>
   a !== undefined &&
   a.degrees === b.degrees &&
   a.move.every((v, k) => Math.abs(v - b.move[k]!) < 1e-6) &&
-  (!a.degrees || (x.axis === y.axis && x.at === y.at));
+  (!a.degrees || sameLine(a.line ?? x, b.line ?? y));
 
 /** Which stop is new or gone, where the numbers differ by one. */
 const odd = (a: Node[], b: Node[]): number => {
@@ -419,11 +454,14 @@ function follow(twin: Twin, lead: Route, next: Route, from: V, to: V): Route | n
   }
   const nodes: Node[] = [];
   for (const [i, n] of next.nodes.entries()) {
-    const was = turned && n.degrees ? -1 : lead.nodes.indexOf(n);
+    const was = turned && n.degrees && !n.line ? -1 : lead.nodes.indexOf(n);
+    const pose = reflected(matrixAt(next, i), signs, from, to);
     const node =
       was >= 0
         ? route.nodes[was]!
-        : nodeFrom(reflected(matrixAt(next, i), signs, from, to), axis, at, n.degrees * round);
+        : n.line
+          ? ownNode(pose, neat(n.line.at.map((x, k) => (x - from[k]!) * signs[k]! + to[k]!) as V))
+          : nodeFrom(pose, axis, at, n.degrees * round);
     if (!node) {
       return null;
     }
@@ -478,7 +516,12 @@ function settledOn(old: Route, next: Route): Route {
   const nodes = next.nodes.map(
     (n, k) =>
       [old.nodes[k], old.nodes[k - more]].find(
-        (o) => o && o.degrees === n.degrees && String(o.move) === String(n.move),
+        (o) =>
+          o &&
+          o.degrees === n.degrees &&
+          String(o.move) === String(n.move) &&
+          Boolean(o.line) === Boolean(n.line) &&
+          (!o.line || sameLine(o.line, n.line!)),
       ) ?? n,
   );
   return { ...next, nodes, ...(line && { axis: old.axis, at: old.at }) };
@@ -561,6 +604,9 @@ function left(text: string, next: Route, o: Origin): string | null {
   const end = route.nodes.length - 1;
   const others = route.nodes.slice(0, end).every((n) => !n.degrees);
   const line = others ? { axis: next.axis, at: next.at } : { axis: route.axis, at: route.at };
-  const node = nodeFrom(matrixAt(next, 0), line.axis, line.at, route.nodes[end]!.degrees);
+  const pose = matrixAt(next, 0);
+  const node =
+    nodeFrom(pose, line.axis, line.at, route.nodes[end]!.degrees) ??
+    (route.form === "path" ? ownNode(pose, (start.line ?? next).at) : null);
   return node ? writeRoute(text, o.member, route, { ...route, ...line, nodes: route.nodes.with(end, node) }) : null;
 }

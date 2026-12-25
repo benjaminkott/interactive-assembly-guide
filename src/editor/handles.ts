@@ -18,6 +18,7 @@ import type { Stage } from "../stage.js";
 import type { Member, V } from "./moves.js";
 import {
   addStop,
+  axisAfter,
   canChange,
   changeRoute,
   matrixAt,
@@ -63,7 +64,7 @@ const [X, Y, Z] = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0,
 const SAID = 4;
 /** So near, in pixels, a stop goes straight on from the next one, and a part lies on the floor. */
 const NEAR = 7;
-const ONE_LINE = "In one movement, a part turns about one axis only.";
+const ONE_LINE = "This movement is written in stages. In stages, a part turns about one axis only.";
 export const nameOfNode = (r: Route, i: number): string =>
   i === 0 ? "Start" : i === r.nodes.length - 1 ? "End" : `Stop ${i}`;
 /** How a part turns to the next node, in words; empty where it does not. Degrees say nothing about a slanted axis. */
@@ -72,7 +73,7 @@ export function turnWords(r: Route, i: number): string {
   if (!by) {
     return "";
   }
-  const straight = r.axis?.filter((x) => Math.abs(x) > 1e-3).length === 1;
+  const straight = axisAfter(r, i).filter((x) => Math.abs(x) > 1e-3).length === 1;
   return straight ? `turns ${by}°` : "turns";
 }
 

@@ -37,11 +37,11 @@ export function told(way: Route | { kept: Kept }): string {
   const far = long(first);
   const side = sideOf(first);
   const stops = nodes.length - 2;
-  const turns = Math.round(Math.abs(nodes[0]!.degrees - nodes.at(-1)!.degrees));
+  const turns = nodes.some((n) => n.line) ? 0 : Math.round(Math.abs(nodes[0]!.degrees - nodes.at(-1)!.degrees));
   return [
     far > 0.05 ? `${side.slant ? "at a slant, " : ""}from ${side.from}` : "",
     stops ? `${stops} ${stops === 1 ? "stop" : "stops"}` : far > 0.05 ? mm(far) : "",
-    turns ? `turns ${turns}°` : "",
+    turns ? `turns ${turns}°` : nodes.some((n) => n.line) ? "turns about more than one axis" : "",
     screws.size ? "turned in" : "",
   ]
     .filter(Boolean)

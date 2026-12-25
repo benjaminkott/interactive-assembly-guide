@@ -249,6 +249,45 @@ test("a movement gets a stop, turns on its way, and loses the stop again, with t
   await done(page);
 });
 
+test("a stop turns about another axis than the start, with the keys alone", async () => {
+  const page = await open("?example=side-table");
+  await ready(page);
+  await page.evaluate(() => {
+    const { work } = document.querySelector("guide-editor");
+    const guide = JSON.parse(work.text);
+    guide.steps[10].moves[0] = {
+      what: "top",
+      path: [
+        [0, -500, 300],
+        [0, 0, 300],
+        [0, 0, 0],
+      ],
+    };
+    return work.retype(JSON.stringify(guide, null, 2));
+  });
+  await row(page, 11).click();
+  await heading(page, "Step 11 of 11").waitFor();
+  const path = async () => valueOf(await text(page)).steps[10].moves[0].path;
+  const press = async (name) => {
+    await button(page, name).focus();
+    await page.keyboard.press("Enter");
+  };
+  await press("Change its movement");
+  await press("Turn 90°");
+  assert.deepEqual((await path())[0].turn.axis, [0, 0, 1]);
+  await page
+    .getByRole("button", { name: /^Stop 1/ })
+    .first()
+    .focus();
+  await page.keyboard.press("Enter");
+  await press("Turn over 90°");
+  const [start, stop, end] = await path();
+  assert.deepEqual(start.turn.axis, [0, 0, 1], "the start stays");
+  assert.equal(stop.turn.axis[2], 0, "the stop is turned over");
+  assert.deepEqual(end, [0, 0, 0]);
+  await done(page);
+});
+
 test("a movement that the editor cannot change says so and shows its place in the file", async () => {
   const page = await open("?example=esp32-sensor");
   await ready(page);
