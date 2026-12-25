@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import type { AssemblyGuide } from "./assembly-guide.js";
 type Page = import("playwright-core").Page;
+import type { FilmShape } from "./film-size.js";
 import { shown as opened } from "./look.js";
 import { markdownText } from "./markdown.js";
 import type { PaperPage } from "./paper.js";
@@ -83,7 +84,7 @@ export const sheet = (
 export const film = (
   url: string,
   out: string,
-  options: { language: string; width: number; height: number; steps?: number[] },
+  options: { language: string; shape?: FilmShape; width?: number; height?: number; steps?: number[] },
 ): Promise<void> =>
   shown(url, async (page) => {
     const data = await page.locator("assembly-guide").evaluate(

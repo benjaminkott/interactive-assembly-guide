@@ -33,7 +33,7 @@ The attributes, methods and events of the web component `<assembly-guide>`:
 | `ready()` | resolves when the guide is loaded, rejects with what is wrong |
 | `print()` | opens the print dialog |
 | `sheet()` | returns the HTML of the printed sheet |
-| `film({ width, height, format, steps, progress, signal })` | returns the video as a `Blob`. `format` is `"mp4"` or `"webm"` |
+| `film({ shape, width, height, format, steps, progress, signal })` | returns the video as a `Blob`. `shape` is `"wide"`, `"tall"`, `"portrait"` or `"square"`; `width` and `height` are used instead of it. `format` is `"mp4"` or `"webm"` |
 
 `print`, `sheet` and `film` accept one chapter: `sheet({ chapter: 2 })`.
 

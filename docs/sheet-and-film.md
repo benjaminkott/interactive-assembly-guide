@@ -39,9 +39,34 @@ Add `#step-3` to an address to open a step. This works on the pages from `build`
 
 - The video plays all steps. A bar shows the step, such as "3 / 8", and its title.
 - At the end the parts come together and the product turns once.
-- `--size 1080x1080` sets the width and height.
+- `--size` sets the shape: `wide` (1920x1080, without the option too), `tall`, `portrait`, `square`, or numbers such as `1280x720`.
 - `--step 3` makes a video of one step, `--step end` of the end, `--chapter 2` of one chapter.
 - With choices, the video shows one way. `--choose strips` selects it.
+- Everything that moves is in the picture. Where a view of the guide is too close for the shape, the camera of the video stands further off.
+
+### For YouTube, Shorts and Instagram
+
+```sh
+assembly-guide film <folder> --out table.mp4                         # YouTube
+assembly-guide film <folder> --out table-short.mp4 --size tall       # Shorts, Reels, TikTok
+assembly-guide film <folder> --out table-post.mp4 --size portrait    # the Instagram feed
+```
+
+You can upload the `.mp4` file as it is.
+
+| `--size` | pixels | for |
+|---|---|---|
+| `wide` | 1920x1080 | YouTube, a web page |
+| `tall` | 1080x1920 | YouTube Shorts, Instagram Reels, TikTok |
+| `portrait` | 1080x1350 | the Instagram feed |
+| `square` | 1080x1080 | the Instagram feed |
+
+- A Short is [at most three minutes long](https://support.google.com/youtube/answer/15424877). For a longer guide use `--chapter` or `--step`.
+- The video has no sound. Add music or your voice in the app or in a video editor.
+- In `tall`, the apps put their buttons and texts over the edges of the video. The title bar, the labels and the model stay clear of
+  them, so the video looks empty at the top and at the bottom. `--size 1080x1920` uses the whole picture.
+- The free edges are those of [Google's template for Shorts](https://support.google.com/google-ads/answer/13547298) and of
+  [Meta's guide for Reels](https://www.facebook.com/business/ads-guide/update/video/instagram-reels), both for advertisements.
 
 ## The text
 

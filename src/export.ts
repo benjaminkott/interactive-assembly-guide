@@ -2,7 +2,7 @@
 import type { AssemblyGuide, Joined, Row } from "./assembly-guide.js";
 import type { GuideSource } from "./archive.js";
 import { drawnBar, lines, type BarColors, type DrawnBar, type Page as BarPage } from "./drawn-bar.js";
-import type { Edges } from "./film-size.js";
+import { ratioOf, scaled, SHAPES, type Edges, type FilmShape, type FilmSize } from "./film-size.js";
 import { paper, type Paper, type PaperChapter, type PaperPage, type PaperStep, type PaperWay } from "./paper.js";
 import { letter as capital, pickOne } from "./choices.js";
 import { qrSvg } from "./qr.js";
@@ -12,8 +12,13 @@ import { fill, size, words } from "./words.js";
 export interface FilmOptions {
   /** mp4 if left out */
   format?: "mp4" | "webm";
+  /** One of the usual sizes, by its name; `wide` if left out. `tall` keeps clear of what the apps cover. */
+  shape?: FilmShape;
+  /** Its own size instead. */
   width?: number;
   height?: number;
+  /** Makes it with 720 pixels on the shorter side where this browser cannot encode more. */
+  smaller?: boolean;
   /** The pages to film, with the ways the reader has taken: 0 for the overview, one more than there are steps for the end; all of them if left out. */
   steps?: number[];
   /** Is told how far it is, from 0 to 1. */
@@ -89,22 +94,25 @@ const breathe = () =>
 
 type Pen = CanvasRenderingContext2D;
 const PAPER_WHITE = "#fff";
-/** What the twin shows now, with the words and arrows that lie over its picture, `top` pixels below the canvas's upper edge. */
-function paint(twin: AssemblyGuide, pen: Pen, scale: number, ground = PAPER_WHITE, top = 0): void {
+/** What the twin shows now, with the words and arrows that lie over its picture, `left` and `top` pixels from the canvas's edges. */
+function paint(twin: AssemblyGuide, pen: Pen, scale: number, ground = PAPER_WHITE, left = 0, top = 0): void {
   const stage = twin.renderRoot.querySelector<HTMLElement>(".stage")!;
   const width = stage.clientWidth;
   const height = stage.clientHeight;
-  pen.setTransform(scale, 0, 0, scale, 0, top);
+  const { beyond } = twin;
+  const over = beyond ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  const all = [-over.left, -over.top, width + over.left + over.right, height + over.top + over.bottom] as const;
+  pen.setTransform(scale, 0, 0, scale, left, top);
   pen.fillStyle = ground;
-  pen.fillRect(0, 0, width, height);
+  pen.fillRect(...all);
   const { picture, old, now } = twin.fading;
   pen.save();
   if (picture) {
     pen.globalAlpha = old;
-    pen.drawImage(picture, 0, 0, width, height);
+    pen.drawImage(picture, ...all);
   }
   pen.globalAlpha = now;
-  pen.drawImage(twin.picture(), 0, 0, width, height);
+  pen.drawImage(twin.picture(), ...all);
   const label = (el: HTMLElement, x: number, y: number) => {
     const css = getComputedStyle(el);
     const w = el.offsetWidth;
@@ -211,15 +219,22 @@ const barPage = (twin: AssemblyGuide, page: number): BarPage => {
   return { number, count, stops, title: page ? title : twin.about(page).title, ...(above && { above: above.text }) };
 };
 /** The title bar for pictures of this size, with room for the longest title of the pages that are drawn. */
-function barFor(twin: AssemblyGuide, pen: Pen, width: number, height: number, pages: number[]): DrawnBar {
+function barFor(
+  twin: AssemblyGuide,
+  pen: Pen,
+  width: number,
+  height: number,
+  pages: number[],
+  { left, right, top } = { left: 0, right: 0, top: 0 },
+): DrawnBar {
   const own = pages.map((page) => barPage(twin, page));
   const family = getComputedStyle(twin).fontFamily;
   const colors = barColors(twin);
-  const bar = (unit: number) => drawnBar(pen, own, { width, unit, family, colors });
+  const bar = (unit: number) => drawnBar(pen, own, { width, unit, family, colors, left, top });
   // Very long titles in a small picture are written smaller, so that the model keeps most of the room.
-  let unit = Math.min(width, height) / 100;
+  let unit = Math.min(left + width + right, height) / 100;
   let made = bar(unit);
-  while (made.height > height * 0.35 && unit > 1) {
+  while (made.height - top > height * 0.35 && unit > 1) {
     unit *= 0.9;
     made = bar(unit);
   }
@@ -609,70 +624,79 @@ const HOLD = 23;
 export async function film(
   player: AssemblyGuide,
   source: GuideSource,
-  { format = "mp4", width = 1280, height = 720, steps, progress, signal }: FilmOptions = {},
+  { format = "mp4", shape = "wide", width, height, smaller, steps, progress, signal }: FilmOptions = {},
 ): Promise<Blob> {
   const { BufferTarget, CanvasSource, getFirstEncodableVideoCodec, Mp4OutputFormat, Output, WebMOutputFormat } =
     await import("mediabunny");
-  width -= width % 2;
-  height -= height % 2;
-  const w = words(player.language);
-  const bitrate = Math.round(width * height * 4.5);
-  const codec = await getFirstEncodableVideoCodec(format === "webm" ? ["vp9", "av1", "vp8"] : ["avc", "vp9", "av1"], {
-    width,
-    height,
-    bitrate,
-  });
-  if (!codec) {
-    throw new Error(w.noFilm);
+  const encoder = async (of: FilmSize) => {
+    const { width, height } = of;
+    const bitrate = Math.round(width * height * 4.5);
+    const codecs = format === "webm" ? (["vp9", "av1", "vp8"] as const) : (["avc", "vp9", "av1"] as const);
+    const codec = await getFirstEncodableVideoCodec([...codecs], { width, height, bitrate });
+    return codec && { of, codec, bitrate };
+  };
+  const own = SHAPES[shape];
+  const asked = scaled(width || height ? { width: width ?? own.width, height: height ?? own.height } : own);
+  const ratio = ratioOf(asked);
+  const found = (await encoder(asked)) ?? (smaller && ratio > 1 ? await encoder(scaled(asked, 1 / ratio)) : null);
+  if (!found) {
+    throw new Error(words(player.language).noFilm);
   }
-  const beyond = { top: 0, right: 0, bottom: 0, left: 0 };
-  return unseen(
-    player,
-    source,
-    { width, height, ratio: 1, calm: false, beyond, choices: player.ways.join() },
-    async (twin) => {
-      const { el, pen } = canvas(width, height);
-      const target = new BufferTarget();
-      const container = format === "webm" ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" });
-      const output = new Output({ format: container, target });
-      const video = new CanvasSource(el, { codec, bitrate, keyFrameInterval: 2 });
-      output.addVideoTrack(video, { frameRate: FPS });
-      await output.start();
-      const pages = steps ?? everyPage(twin);
-      const bar = barFor(twin, pen, width, height, pages);
-      const ground = twin.color("--bk-layer-sunken-bg");
-      twin.parentElement!.style.height = `${height - bar.height}px`;
-      twin.resized();
-      let count = 0;
-      try {
-        for (const [i, step] of pages.entries()) {
-          await go(twin, step);
-          if (!i) {
-            twin.settle(); // the film begins with its own first page, not on the way to it
-          }
-          const own = barPage(twin, step);
-          let moves = true;
-          while (moves) {
-            signal?.throwIfAborted();
-            moves = twin.advance(1 / FPS);
-            paint(twin, pen, 1, ground, bar.height);
-            bar.paint(pen, own);
-            // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
-            const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
-            for (let k = 0; k < times; k++) {
-              await video.add(count++ / FPS, 1 / FPS);
-            }
-            await breathe();
-            progress?.((i + twin.share) / pages.length);
-          }
+  const { of, codec, bitrate } = found;
+  const { covered = { top: 0, right: 0, bottom: 0, left: 0 } } = of;
+  const scale = ratioOf(of);
+  /** Pixels of the page that fill as many of the film; the canvas cuts off what is left of the last one. */
+  const laid = (pixels: number) => Math.ceil(pixels / scale - 1e-6);
+  const beyond = {
+    top: 0,
+    right: laid(covered.right),
+    bottom: laid(covered.bottom),
+    left: laid(covered.left),
+  };
+  const wide = of.width - covered.left - covered.right;
+  const size = { width: laid(wide), height: laid(of.height), ratio: scale, calm: false, beyond };
+  return unseen(player, source, { ...size, choices: player.ways.join() }, async (twin) => {
+    const { el, pen } = canvas(of.width, of.height);
+    const target = new BufferTarget();
+    const container = format === "webm" ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" });
+    const output = new Output({ format: container, target });
+    const video = new CanvasSource(el, { codec, bitrate, keyFrameInterval: 2 });
+    output.addVideoTrack(video, { frameRate: FPS });
+    await output.start();
+    const pages = steps ?? everyPage(twin);
+    const bar = barFor(twin, pen, wide, of.height, pages, covered);
+    const ground = twin.color("--bk-layer-sunken-bg");
+    twin.parentElement!.style.height = `${laid(of.height - covered.bottom - bar.height)}px`;
+    twin.resized();
+    let count = 0;
+    try {
+      for (const [i, step] of pages.entries()) {
+        await go(twin, step);
+        if (!i) {
+          twin.settle(); // the film begins with its own first page, not on the way to it
         }
-        await output.finalize();
-        progress?.(1);
-        return new Blob([target.buffer!], { type: format === "webm" ? "video/webm" : "video/mp4" });
-      } catch (e) {
-        await output.cancel().catch(() => {});
-        throw e;
+        const own = barPage(twin, step);
+        let moves = true;
+        while (moves) {
+          signal?.throwIfAborted();
+          moves = twin.advance(1 / FPS);
+          paint(twin, pen, scale, ground, covered.left, bar.height);
+          bar.paint(pen, own);
+          // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
+          const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
+          for (let k = 0; k < times; k++) {
+            await video.add(count++ / FPS, 1 / FPS);
+          }
+          await breathe();
+          progress?.((i + twin.share) / pages.length);
+        }
       }
-    },
-  );
+      await output.finalize();
+      progress?.(1);
+      return new Blob([target.buffer!], { type: format === "webm" ? "video/webm" : "video/mp4" });
+    } catch (e) {
+      await output.cancel().catch(() => {});
+      throw e;
+    }
+  });
 }

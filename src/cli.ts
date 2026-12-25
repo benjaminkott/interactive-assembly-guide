@@ -9,6 +9,7 @@ import { bambuGuide, plain3mf } from "./bambu.js";
 import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, say, type Guide } from "./format.js";
 import { problemsOf, type Problem } from "./resolve.js";
 import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf } from "./choices.js";
+import { isShape, SHAPES } from "./film-size.js";
 import { look, measure } from "./look.js";
 import { begin, convert } from "./new.js";
 import { film, markdown, sheet } from "./publish.js";
@@ -42,7 +43,8 @@ A guide with chapters: --chapter <n> takes one of them, for look, sheet, film an
 
 To give it along where no player runs; --lang <language> picks the texts:
   sheet  <folder> --out <file>    .pdf to print, or .html; --link <address> puts a QR code to it on it
-  film   <folder> --out <file>    .mp4 or .webm; --size 1280x720, --step <n> for one
+  film   <folder> --out <file>    .mp4 or .webm; --size wide (1920x1080), tall for Shorts and Reels, portrait,
+                                  square, or numbers like 1280x720; --step <n> for one
   markdown <folder> --out <file>  .md with a picture for each step beside it; --no-pictures
   bambu  <folder> --into <print.3mf> --out <file>
                                   the print file with the guide in it, for Bambu Studio's Overview
@@ -329,18 +331,19 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
         `${command} needs --out with a file that ends in ${command === "sheet" ? ".pdf or .html" : ".mp4 or .webm"}`,
       ]);
     }
-    const language = option("--lang") ?? "en";
     const ways = picksOf(guide, named);
     const pages = command === "film" ? pagesOf(guide, ways, option("--step"), chapter) : [];
-    const size = /^(\d+)x(\d+)$/.exec(option("--size") ?? "1280x720");
-    if (!size) {
-      throw new GuideError(["--size is written like 1280x720"]);
+    const asked = option("--size") ?? "wide";
+    const size = /^(\d+)x(\d+)$/.exec(asked);
+    if (!size && !isShape(asked)) {
+      throw new GuideError([`--size is ${Object.keys(SHAPES).join(", ")} or written like 1280x720`]);
     }
     const link = option("--link");
     if (link !== undefined && !linkable(link)) {
       throw new GuideError(["--link is a web address like https://example.com/guide/, at most 2331 characters"]);
     }
     mkdirSync(dirname(resolve(out)), { recursive: true });
+    const language = option("--lang") ?? "en";
     await served(
       folder,
       variant,
@@ -353,8 +356,7 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
             })
           : film(url, out, {
               language,
-              width: Number(size[1]),
-              height: Number(size[2]),
+              ...(isShape(asked) ? { shape: asked } : { width: Number(size![1]), height: Number(size![2]) }),
               steps: pages.map(({ page }) => page),
             }),
       ways,

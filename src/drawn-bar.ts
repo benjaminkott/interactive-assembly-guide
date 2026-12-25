@@ -18,9 +18,13 @@ export interface BarLook {
   unit: number;
   family: string;
   colors: BarColors;
+  /** Where it begins in the picture; round it and above it is its own ground. */
+  left?: number;
+  top?: number;
 }
 /** One bar for all pages: as high as the longest title needs, so that the picture below keeps its size. */
 export interface DrawnBar {
+  /** down to its lower edge, with what is above it */
   height: number;
   paint: (pen: Pen, page: Page) => void;
 }
@@ -76,7 +80,7 @@ function balanced(pen: Pen, text: string, width: number): string[] {
 }
 
 export function drawnBar(pen: Pen, pages: Page[], look: BarLook): DrawnBar {
-  const { width, unit, family, colors } = look;
+  const { width, unit, family, colors, left: aside = 0, top: down = 0 } = look;
   const font = (weight: number, size: number) => `${weight} ${size * unit}px ${family}`;
 
   // Every digit counts as a 0, so that the pill is as wide on each page.
@@ -168,12 +172,13 @@ export function drawnBar(pen: Pen, pages: Page[], look: BarLook): DrawnBar {
     }
   };
   return {
-    height,
+    height: down + height,
     paint(pen, { number, count, title, above, stops }) {
       pen.save();
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.fillStyle = colors.ground;
-      pen.fillRect(0, 0, width, height);
+      pen.fillRect(0, 0, pen.canvas.width, down + height);
+      pen.translate(aside, down);
       Object.assign(pen, { textBaseline: "middle", textAlign: "left" });
       // The first page has no number: its title begins at the edge.
       const first = number === "list";

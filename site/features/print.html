@@ -8,7 +8,7 @@
   <bk-page-section id="use" layout="split" heading="When to use them">
     <div class="text">
       <p>Use the PDF for the paper in the box, and for a reader without a screen at the workplace.</p>
-      <p>Use the video for a model page that cannot show the player.</p>
+      <p>Use the video for YouTube, Shorts and Instagram, and for a model page that cannot show the player.</p>
     </div>
   </bk-page-section>
 
@@ -55,7 +55,7 @@ assembly-guide markdown guide --out guide.md</bk-code>
           <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
           <tbody>
             <tr><th scope="row"><code>--link</code></th><td>Sheet: a QR code on the first page opens your web address. The player has the same as <code>link</code>.</td><td><bk-code variant="plain">--link https://example.com/shelf/</bk-code></td></tr>
-            <tr><th scope="row"><code>--size</code></th><td>Video: its width and height.</td><td><bk-code variant="plain">--size 1080x1080</bk-code></td></tr>
+            <tr><th scope="row"><code>--size</code></th><td>Video: <code>wide</code>, <code>tall</code> for Shorts and Reels, <code>portrait</code>, <code>square</code>, or width and height.</td><td><bk-code variant="plain">--size tall</bk-code></td></tr>
             <tr><th scope="row"><code>--step</code></th><td>Video: one step, or <code>end</code>.</td><td><bk-code variant="plain">--step 3</bk-code></td></tr>
             <tr><th scope="row"><code>--chapter</code></th><td>One chapter.</td><td><bk-code variant="plain">--chapter 2</bk-code></td></tr>
             <tr><th scope="row"><code>--choose</code></th><td>Video: the way of each choice. The sheet has all ways.</td><td><bk-code variant="plain">--choose strips</bk-code></td></tr>
@@ -77,8 +77,8 @@ assembly-guide markdown guide --out guide.md</bk-code>
         <p>Write a file name with one of these endings.</p>
       </bk-accordion-item>
       <bk-accordion-item heading="The size of the video is not correct">
-        <bk-code wrap>--size is written like 1280x720</bk-code>
-        <p>Write width, <code>x</code> and height.</p>
+        <bk-code wrap>--size is wide, tall, portrait, square or written like 1280x720</bk-code>
+        <p>Write one of the names, or width, <code>x</code> and height.</p>
       </bk-accordion-item>
       <bk-accordion-item heading="The link is not a web address">
         <bk-code wrap>--link is a web address like https://example.com/guide/, at most 2331 characters</bk-code>

@@ -1,4 +1,4 @@
-/** The film as the apps want it: nothing is cut off. */
+/** The film as the apps want it: its sizes, the same time for every picture, and nothing cut off. */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -8,6 +8,8 @@ import { after, before, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { chromium } from "@playwright/test";
+import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
+import { isShape, ratioOf, scaled, SHAPES } from "../dist/film-size.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-film-"));
@@ -31,6 +33,53 @@ async function open(name) {
   await page.locator("assembly-guide canvas").waitFor();
   return { page, guide: page.locator("assembly-guide") };
 }
+/** What a file says of its pictures. */
+async function told(bytes) {
+  const input = new Input({ source: new BufferSource(bytes), formats: ALL_FORMATS });
+  const track = await input.getPrimaryVideoTrack();
+  const times = [];
+  for await (const p of new EncodedPacketSink(track).packets()) {
+    times.push([p.timestamp, p.duration]);
+  }
+  times.sort((a, b) => a[0] - b[0]);
+  return { width: track.displayWidth, height: track.displayHeight, codec: track.codec, times };
+}
+const evenly = (times) =>
+  times.every(([at, lasts], i) => Math.abs(at - i / 25) < 1e-3 && Math.abs(lasts - 1 / 25) < 1e-3);
+
+test("the shapes have the pixels that the apps ask for, and one layout", () => {
+  const pixels = Object.entries(SHAPES).map(([name, s]) => `${name} ${s.width}x${s.height} ${ratioOf(s)}`);
+  assert.deepEqual(pixels, [
+    "wide 1920x1080 1.5",
+    "tall 1080x1920 1.5",
+    "portrait 1080x1350 1.5",
+    "square 1080x1080 1.5",
+  ]);
+  assert.equal(ratioOf({ width: 640, height: 360 }), 1, "a small film stays as it is");
+  assert.deepEqual(scaled({ width: 321, height: 241 }), { width: 320, height: 240 });
+  const small = scaled(SHAPES.tall, 1 / 1.5);
+  assert.deepEqual([small.width, small.height, small.covered.top], [720, 1280, 192]);
+  assert.ok(!isShape("toString"));
+});
+test("the usual film has 1080 lines, and 720 where the browser cannot encode more", async () => {
+  const { page, guide } = await open("shelf-hook");
+  const films = await guide.evaluate(async (g) => {
+    const bytes = async (options) => [
+      ...new Uint8Array(await (await g.film({ steps: [0], ...options })).arrayBuffer()),
+    ];
+    const full = await bytes({});
+    const can = VideoEncoder.isConfigSupported;
+    VideoEncoder.isConfigSupported = async (c) =>
+      Math.min(c.width, c.height) > 720 ? { supported: false, config: c } : can.call(VideoEncoder, c);
+    return { full, small: await bytes({ shape: "tall", smaller: true }) };
+  });
+  const full = await told(new Uint8Array(films.full));
+  const small = await told(new Uint8Array(films.small));
+  assert.deepEqual([full.width, full.height], [1920, 1080]);
+  assert.deepEqual([small.width, small.height], [720, 1280]);
+  assert.ok(evenly(full.times) && evenly(small.times));
+  await page.close();
+});
 test("in a tall film nothing that moves is cut off", async () => {
   const { page, guide } = await open("side-table");
   const seen = await guide.evaluate(async (g) => {

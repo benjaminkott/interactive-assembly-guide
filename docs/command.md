@@ -57,7 +57,7 @@ See [PDF and video](sheet-and-film.md) and [Bambu Studio](bambu-studio.md).
 | `--variant <name>` | all that read a guide | one [size](../FORMAT.md#sizes). Without it, the first one |
 | `--choose <way,way>` | `look`, `film` | the [ways](../FORMAT.md#choices) to show: `--choose strips,"no tray"`. Without it, the first way of each choice |
 | `--lang <language>` | `sheet`, `film`, `markdown`, `bambu` | the language of the texts |
-| `--size 1280x720` | `film` | width and height |
+| `--size <shape>` | `film` | `wide` (1920x1080, the usual one), `tall` (1080x1920), `portrait` (1080x1350), `square` (1080x1080), or numbers: `--size 1280x720`. See [For YouTube, Shorts and Instagram](sheet-and-film.md#for-youtube-shorts-and-instagram) |
 | `--link <address>` | `sheet` | a QR code for this address |
 | `--no-pictures` | `markdown` | the text only |
 

@@ -5,6 +5,9 @@ What changed for people who use the package, newest first. An alpha version can 
 ## Unreleased
 
 - Each pose of a `path` can turn about an axis of its own. A player older than 0.1.0-alpha.4 does not open such a guide.
+- The video is ready for YouTube, Shorts and Instagram: 1920x1080 instead of 1280x720, and `--size tall`, `portrait` and
+  `square`. Words and arrows are as large in every size, each picture is shown for the same time, and nothing that moves is
+  cut off. `tall` keeps clear of the buttons of the apps.
 
 ## 0.1.0-alpha.3
 
