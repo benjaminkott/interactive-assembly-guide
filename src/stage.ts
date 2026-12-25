@@ -32,6 +32,7 @@ import { Moments, type Moment } from "./moments.js";
 import { Portraits } from "./portraits.js";
 import { ArrowStage } from "./arrow-stage.js";
 import { CameraStage } from "./camera-stage.js";
+import type { Edges } from "./film-size.js";
 import { GlueStage } from "./glue-stage.js";
 import { DrawnParts } from "./drawn-parts.js";
 import { OutlineStage } from "./outline-stage.js";
@@ -130,6 +131,8 @@ export interface StageOptions {
   product?: Iterable<string>;
   /** The page's slider or time line, if one lies over the lower edge of the picture: the camera and the arrows stay clear of it. */
   bar?: () => HTMLElement | null;
+  /** For a film: how many pixels of the page the picture is drawn beyond each edge of the host. Everything that moves is framed inside the host. */
+  beyond?: Edges | null;
 }
 /** How a stage takes another guide. */
 export interface Change {
@@ -186,6 +189,7 @@ export class Stage {
   private accent: string;
   private calm: boolean;
   private bar: () => HTMLElement | null;
+  private beyond: Edges | null;
 
   constructor(
     private host: HTMLElement,
@@ -196,6 +200,7 @@ export class Stage {
     this.accent = accent;
     this.calm = calm;
     this.bar = options.bar ?? (() => null);
+    this.beyond = options.beyond ?? null;
     this.renderer.setPixelRatio(ratio ?? Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
@@ -231,6 +236,7 @@ export class Stage {
         },
         framed: () => this.framed(),
       },
+      this.beyond !== null,
     );
     this.take(plan, options.product);
     const s = this.sun.shadow;
@@ -904,6 +910,7 @@ export class Stage {
     }
     this.framing.swing();
     if (this.stale) {
+      const back = this.framing.aside();
       this.uncover();
       if (this.frame) {
         this.arrows.find(this.frame, this.now, new Set(this.through(this.frame.step)));
@@ -915,6 +922,7 @@ export class Stage {
       this.glue.placeBottle(at, time, this.now, sight);
       this.camera.updateMatrixWorld();
       this.wires.name(this.camera);
+      this.widen();
       this.renderer.render(this.scene, this.camera);
       const brought = this.brought(at);
       if (brought.size + this.ringed.size) {
@@ -923,13 +931,25 @@ export class Stage {
         const lines = { brought, there: ease(this.outlined), marked: this.ringed, room };
         this.outline.draw(this.renderer, this.camera, lines);
       }
+      if (this.beyond) {
+        this.framing.clearBar(at);
+      }
       this.stale = false;
       if (this.frame) {
         this.drawn(this.overlay());
       }
+      back();
     }
   }
 
+  /** Lets the camera see what lies beyond the host too, for as long as it draws. Arrows and words go by the host alone. */
+  private widen(): void {
+    if (this.beyond) {
+      const { clientWidth: w, clientHeight: h } = this.host;
+      const { top, right, bottom, left } = this.beyond;
+      this.camera.setViewOffset(w, h, -left, -top, w + left + right, h + top + bottom);
+    }
+  }
   private drawnAt = "";
   resize(stay = false): void {
     const { clientWidth: w, clientHeight: h } = this.host;
@@ -939,7 +959,8 @@ export class Stage {
     }
     this.drawnAt = size;
     this.arrows.forget();
-    this.renderer.setSize(w, h);
+    const { top, right, bottom, left } = this.beyond ?? { top: 0, right: 0, bottom: 0, left: 0 };
+    this.renderer.setSize(w + left + right, h + top + bottom);
     this.framing.reframe(stay);
     this.stale = true;
   }

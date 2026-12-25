@@ -54,6 +54,8 @@ export class CameraStage {
     private size: number,
     private calm: boolean,
     private stage: Framed,
+    /** Nobody turns this picture, so what moves may not leave it: for a film. */
+    private whole = false,
   ) {
     camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(camera, canvas);
@@ -353,13 +355,94 @@ export class CameraStage {
     return whole <= STEP_BACK * far ? { middle, far: Math.max(far, whole) } : { middle: ball.center, far };
   }
 
+  /**
+   * The same view from far enough away for everything that moves while it is shown, and without a close-up for all that
+   * the step shows. A guide's `zoom` is made for a wide picture; in a tall one it would cut off the sides.
+   */
+  private holding(
+    step: number,
+    view: View,
+    fitted: { middle: Vector3; far: number },
+    half: number,
+    everything: boolean,
+  ): { middle: Vector3; far: number } {
+    const plan = this.timeline.steps[step]!;
+    const points: Vector3[] = [];
+    if (step === this.timeline.end?.step) {
+      // The product turns once: it has to be in the picture from every side.
+      const all = [...this.stage.visible(step)].flatMap((n) =>
+        corners(this.parts.bounds([n], this.stage.poses(step, Infinity))),
+      );
+      const { middle } = fitted;
+      const sides = Array.from({ length: 24 }, (_, i) => ({ ...view, turn: view.turn + 15 * i }));
+      return { middle, far: Math.max(fitted.far, ...sides.map((v) => 1.04 * this.distance(all, v, middle, half))) };
+    }
+    const add = (names: Iterable<string>, poses: Map<string, Stand>) => {
+      for (const n of names) {
+        points.push(...corners(this.parts.bounds([n], poses)));
+      }
+    };
+    const from = Math.max(0, plan.cues.find((c) => this.stage.viewOf(c) === view)?.from ?? 0);
+    const to = plan.cues.find((c) => c.from > from)?.from ?? Infinity;
+    if (everything && !("ball" in view)) {
+      add(plan.visible, this.stage.poses(step, from));
+    }
+    for (const run of plan.runs.filter((r) => r.from < to && r.to > from)) {
+      const moving = run.ways.flatMap((w) => this.timeline.members(w.what));
+      for (let k = 0; k <= 8; k++) {
+        const time = run.from + ((run.to - run.from) * k) / 8;
+        if (time >= from && time <= to) {
+          add(moving, this.stage.poses(step, time));
+        }
+      }
+    }
+    if (!points.length || 1.04 * this.distance(points, view, fitted.middle, half) <= fitted.far) {
+      return fitted;
+    }
+    // What the close-up is about stays in the picture too.
+    const { right, up } = looking(view);
+    const reach = fitted.far * Math.sin(Math.min(half, Math.atan(Math.tan(half) * this.camera.aspect)));
+    if (!everything || "ball" in view) {
+      points.push(
+        ...[right, up].flatMap((d) => [reach, -reach].map((r) => fitted.middle.clone().addScaledVector(d, 0.9 * r))),
+      );
+    }
+    const middle = this.centred(points, view, fitted.far);
+    return { middle, far: Math.max(fitted.far, 1.04 * this.distance(points, view, middle, half)) };
+  }
+
+  /**
+   * At the end of a film the parts come from the wide table while the camera is on its way to the product. For as long as
+   * they reach over the edge it stands further off. Gives back what puts it where it was.
+   */
+  aside(): () => void {
+    const { end } = this.timeline;
+    const { step, time } = this.stage.frame() ?? { step: null, time: 0 };
+    const own = this.camera.position.clone();
+    if (this.whole && end && step === end.step) {
+      const { target } = this.controls;
+      const off = own.clone().sub(target);
+      const far = off.length();
+      const turn = MathUtils.radToDeg(Math.atan2(off.x, -off.y));
+      const tilt = MathUtils.radToDeg(Math.asin(MathUtils.clamp(off.z / far, -1, 1)));
+      const poses = this.stage.poses(step, time);
+      const points = [...this.stage.visible(step)].flatMap((n) => corners(this.parts.bounds([n], poses)));
+      const half = MathUtils.degToRad(this.camera.fov / 2);
+      const needed = 1.02 * this.distance(points, { turn, tilt }, target, half);
+      if (needed > far) {
+        this.camera.position.copy(target).addScaledVector(off, needed / far);
+      }
+    }
+    return () => this.camera.position.copy(own);
+  }
+
   /** The room below that the slider takes; the camera frames what matters above it. The overview has no slider. */
   barRoom(step: number | null): number {
     const bar = step === null ? null : this.stage.bar();
     return bar ? Math.min(this.host.clientHeight - bar.offsetTop, this.host.clientHeight * 0.3) : 0;
   }
   /** Lets the camera's angle span the free part of the picture; what is below it is drawn beyond that angle. */
-  private clearBar(step: number | null): void {
+  clearBar(step: number | null): void {
     const { clientWidth: w, clientHeight: h } = this.host;
     const free = h - this.barRoom(step);
     this.camera.aspect = w / free;
@@ -425,9 +508,10 @@ export class CameraStage {
       : chosen.ball && step !== null
         ? this.stepBack(step, view as Near, close, half)
         : { middle: ball.center, far: close };
-    const { middle } = fitted;
+    const { middle, far: off } =
+      this.whole && plan && !table ? this.holding(step!, view, fitted, half, near.isEmpty()) : fitted;
     const unit = (this.host.clientHeight - this.barRoom(step)) / (2 * Math.tan(half));
-    const scale = unit / fitted.far;
+    const scale = unit / off;
     const far = unit / Math.min(scale, this.most);
     const changed = scale !== this.scale;
     this.scale = scale;

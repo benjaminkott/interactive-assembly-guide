@@ -19,6 +19,7 @@ import { Stage, type Overlay } from "./stage.js";
 import { Planner, productOf, type Planned } from "./planner.js";
 import { bodies, shells } from "./shells.js";
 import { styles } from "./styles.js";
+import type { Edges } from "./film-size.js";
 import { followPage, titleBar, titleBarStyles, type Stop, type TitleBar } from "./title-bar.js";
 import {
   askedAgain,
@@ -274,6 +275,8 @@ export class AssemblyGuide extends LitElement {
 
   /** Pixels of the picture per pixel of the page; the screen's if left out. */
   ratio: number | null = null;
+  /** Set for a film alone: everything that moves is in the picture, which is drawn this far beyond the element. */
+  beyond: Edges | null = null;
   private opened: Promise<void> = Promise.resolve();
 
   /** The one asked for, by `lang` or by the page; else the browser's where the guide has it, so that no English guide stands between German buttons. */
@@ -493,6 +496,7 @@ export class AssemblyGuide extends LitElement {
       ink: this.color("--bk-text"),
       calm: this.calm,
       ratio: this.ratio,
+      beyond: this.beyond,
       product: this.laidOut(),
       bar: () => host.querySelector<HTMLElement>(".bar"),
     });

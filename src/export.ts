@@ -2,6 +2,7 @@
 import type { AssemblyGuide, Joined, Row } from "./assembly-guide.js";
 import type { GuideSource } from "./archive.js";
 import { drawnBar, lines, type BarColors, type DrawnBar, type Page as BarPage } from "./drawn-bar.js";
+import type { Edges } from "./film-size.js";
 import { paper, type Paper, type PaperChapter, type PaperPage, type PaperStep, type PaperWay } from "./paper.js";
 import { letter as capital, pickOne } from "./choices.js";
 import { qrSvg } from "./qr.js";
@@ -24,7 +25,15 @@ export interface FilmOptions {
 async function unseen<T>(
   player: AssemblyGuide,
   source: GuideSource,
-  size: { width: number; height: number; ratio: number; calm: boolean; choices?: string; everyWay?: boolean },
+  size: {
+    width: number;
+    height: number;
+    ratio: number;
+    calm: boolean;
+    choices?: string;
+    everyWay?: boolean;
+    beyond?: Edges;
+  },
   work: (twin: AssemblyGuide) => Promise<T>,
 ): Promise<T> {
   const host = document.createElement("div");
@@ -51,6 +60,7 @@ async function unseen<T>(
     lang: player.language,
     calm: size.calm,
     ratio: size.ratio,
+    beyond: size.beyond ?? null,
     still: size.calm,
     choices: size.choices ?? null,
     everyWay: size.everyWay ?? false,
@@ -615,48 +625,54 @@ export async function film(
   if (!codec) {
     throw new Error(w.noFilm);
   }
-  return unseen(player, source, { width, height, ratio: 1, calm: false, choices: player.ways.join() }, async (twin) => {
-    const { el, pen } = canvas(width, height);
-    const target = new BufferTarget();
-    const container = format === "webm" ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" });
-    const output = new Output({ format: container, target });
-    const video = new CanvasSource(el, { codec, bitrate, keyFrameInterval: 2 });
-    output.addVideoTrack(video, { frameRate: FPS });
-    await output.start();
-    const pages = steps ?? everyPage(twin);
-    const bar = barFor(twin, pen, width, height, pages);
-    const ground = twin.color("--bk-layer-sunken-bg");
-    twin.parentElement!.style.height = `${height - bar.height}px`;
-    twin.resized();
-    let count = 0;
-    try {
-      for (const [i, step] of pages.entries()) {
-        await go(twin, step);
-        if (!i) {
-          twin.settle(); // the film begins with its own first page, not on the way to it
-        }
-        const own = barPage(twin, step);
-        let moves = true;
-        while (moves) {
-          signal?.throwIfAborted();
-          moves = twin.advance(1 / FPS);
-          paint(twin, pen, 1, ground, bar.height);
-          bar.paint(pen, own);
-          // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
-          const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
-          for (let k = 0; k < times; k++) {
-            await video.add(count++ / FPS, 1 / FPS);
+  const beyond = { top: 0, right: 0, bottom: 0, left: 0 };
+  return unseen(
+    player,
+    source,
+    { width, height, ratio: 1, calm: false, beyond, choices: player.ways.join() },
+    async (twin) => {
+      const { el, pen } = canvas(width, height);
+      const target = new BufferTarget();
+      const container = format === "webm" ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" });
+      const output = new Output({ format: container, target });
+      const video = new CanvasSource(el, { codec, bitrate, keyFrameInterval: 2 });
+      output.addVideoTrack(video, { frameRate: FPS });
+      await output.start();
+      const pages = steps ?? everyPage(twin);
+      const bar = barFor(twin, pen, width, height, pages);
+      const ground = twin.color("--bk-layer-sunken-bg");
+      twin.parentElement!.style.height = `${height - bar.height}px`;
+      twin.resized();
+      let count = 0;
+      try {
+        for (const [i, step] of pages.entries()) {
+          await go(twin, step);
+          if (!i) {
+            twin.settle(); // the film begins with its own first page, not on the way to it
           }
-          await breathe();
-          progress?.((i + twin.share) / pages.length);
+          const own = barPage(twin, step);
+          let moves = true;
+          while (moves) {
+            signal?.throwIfAborted();
+            moves = twin.advance(1 / FPS);
+            paint(twin, pen, 1, ground, bar.height);
+            bar.paint(pen, own);
+            // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
+            const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
+            for (let k = 0; k < times; k++) {
+              await video.add(count++ / FPS, 1 / FPS);
+            }
+            await breathe();
+            progress?.((i + twin.share) / pages.length);
+          }
         }
+        await output.finalize();
+        progress?.(1);
+        return new Blob([target.buffer!], { type: format === "webm" ? "video/webm" : "video/mp4" });
+      } catch (e) {
+        await output.cancel().catch(() => {});
+        throw e;
       }
-      await output.finalize();
-      progress?.(1);
-      return new Blob([target.buffer!], { type: format === "webm" ? "video/webm" : "video/mp4" });
-    } catch (e) {
-      await output.cancel().catch(() => {});
-      throw e;
-    }
-  });
+    },
+  );
 }
