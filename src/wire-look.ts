@@ -80,6 +80,24 @@ export class WireLook {
     this.black.emissive.set("#000000");
   }
 
+  private there = 1;
+  /** How much is seen of the cables, from 0 to 1. */
+  fade(there: number): void {
+    if (there === this.there) {
+      return;
+    }
+    this.there = there;
+    this.group.visible = there > 0;
+    const tubes = this.strings.map((s) => s.tube.material);
+    for (const m of [this.rims.still, this.rims.now, this.black, this.gold, ...tubes]) {
+      m.opacity = there;
+      if (m.transparent !== there < 1) {
+        m.transparent = there < 1;
+        m.needsUpdate = true;
+      }
+    }
+  }
+
   /** Draws these cables along their points; `now` are the ones being put on. */
   draw(all: Strung[], ways: Vector3[][], now: (s: Strung) => boolean): void {
     all.forEach((s, i) => {

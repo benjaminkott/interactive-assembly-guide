@@ -4,7 +4,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ease, type Cue, Stand, type Timeline } from "./timeline.js";
 import type { View } from "./format.js";
 import { Sight } from "./arrow.js";
-import { corners, looking, type Near } from "./layout.js";
+import { corners, looking, shadowOf, type Near } from "./layout.js";
+import type { Rect } from "./beside.js";
 import { TABLE, turnedBy } from "./ending.js";
 import type { DrawnParts } from "./drawn-parts.js";
 
@@ -12,9 +13,13 @@ import type { DrawnParts } from "./drawn-parts.js";
 export interface Framed {
   /** The page's slider or time line that lies over the lower edge of the picture. */
   bar(): HTMLElement | null;
+  /** Pixels at the lower edge that a page keeps free for other words. */
+  foot(step: number | null): number;
   frame(): { step: number | null; time: number } | null;
   visible(step: number | null): Iterable<string>;
   poses(step: number | null, time: number): Map<string, Stand>;
+  /** Points along the cables that are drawn now. */
+  cables(): Vector3[];
   viewOf(cue: Cue): View;
   /** The camera looks at something else: how low it reaches, and the ball round it, for the ground and the sun. */
   light(floor: number, around: Sphere): void;
@@ -25,6 +30,31 @@ export interface Framed {
   /** `scale` has changed. */
   framed(): void;
 }
+
+/** A moment of a film's opening: the finished product turns beside its name, then the camera goes to the table. */
+export interface Opening {
+  /** Where the product and its shadow have to stay at first, in pixels of the host. It may lie above the host. */
+  room: Rect;
+  /** Words stand on the left of it, not above it. */
+  beside: boolean;
+  /** How far round the product is, from -1 to 1. */
+  turn: number;
+  /** How far the camera is on its way to the table, from 0 to 1. */
+  away: number;
+  /** How much is seen of the cables, from 0 to 1. They are gone before the parts they join fly apart. */
+  cables: number;
+}
+/** Where the opening begins and ends. `shift` is how far the picture is moved in the host, in halves of it. */
+interface Way {
+  room: Rect;
+  view: View;
+  middle: Vector3;
+  far: number;
+  shift: { x: number; y: number };
+  table: { middle: Vector3; far: number };
+}
+/** The product turns by so many degrees to each side of the view it has at the end. */
+const SWAY = 13;
 
 /** How many times further off a close-up may go to show the whole product. */
 const STEP_BACK = 1.45;
@@ -375,7 +405,21 @@ export class CameraStage {
       );
       const { middle } = fitted;
       const sides = Array.from({ length: 24 }, (_, i) => ({ ...view, turn: view.turn + 15 * i }));
-      return { middle, far: Math.max(fitted.far, ...sides.map((v) => 1.04 * this.distance(all, v, middle, half))) };
+      // Its shadow stays off the words below it.
+      const floor = Math.min(...all.map((p) => p.z));
+      const low = this.stage.foot(step) ? all.map((p) => shadowOf(p, floor)) : [];
+      const tall = Math.tan(half);
+      const far = sides.flatMap((v) => {
+        const { up, eye } = looking(v);
+        return [
+          1.04 * this.distance(all, v, middle, half),
+          ...low.map((p) => {
+            const d = p.clone().sub(middle);
+            return d.dot(eye) - d.dot(up) / tall;
+          }),
+        ];
+      });
+      return { middle, far: Math.max(fitted.far, ...far) };
     }
     const add = (names: Iterable<string>, poses: Map<string, Stand>) => {
       for (const n of names) {
@@ -436,10 +480,120 @@ export class CameraStage {
     return () => this.camera.position.copy(own);
   }
 
+  private way: Way | null = null;
+  /** How far the opening moves the picture in the host, in pixels. */
+  moved = { x: 0, y: 0 };
+  /** Finds the opening's way: the product fills its room on every side it shows, and the table is seen as on the first page. */
+  private wayFrom({ room, beside }: Opening): Way {
+    const { step, added } = this.timeline.end!;
+    const { clientWidth: w, clientHeight: h } = this.host;
+    const half = MathUtils.degToRad(this.camera.fov / 2);
+    const own = this.stage.viewOf(this.timeline.steps[step]!.cues.at(-1)!);
+    const view = { turn: ((((own.turn + 180) % 360) + 360) % 360) - 180, tilt: own.tilt };
+    const poses = this.stage.poses(step, Infinity);
+    const names = [...this.stage.visible(step)].filter((n) => !added.has(n));
+    const points = names.flatMap((n) => corners(this.parts.bounds([n], poses)));
+    const box = new Box3().setFromPoints(points);
+    const middle = box.getCenter(new Vector3());
+    points.push(...this.stage.cables());
+    const shade = points.map((p) => shadowOf(p, box.min.z));
+    const tall = Math.tan(half);
+    const wide = (tall * w) / h;
+    const sides = [-1, -0.5, 0, 0.5, 1].map((k) => looking({ ...view, turn: view.turn + k * SWAY }));
+    /** The edges of all that is seen from so far away, in halves of the host. */
+    const seen = (far: number) => {
+      const out = { left: Infinity, right: -Infinity, top: -Infinity, bottom: Infinity };
+      for (const { right, up, eye } of sides) {
+        const at = (p: Vector3) => {
+          const d = p.clone().sub(middle);
+          const deep = far - d.dot(eye);
+          return { x: d.dot(right) / (wide * deep), y: d.dot(up) / (tall * deep) };
+        };
+        for (const { x, y } of points.map(at)) {
+          out.left = Math.min(out.left, x);
+          out.right = Math.max(out.right, x);
+          out.top = Math.max(out.top, y);
+          out.bottom = Math.min(out.bottom, y);
+        }
+        // The shadow keeps off the words. Where there are none it may leave the picture.
+        for (const { x, y } of shade.map(at)) {
+          out.left = beside ? Math.min(out.left, x) : out.left;
+          out.bottom = Math.min(out.bottom, y);
+        }
+      }
+      return out;
+    };
+    let far = 4 * box.getSize(new Vector3()).length();
+    for (let round = 0; round < 8; round++) {
+      const { left, right, top, bottom } = seen(far);
+      far *= Math.max(
+        ((right - left) * w) / (2 * (room.right - room.left)),
+        ((top - bottom) * h) / (2 * (room.bottom - room.top)),
+      );
+    }
+    const { left, right, top, bottom } = seen(far);
+    const table = this.reach([...this.stage.visible(null)], half);
+    return {
+      room,
+      view,
+      middle,
+      far,
+      shift: {
+        x: (room.left + room.right) / w - 1 - (left + right) / 2,
+        y: 1 - (room.top + room.bottom) / h - (top + bottom) / 2,
+      },
+      table,
+    };
+  }
+  /** Stands where a moment of the opening is seen from. The parts stay in the host, and `above` it for as long as nothing else is there. */
+  open(opening: Opening, above: number): () => void {
+    const { step, time } = this.stage.frame()!;
+    this.clearBar(step);
+    if (this.way?.room !== opening.room) {
+      this.way = this.wayFrom(opening);
+    }
+    const { clientWidth: w, clientHeight: h } = this.host;
+    const { view, table, ...from } = this.way!;
+    const { away } = opening;
+    // It turns to where the table is seen from, and goes on turning while the camera leaves.
+    const turn = view.turn - (view.turn < 0 ? -1 : 1) * SWAY * opening.turn;
+    const now = {
+      turn: MathUtils.lerp(turn, TABLE.turn, away),
+      tilt: MathUtils.lerp(view.tilt, TABLE.tilt, away),
+    };
+    const middle = from.middle.clone().lerp(table.middle, away);
+    const x = from.shift.x * (1 - away);
+    const y = from.shift.y * (1 - away);
+    const poses = this.stage.poses(step, time);
+    const { right, up, eye } = looking(now);
+    const tall = Math.tan(MathUtils.degToRad(this.camera.fov / 2));
+    const wide = tall * this.camera.aspect;
+    const top = 1 + (1 - away) * ((2 * above) / h);
+    // What only stands beside the product at the end fades and never lies on the table.
+    const { added, around } = this.timeline.end!;
+    const needed = [...this.stage.visible(step)]
+      .filter((n) => !added.has(n) && !around.has(n))
+      .flatMap((n) => corners(this.parts.bounds([n], poses)))
+      .map((p) => {
+        const d = p.sub(middle);
+        const across = d.dot(right) / wide;
+        const high = d.dot(up) / tall;
+        return d.dot(eye) + Math.max(across / (1 - x), -across / (1 + x), high / (top - y), -high / (1 + y));
+      });
+    const far = Math.max(MathUtils.lerp(from.far, table.far, away), 1.02 * Math.max(...needed));
+    this.controls.target.copy(middle);
+    this.camera.position.copy(middle).addScaledVector(eye, far);
+    this.camera.lookAt(middle);
+    this.moved = { x: (x * w) / 2, y: (-y * h) / 2 };
+    return () => {
+      this.moved = { x: 0, y: 0 };
+    };
+  }
+
   /** The room below that the slider takes; the camera frames what matters above it. The overview has no slider. */
   barRoom(step: number | null): number {
     const bar = step === null ? null : this.stage.bar();
-    return bar ? Math.min(this.host.clientHeight - bar.offsetTop, this.host.clientHeight * 0.3) : 0;
+    return bar ? Math.min(this.host.clientHeight - bar.offsetTop, this.host.clientHeight * 0.3) : this.stage.foot(step);
   }
   /** Lets the camera's angle span the free part of the picture; what is below it is drawn beyond that angle. */
   clearBar(step: number | null): void {

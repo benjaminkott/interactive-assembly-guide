@@ -38,7 +38,8 @@ const TITLE = 5;
 const ABOVE = 2.9;
 const LEADING = 1.2;
 const PILL = 4;
-const EDGE = 4;
+/** What the title and the brand line keep from the sides. */
+export const EDGE = 4;
 const GAP = 2.6;
 const AIR = 3;
 const LINE = 0.8;
@@ -67,7 +68,7 @@ export function lines(pen: Pen, text: string, width: number): string[] {
 }
 
 /** Lines of about the same length, instead of a full one and a single word. */
-function balanced(pen: Pen, text: string, width: number): string[] {
+export function balanced(pen: Pen, text: string, width: number): string[] {
   const count = lines(pen, text, width).length;
   if (count === 1) {
     return [text];

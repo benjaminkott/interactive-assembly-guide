@@ -2,6 +2,8 @@
 import type { AssemblyGuide, Joined, Row } from "./assembly-guide.js";
 import type { GuideSource } from "./archive.js";
 import { drawnBar, lines, type BarColors, type DrawnBar, type Page as BarPage } from "./drawn-bar.js";
+import { GATHER, TOGETHER, LIT } from "./ending.js";
+import { APART, brandLine, brandTop, FADE, heading, TURNS, type Ink } from "./film-opening.js";
 import { ratioOf, scaled, SHAPES, type Edges, type FilmShape, type FilmSize } from "./film-size.js";
 import { paper, type Paper, type PaperChapter, type PaperPage, type PaperStep, type PaperWay } from "./paper.js";
 import { letter as capital, pickOne } from "./choices.js";
@@ -40,6 +42,7 @@ async function unseen<T>(
     choices?: string;
     everyWay?: boolean;
     beyond?: Edges;
+    foot?: number;
   },
   work: (twin: AssemblyGuide) => Promise<T>,
 ): Promise<T> {
@@ -68,6 +71,7 @@ async function unseen<T>(
     calm: size.calm,
     ratio: size.ratio,
     beyond: size.beyond ?? null,
+    foot: size.foot ?? 0,
     still: size.calm,
     choices: size.choices ?? null,
     everyWay: size.everyWay ?? false,
@@ -196,6 +200,19 @@ const canvas = (width: number, height: number) => {
     throw new Error("no canvas");
   }
   return { el, pen };
+};
+const copied = (from: HTMLCanvasElement) => {
+  const { el, pen } = canvas(from.width, from.height);
+  pen.drawImage(from, 0, 0);
+  return el;
+};
+/** Lays a picture over what is drawn, pixel on pixel; seen through where `there` is less than 1. */
+const over = (pen: Pen, picture: HTMLCanvasElement, there: number) => {
+  pen.save();
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.globalAlpha = Math.max(0, there);
+  pen.drawImage(picture, 0, 0);
+  pen.restore();
 };
 const go = async (twin: AssemblyGuide, step: number) => {
   twin.step = step;
@@ -622,6 +639,26 @@ export async function print(page: string): Promise<void> {
 const FPS = 25;
 /** How many pictures the last one of a page stands for. */
 const HOLD = 23;
+/** From 0 at `from` to 1 after `lasts`, gently. */
+const eased = (time: number, from: number, lasts: number) => {
+  const x = Math.min(1, Math.max(0, (time - from) / lasts));
+  return x * x * (3 - 2 * x);
+};
+/** The finished product, before anything is added to it, and the moment when all its parts lie on the table. */
+const FINISHED_AT = TOGETHER + LIT;
+/** What is seen at a moment of the opening. The way back to the table is the way the parts come at the end. */
+const openingAt = (time: number) => {
+  const apart = Math.max(0, (time - TURNS) / APART);
+  return {
+    time: apart ? TOGETHER + (GATHER.from - TOGETHER) * Math.min(1, apart) : FINISHED_AT,
+    turn: (2 * time) / TURNS - 1,
+    away: eased(time, TURNS, APART),
+    cables: 1 - eased(time, TURNS - FADE, FADE),
+    words: 1 - eased(time, TURNS - FADE / 2, FADE),
+    brand: eased(time, 0.2, FADE) * (1 - eased(time, TURNS - FADE / 2, FADE)),
+    bar: eased(time, TURNS + APART - FADE, FADE),
+  };
+};
 /** Every picture is drawn for its own moment, so the film runs evenly however slow the computer is. */
 export async function film(
   player: AssemblyGuide,
@@ -660,13 +697,17 @@ export async function film(
   /** Pixels of the page that fill as many of the film; the canvas cuts off what is left of the last one. */
   const laid = (pixels: number) => Math.ceil(pixels / scale - 1e-6);
   const beyond = {
-    top: titled ? 0 : laid(covered.top),
+    top: laid(covered.top),
     right: laid(covered.right),
     bottom: laid(covered.bottom),
     left: laid(covered.left),
   };
   const wide = of.width - covered.left - covered.right;
-  const size = { width: laid(wide), height: laid(of.height), ratio: scale, calm: false, beyond };
+  const picture = { ...of, covered };
+  const w = words(player.language);
+  const strip = brandTop(picture);
+  const foot = laid(of.height - covered.bottom - strip);
+  const size = { width: laid(wide), height: laid(of.height), ratio: scale, calm: false, beyond, foot };
   return unseen(player, source, { ...size, choices: player.ways.join() }, async (twin) => {
     const { el, pen } = canvas(of.width, of.height);
     const target = new BufferTarget();
@@ -679,10 +720,64 @@ export async function film(
     const bar = titled ? barFor(twin, pen, wide, of.height, pages, covered) : null;
     const ground = twin.color("--bk-layer-sunken-bg");
     const top = bar?.height ?? covered.top;
+    // The picture goes on under the title bar, which is not there yet in the opening. Whole pixels keep it sharp.
+    beyond.top = laid(top);
+    while (Math.abs(((beyond.top * scale) % 1) - 0.5) < 0.499 && beyond.top * scale < top + 20) {
+      beyond.top++;
+    }
     twin.parentElement!.style.height = `${laid(of.height - covered.bottom - top)}px`;
     twin.resized();
     let count = 0;
+    const add = () => video.add(count++ / FPS, 1 / FPS);
+    const ink: Ink = {
+      family: getComputedStyle(twin).fontFamily,
+      strong: twin.color("--bk-text-heading"),
+      muted: twin.color("--bk-text-muted"),
+    };
+    const brand = brandLine(picture, ink, w.poweredBy);
+    const opens = pages[0] === 0;
+    const parts = pages.length + Number(opens);
+    /** The last picture of the opening. The first page comes out of it, should anything differ. */
+    let before: HTMLCanvasElement | null = null;
+    const open = async () => {
+      await go(twin, twin.count + 1);
+      twin.settle();
+      const name = heading(pen, picture, ink, {
+        title: twin.about(0).title,
+        count: twin.steps === 1 ? w.oneStep : fill(w.someSteps, twin.steps),
+        below: strip,
+      });
+      const room = {
+        left: (name.room.left - covered.left) / scale,
+        top: (name.room.top - top) / scale,
+        right: (name.room.right - covered.left) / scale,
+        bottom: (name.room.bottom - top) / scale,
+      };
+      const first = bar && canvas(of.width, top);
+      if (first) {
+        bar.paint(first.pen, barPage(twin, 0));
+      }
+      const all = Math.round((TURNS + APART) * FPS);
+      for (let i = 0; i <= all; i++) {
+        signal?.throwIfAborted();
+        const now = openingAt(i / FPS);
+        twin.opening(now.time, { room, beside: name.beside, turn: now.turn, away: now.away, cables: now.cables });
+        paint(twin, pen, scale, ground, covered.left, top);
+        name.paint(pen, now.words);
+        brand.paint(pen, now.brand);
+        if (first) {
+          over(pen, first.el, now.bar);
+        }
+        await add();
+        await breathe();
+        progress?.(i / all / parts);
+      }
+      before = copied(el);
+    };
     try {
+      if (opens) {
+        await open();
+      }
       for (const [i, step] of pages.entries()) {
         await go(twin, step);
         if (!i) {
@@ -695,13 +790,22 @@ export async function film(
           moves = twin.advance(1 / FPS);
           paint(twin, pen, scale, ground, covered.left, top);
           bar?.paint(pen, own);
+          if (step > twin.count) {
+            brand.paint(pen, eased(twin.seconds, TOGETHER, FADE));
+          }
+          const now = before && copied(el);
           // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
           const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
           for (let k = 0; k < times; k++) {
-            await video.add(count++ / FPS, 1 / FPS);
+            if (now) {
+              over(pen, now, 1);
+              over(pen, before!, 1 - (k + 1) / (FADE * FPS));
+            }
+            await add();
           }
+          before = null;
           await breathe();
-          progress?.((i + twin.share) / pages.length);
+          progress?.((i + Number(opens) + twin.share) / parts);
         }
       }
       await output.finalize();

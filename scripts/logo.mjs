@@ -1,4 +1,4 @@
-/** Makes the files of the logo from site/brand/source.svg: logo.svg, the two wordmarks, and the icons of the site. */
+/** Makes the files of the logo from site/brand/source.svg: logo.svg, the two wordmarks, src/wordmark.ts, and the icons of the site. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -29,6 +29,26 @@ for (const ground of ["light", "dark"]) {
   const file = `site/brand/wordmark-${ground}.svg`;
   writeFileSync(file, readFileSync(file, "utf8").replace(/<g>.*?<\/g>/s, `<g>${mark(COLOURS[ground])}</g>`));
 }
+// A film has the name drawn into it, in the reader's browser: the package brings its outlines along.
+const wordmark = readFileSync("site/brand/wordmark-light.svg", "utf8");
+const [, width, height] = /viewBox="0 0 (\d+) (\d+)"/.exec(wordmark);
+const shapes = [...wordmark.matchAll(/<path (?:fill-rule="(evenodd)" )?fill="([^"]+)" d="([^"]+)"/g)];
+writeFileSync(
+  "src/wordmark.ts",
+  `/** The name with its mark, as in site/brand/wordmark-light.svg. Made by scripts/logo.mjs. */
+export const WORDMARK = {
+  width: ${width},
+  height: ${height},
+  /** What the letters stand on. */
+  baseline: 17.82,
+  /** The lower edge of the mark. */
+  bottom: 22.5,
+  shapes: [
+${shapes.map(([, rule = "nonzero", fill, d]) => `    {\n      rule: "${rule}" as const,\n      fill: "${fill}",\n      d: "${d}",\n    },`).join("\n")}
+  ],
+};
+`,
+);
 
 const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
 const page = await browser.newPage();

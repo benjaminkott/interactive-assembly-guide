@@ -17,6 +17,11 @@ export const corners = (b: Box3): Vector3[] =>
     (i) => new Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z),
   );
 
+/** Where the sun stands, seen from what it shines on. */
+export const SUN = new Vector3(-0.5, -0.75, 1.5);
+/** Where the shadow of a point falls on the ground. */
+export const shadowOf = (p: Vector3, floor: number): Vector3 => p.clone().addScaledVector(SUN, (floor - p.z) / SUN.z);
+
 /** A view that fills the picture with a ball of its own. */
 export interface Near extends View {
   ball: Sphere;

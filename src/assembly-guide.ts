@@ -22,6 +22,7 @@ import { Stage, type Overlay } from "./stage.js";
 import { Planner, productOf, type Planned } from "./planner.js";
 import { bodies, shells } from "./shells.js";
 import { styles } from "./styles.js";
+import type { Opening } from "./camera-stage.js";
 import type { Edges, FilmShape } from "./film-size.js";
 import { kindsOf, takeAlong, takeAlongStyles } from "./take-along.js";
 import { followPage, titleBar, titleBarStyles, type Stop, type TitleBar } from "./title-bar.js";
@@ -281,6 +282,8 @@ export class AssemblyGuide extends LitElement {
   ratio: number | null = null;
   /** Set for a film alone: everything that moves is in the picture, which is drawn this far beyond the element. */
   beyond: Edges | null = null;
+  /** For a film: pixels that stay free below the product on the last page. */
+  foot = 0;
   private opened: Promise<void> = Promise.resolve();
 
   /** The one asked for, by `lang` or by the page; else the browser's where the guide has it, so that no English guide stands between German buttons. */
@@ -501,6 +504,7 @@ export class AssemblyGuide extends LitElement {
       calm: this.calm,
       ratio: this.ratio,
       beyond: this.beyond,
+      foot: this.foot,
       product: this.laidOut(),
       bar: () => host.querySelector<HTMLElement>(".bar"),
     });
@@ -1192,6 +1196,14 @@ export class AssemblyGuide extends LitElement {
   resized(): void {
     this.stage?.resize();
   }
+  /** How many steps the guide has with the ways taken, those of all chapters. */
+  get steps(): number {
+    return numbered(this.loaded!.places).length;
+  }
+  /** How long the page has played. */
+  get seconds(): number {
+    return this.time;
+  }
   /** How far the page has played, from 0 to 1. */
   get share(): number {
     return this.length ? this.time / this.length : 1;
@@ -1318,6 +1330,15 @@ export class AssemblyGuide extends LitElement {
       this.draw();
     }
     this.stage?.tick(dt);
+  }
+
+  /** On the last page: shows a moment of a film's opening, with the parts as they are at `time` of that page. */
+  opening(time: number, opening: Opening): void {
+    cancelAnimationFrame(this.raf);
+    this.playing = false;
+    this.time = time;
+    this.stage!.show({ step: this.step - 1, time, opening });
+    this.stage!.tick(0);
   }
 
   /** At the end the tick comes when the parts are together, however the reader got to that moment. */

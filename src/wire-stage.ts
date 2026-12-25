@@ -82,6 +82,14 @@ export class WireStage {
       End,
       End,
     ];
+  /** How much is seen of all cables, from 0 to 1. */
+  fade(there: number): void {
+    this.look.fade(there);
+  }
+  /** Where the cables run that are seen now. */
+  get strung(): Vector3[] {
+    return this.now?.ways.flat() ?? [];
+  }
   private along(cable: Cable, ends: [End, End], shape: Shape, near: [number, number], poses: Poses): Vector3[] {
     // The points on the way are in the finished product; they go with the part the cable begins at.
     const [a, b] = this.leaves(cable, ends);

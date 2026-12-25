@@ -31,7 +31,7 @@ import {
 import { Moments, type Moment } from "./moments.js";
 import { Portraits } from "./portraits.js";
 import { ArrowStage } from "./arrow-stage.js";
-import { CameraStage } from "./camera-stage.js";
+import { CameraStage, type Opening } from "./camera-stage.js";
 import type { Edges } from "./film-size.js";
 import { GlueStage } from "./glue-stage.js";
 import { DrawnParts } from "./drawn-parts.js";
@@ -52,7 +52,7 @@ import {
 import type { Guide, View } from "./format.js";
 import type { Rect } from "./beside.js";
 import { Sight } from "./arrow.js";
-import { facing } from "./layout.js";
+import { facing, SUN } from "./layout.js";
 import { shells } from "./shells.js";
 import { ADDED, CONTENTS, LIT, LOOK_UP, TABLE, TOGETHER } from "./ending.js";
 import { shareAt, Table } from "./table.js";
@@ -77,6 +77,8 @@ export interface Frame {
   time: number /** a picture for paper: equal parts have their arrows all at once */;
   still?: boolean /** on the first page: what is built already. The product stands there then, and the rest of it is see-through */;
   built?: Built | null;
+  /** at the end of the guide, for the opening of a film: the camera goes by this, and nothing lights up */
+  opening?: Opening;
 }
 interface Spot {
   x: number;
@@ -133,6 +135,8 @@ export interface StageOptions {
   bar?: () => HTMLElement | null;
   /** For a film: how many pixels of the page the picture is drawn beyond each edge of the host. Everything that moves is framed inside the host. */
   beyond?: Edges | null;
+  /** For a film: how many pixels of the page stay free at the lower edge of the host on the last page, for words that are drawn there. */
+  foot?: number;
 }
 /** How a stage takes another guide. */
 export interface Change {
@@ -222,9 +226,11 @@ export class Stage {
       calm,
       {
         bar: this.bar,
+        foot: (step) => (step === this.timeline.end?.step && !this.frame?.opening ? (options.foot ?? 0) : 0),
         frame: () => this.frame,
         visible: (step) => this.visible(step),
         poses: (step, time) => this.poses(step, time),
+        cables: () => this.wires.strung,
         viewOf: (cue) => this.viewOf(cue),
         light: (floor, around) => this.light(floor, around),
         moved: () => {
@@ -556,7 +562,7 @@ export class Stage {
       active?.move.end === "click" && frame.time >= active.to ? Math.max(0, 1 - (frame.time - active.to) / 0.35) : 0;
     // Once all is together the product lights up, and then what shows it in use comes.
     const lit =
-      end && !this.calm && frame.time >= TOGETHER - 0.1 && frame.time < TOGETHER + LIT
+      end && !this.calm && !frame.opening && frame.time >= TOGETHER - 0.1 && frame.time < TOGETHER + LIT
         ? 1 - Math.max(0, frame.time - TOGETHER) / LIT
         : plan?.mark === "end" && !this.calm
           ? Math.max(0, 1 - frame.time / LIT)
@@ -604,8 +610,10 @@ export class Stage {
         poses,
       );
     }
+    this.wires.fade(frame.opening?.cables ?? 1);
     const cue = plan?.cues.findLast((c) => frame.time >= c.from);
-    const view = cue ? this.viewOf(cue) : frame.built ? CONTENTS : TABLE;
+    // The opening ends at the table, so the ground and the sun are the table's from its first picture on.
+    const view = cue && !frame.opening ? this.viewOf(cue) : frame.built ? CONTENTS : TABLE;
     this.framing.look(frame.step, view, cut, stay);
     this.framing.goRound();
     this.stale = true;
@@ -614,7 +622,7 @@ export class Stage {
   private light(floor: number, around: Sphere): void {
     this.ground.position.z = floor - this.size * 0.0005;
     this.sun.position
-      .set(-0.5, -0.75, 1.5)
+      .copy(SUN)
       .multiplyScalar(around.radius * 2)
       .add(around.center);
     this.sun.target.position.copy(around.center);
@@ -910,7 +918,8 @@ export class Stage {
     }
     this.framing.swing();
     if (this.stale) {
-      const back = this.framing.aside();
+      const opening = this.frame?.opening;
+      const back = opening ? this.framing.open(opening, this.beyond?.top ?? 0) : this.framing.aside();
       this.uncover();
       if (this.frame) {
         this.arrows.find(this.frame, this.now, new Set(this.through(this.frame.step)));
@@ -947,7 +956,9 @@ export class Stage {
     if (this.beyond) {
       const { clientWidth: w, clientHeight: h } = this.host;
       const { top, right, bottom, left } = this.beyond;
-      this.camera.setViewOffset(w, h, -left, -top, w + left + right, h + top + bottom);
+      const { x, y } = this.framing.moved;
+      const free = h - this.framing.barRoom(this.frame?.step ?? null);
+      this.camera.setViewOffset(w, free, -left - x, -top - y, w + left + right, h + top + bottom);
     }
   }
   private drawnAt = "";
