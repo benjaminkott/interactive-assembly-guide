@@ -2,7 +2,7 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
-## Unreleased
+## 0.1.0-alpha.5
 
 - The player has a download button in its title bar, on every page, instead of buttons far down on the first one.
 - `exports="pdf"` and `exports="video"` offer only that one.

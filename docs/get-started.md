@@ -13,7 +13,7 @@ npx assembly-guide serve guide      # shows it on http://localhost:4173
 This is an alpha version, and it is not on npm yet. Until then, install it from GitHub instead of with the first line above:
 
 ```sh
-npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.4/bk2k-interactive-assembly-guide-0.1.0-alpha.4.tgz playwright-core
+npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.5/bk2k-interactive-assembly-guide-0.1.0-alpha.5.tgz playwright-core
 ```
 
 npm 12 installs from an address only with `--allow-remote=root`; a later `npm ci` needs it, too.
