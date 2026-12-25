@@ -79,6 +79,8 @@ test("buttons, keys, dots and the address lead through the steps", async () => {
   assert.equal(await title.textContent(), "Turn the hook in");
   await page.keyboard.press("ArrowLeft");
   assert.equal(await title.textContent(), "Screw the plate on");
+  // The lines of the pages are in the bar of a narrow player.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "2: Turn the hook in" }).click();
   await page.reload();
   await page.locator("assembly-guide canvas").waitFor();
@@ -255,7 +257,7 @@ test("one page opens from the disk, and every step of the tipper truck draws", a
   const { page, problems, guide } = await open(single("tipper-truck"));
   await page.waitForTimeout(1600);
   await shot(page, "truck-0");
-  const n = await page.locator("assembly-guide .dot").count();
+  const n = await guide.evaluate((g) => g.count + 2);
   assert.equal(n, 14, "the table, twelve steps and the end");
   for (let i = 1; i < n; i++) {
     await guide.evaluate(async (g, i) => {
@@ -452,7 +454,7 @@ test("a part that is fed has its arrow at the end that is seen, and keeps it whe
 
 test("the words stand beside what moves, in every step", async () => {
   const { page, guide } = await open(single("tipper-truck"), { reducedMotion: "reduce" });
-  const n = await page.locator("assembly-guide .dot").count();
+  const n = await guide.evaluate((g) => g.count + 2);
   let seen = 0;
   for (let i = 1; i < n; i++) {
     await guide.evaluate(async (g, i) => {
@@ -1271,7 +1273,7 @@ test("bare shows the picture alone", async () => {
     g.bare = true;
     await g.updateComplete;
   });
-  for (const s of [".side", ".bar", ".top"]) {
+  for (const s of [".side", ".bar", ".top", ".now", ".tools"]) {
     assert.equal(await page.locator(`assembly-guide ${s}`).count(), 0, s);
   }
   const size = await page.locator("assembly-guide .stage").boundingBox();
@@ -1437,7 +1439,7 @@ test("the wait and an error stay inside the player, which keeps its size", async
 test("a phone held sideways shows the buttons and the slider whole", async () => {
   const { page } = await open(`http://localhost:${port}/#step-2`, { viewport: { width: 844, height: 390 } });
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
-  for (const s of [".next", ".bar", ".dots"]) {
+  for (const s of [".next", ".bar", ".bar bk-button", ".bar bk-input-slider", ".now"]) {
     const b = await page.locator(`assembly-guide ${s}`).boundingBox();
     assert.ok(b.y + b.height <= 390, `${s} ${b.y + b.height}`);
   }
@@ -1545,7 +1547,6 @@ test("the model has a name and the focus: keys turn it, zoom it and put it back,
     await page.keyboard.press(key);
     return eye();
   };
-  await page.locator("assembly-guide .dot[aria-current]").focus();
   await page.keyboard.press("Tab");
   for (let i = 0; i < 4 && !(await model.evaluate((c) => c.matches(":focus-visible"))); i++) {
     await page.keyboard.press("Tab");

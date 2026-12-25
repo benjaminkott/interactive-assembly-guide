@@ -290,9 +290,11 @@ test("the end: the parts come together, the product is lit, then the things in u
     await still.guide.evaluate((g) => [
       g.share,
       g.stage.parts.get("Key 1").mesh.visible,
-      g.renderRoot.querySelector(".bar").hidden,
+      [".bar bk-button", ".bar bk-input-slider"].some((s) =>
+        g.renderRoot.querySelector(s).checkVisibility({ visibilityProperty: true }),
+      ),
     ]),
-    [1, true, true],
+    [1, true, false],
   );
   assert.match(await still.guide.locator(".all p").textContent(), /All 3 steps done/);
   await still.context.close();

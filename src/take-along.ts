@@ -15,6 +15,8 @@ export interface TakeAlong {
   /** What is offered. */
   kinds: { pdf: boolean; video: boolean };
   words: Words;
+  /** The button is its icon alone, and says its name when it is pointed at. */
+  small: boolean;
   take: (chapter: number | null) => void;
   sheet: () => void;
   film: (shape: FilmShape) => void;
@@ -45,7 +47,7 @@ export function takeAlong(t: TakeAlong): TemplateResult {
   const w = t.words;
   const films = typeof t.making === "number";
   return html`<bk-popover class="along" label=${w.take} placement="bottom-end">
-    <bk-button slot="trigger" icon="download" label=${films ? `${w.filming}, ${t.making} %` : w.take} hide-tooltip ?loading=${t.making === "sheet"}>${films ? html`<span class="percent">${t.making} %</span>` : html`<span class="word">${w.take}</span>`}</bk-button>
+    <bk-button slot="trigger" icon="download" label=${films ? `${w.filming}, ${t.making} %` : w.take} ?hide-tooltip=${!t.small} ?loading=${t.making === "sheet"}>${films ? html`<span class="percent">${t.making} %</span>` : t.small ? nothing : html`<span class="word">${w.take}</span>`}</bk-button>
     <div class="kinds">${
       films
         ? html`<bk-progress label=${w.filming} value=${t.making as number} show-value></bk-progress><bk-button class="stop" @click=${t.stop}>${w.stop}</bk-button>`

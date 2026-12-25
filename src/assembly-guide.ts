@@ -67,6 +67,7 @@ import {
 } from "./asking.js";
 import { TOGETHER } from "./ending.js";
 import type { Timeline, Built, Mark, Round, StepPlan } from "./timeline.js";
+import { controlsStyles, NARROW, wordsOf } from "./controls.js";
 import { roomFor, roomIn, roomStyles, tellRoom } from "./room.js";
 import { hexOf, Over, overStyles, written } from "./over.js";
 import { fill, words } from "./words.js";
@@ -148,6 +149,7 @@ export class AssemblyGuide extends LitElement {
     styles,
     roomStyles,
     titleBarStyles,
+    controlsStyles,
     askingStyles,
     contentsStyles,
     takeAlongStyles,
@@ -237,7 +239,12 @@ export class AssemblyGuide extends LitElement {
   private raf = 0;
   private last = 0;
   private loading: AbortController | null = null;
+  /** Whether the controls stand in the picture; a narrow player has the bar above it. */
+  private wide = true;
   private sized = new ResizeObserver(() => {
+    if (this.wide !== this.isWide()) {
+      this.requestUpdate();
+    }
     // A canvas of another size is empty, and the next frame may be far away: it is drawn before the browser shows it.
     this.keepRoom();
     this.stage?.resize();
@@ -514,6 +521,10 @@ export class AssemblyGuide extends LitElement {
     const counts = chapters.length ? chapters.map((_, i) => numbered(places, i).length) : [numbered(places).length];
     const longest = Math.max(...pages.map((p) => numberOf(p).length), 1);
     return `${"0".repeat(longest)} / ${Math.max(...counts)}`;
+  }
+  private isWide(): boolean {
+    const width = Number.parseFloat(getComputedStyle(this).width);
+    return Number.isNaN(width) ? this.wide : width > NARROW;
   }
   private keepRoom(): void {
     const host = this.renderRoot.querySelector<HTMLElement>(".stage");
@@ -2285,20 +2296,22 @@ export class AssemblyGuide extends LitElement {
     const way = choices[(mark === "start" ? this.loaded.chapters[place!.chapter!]!.choice : place?.choice) ?? -1];
     const plays = !asked && (moves.length > 0 || (end && !this.calm));
     const top = this.bare ? null : this.top();
-    return html`<section class="frame" aria-label=${this.say(guide.title)}>
-      ${top ? titleBar(top, this.along) : nothing}
+    this.wide = this.isWide();
+    const wide = top !== null && this.wide;
+    return html`<section class="frame ${wide ? "wide" : ""}" aria-label=${this.say(guide.title)}>
+      ${top && !wide ? titleBar(top, this.along) : nothing}
       <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
         ${
           this.bare
             ? nothing
-            : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar" ?hidden=${!plays}><bk-button floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
-          <bk-input-slider .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider></div>`
+            : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar" ?hidden=${!plays && !wide}><bk-button ?hidden=${!plays} floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
+          <div class="scrub">${wide ? wordsOf(top!) : nothing}<bk-input-slider class=${plays ? "" : "away"} .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider></div></div>`
         }
         ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}</div>
       ${
         this.bare
           ? nothing
-          : html`<div class="side"><div class="told" role="status">${this.told}</div><div class="body">${
+          : html`${wide && this.along !== nothing ? html`<div class="tools">${this.along}</div>` : nothing}<div class="side"><div class="told" role="status">${this.told}</div><div class="body">${
               asked
                 ? question(asked, this.tools)
                 : end
@@ -2422,6 +2435,7 @@ export class AssemblyGuide extends LitElement {
       chapters: this.contents().filter((c) => this.pagesOf(c.index).length),
       taking: this.taking,
       words: words(this.language),
+      small: this.wide,
       take: (chapter) => {
         this.taking = chapter;
       },

@@ -67,30 +67,35 @@ async function open(name, step, options = {}) {
   return { page, guide: page.locator("assembly-guide"), bars: page.locator("assembly-guide .dot") };
 }
 
-test("the bar says the step, its title and the guide's name", async () => {
-  const { page, guide } = await open("esp32-sensor", 3);
-  const text = (part) => guide.locator(part).textContent();
-  assert.equal(await text(".pill"), "3/6");
-  assert.equal(await text(".spoken"), "Step 3 of 6");
-  assert.equal(await text("h2"), "Connect the power");
-  assert.equal(await text(".name"), "Weather Sensor");
-  assert.equal(await guide.locator(".pill").getAttribute("aria-hidden"), "true");
-  const heights = await guide.evaluate(async (g) => {
-    const all = [];
-    for (g.step = 0; ; g.step++) {
-      await g.updateComplete;
-      all.push(g.renderRoot.querySelector(".top").offsetHeight);
-      if (g.step > g.count) {
-        return all;
+for (const [where, options, number, says, name] of [
+  ["wide", {}, ".number", "3 / 6", "Weather Sensor"],
+  ["on a phone", PHONE, ".pill", "3/6", "Weather Sensor"],
+]) {
+  test(`${where} the player says the step, its title and the guide's name`, async () => {
+    const { page, guide } = await open("esp32-sensor", 3, options);
+    const text = (part) => guide.locator(part).textContent();
+    assert.equal(await text(number), says);
+    assert.equal(await text(".spoken"), "Step 3 of 6");
+    assert.equal(await text("h2"), "Connect the power");
+    assert.equal(await text(".name"), name);
+    assert.equal(await guide.locator(number).getAttribute("aria-hidden"), "true");
+    const heights = await guide.evaluate(async (g) => {
+      const all = [];
+      for (g.step = 0; ; g.step++) {
+        await g.updateComplete;
+        all.push(g.renderRoot.querySelector(".stage").getBoundingClientRect().top);
+        if (g.step > g.count) {
+          return all;
+        }
       }
-    }
+    });
+    assert.equal(new Set(heights).size, 1, `the picture keeps its place: ${heights}`);
+    await page.close();
   });
-  assert.equal(new Set(heights).size, 1, `the picture keeps its size: ${heights}`);
-  await page.close();
-});
+}
 
 test("a click or a key on the bars goes to every step", async () => {
-  const { page, guide, bars } = await open("side-table", 2);
+  const { page, guide, bars } = await open("side-table", 2, PHONE);
   const step = () => guide.evaluate((g) => g.step);
   const focused = () => guide.evaluate((g) => g.renderRoot.activeElement?.getAttribute("aria-current"));
   for (let i = 0; i <= 12; i++) {
