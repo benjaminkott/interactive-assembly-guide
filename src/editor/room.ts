@@ -1,7 +1,7 @@
 /** What the shapes of the parts say: which way a part can leave, what is in its way, and what it lies against. */
 import { Box3, Vector3, type Matrix4 } from "three";
 import type { LoadedPart } from "../load.js";
-import { shapesOf, type Shape } from "../shapes.js";
+import { same, shapesOf, type Shape } from "../shapes.js";
 import { sweep, turned, type Hit } from "../sweep.js";
 import { Along, type Look } from "../ways.js";
 import { long, times, unit, type Stage, type V } from "./moves.js";
@@ -56,6 +56,10 @@ export class Room implements Places {
       })),
     );
     return this.made;
+  }
+  /** Whether two parts have the same shape, whichever way each of them stands. A left one and a right one have not. */
+  same(a: string, b: string): boolean {
+    return same(this.shapes[this.index.get(a)!]!, this.shapes[this.index.get(b)!]!);
   }
   private look(name: string, line: V): Look {
     const key = `${line.map((x) => x.toFixed(4))} ${name}`;
