@@ -19,7 +19,7 @@ import { Stage, type Overlay } from "./stage.js";
 import { Planner, productOf, type Planned } from "./planner.js";
 import { bodies, shells } from "./shells.js";
 import { styles } from "./styles.js";
-import type { Edges } from "./film-size.js";
+import type { Edges, FilmShape } from "./film-size.js";
 import { followPage, titleBar, titleBarStyles, type Stop, type TitleBar } from "./title-bar.js";
 import {
   askedAgain,
@@ -151,6 +151,7 @@ export class AssemblyGuide extends LitElement {
     playing: { state: true },
     had: { state: true },
     making: { state: true },
+    shaping: { state: true },
     unmade: { state: true },
     loaded: { state: true },
     error: { state: true },
@@ -180,6 +181,8 @@ export class AssemblyGuide extends LitElement {
   declare link: string | null;
   /** What is being made: the sheet, or how much of the film there is. */
   declare private making: "sheet" | number | null;
+  /** The reader is asked which shape the video shall have. */
+  declare private shaping: boolean;
   declare private unmade: string | null;
   /** What a screen reader hears of the video: that it has begun, and how it ended. */
   declare private told: string;
@@ -263,6 +266,7 @@ export class AssemblyGuide extends LitElement {
     this.exports = false;
     this.link = null;
     this.making = null;
+    this.shaping = false;
     this.unmade = null;
     this.playing = false;
     this.over = false;
@@ -1239,7 +1243,7 @@ export class AssemblyGuide extends LitElement {
     return (await import("./export.js")).film(this, this.everything, { ...options, ...(steps && { steps }) });
   }
 
-  private make = async (what: "sheet" | "film"): Promise<void> => {
+  private make = async (what: "sheet" | "film", shape: FilmShape = "wide"): Promise<void> => {
     if (this.making !== null) {
       return this.stop?.abort();
     }
@@ -1260,6 +1264,8 @@ export class AssemblyGuide extends LitElement {
       } else {
         const blob = await this.film({
           ...one,
+          shape,
+          smaller: true,
           signal: mine.signal,
           progress: (share) => {
             const p = Math.floor(share * 100);
@@ -2364,7 +2370,13 @@ export class AssemblyGuide extends LitElement {
           }}><option value="">${w.wholeGuide}</option>${chapters.filter((c) => this.pagesOf(c.index).length).map((c) => html`<option value=${c.index} ?selected=${this.taking === c.index}>${c.index + 1} ${c.title}</option>`)}</select></label>`
         : nothing
     }
-      <div class="take"><bk-button ?disabled=${typeof this.making === "number"} ?loading=${this.making === "sheet"} @click=${() => this.make("sheet")}>${w.print}</bk-button>${"VideoEncoder" in globalThis ? html`<bk-button ?disabled=${this.making === "sheet"} @click=${() => this.make("film")}>${typeof this.making === "number" ? w.stop : w.film}</bk-button>` : nothing}</div>${typeof this.making === "number" ? html`<bk-progress label=${w.filming} value=${this.making} show-value></bk-progress>` : nothing}${this.unmade ? html`<bk-alert variant="soft" tone="danger" live>${this.unmade}</bk-alert>` : nothing}`;
+      <div class="take"><bk-button ?disabled=${typeof this.making === "number"} ?loading=${this.making === "sheet"} @click=${() => this.make("sheet")}>${w.print}</bk-button>${"VideoEncoder" in globalThis ? html`<bk-button ?disabled=${this.making === "sheet"} aria-expanded=${typeof this.making === "number" ? nothing : this.shaping} @click=${() => (typeof this.making === "number" ? this.make("film") : (this.shaping = !this.shaping))}>${typeof this.making === "number" ? w.stop : w.film}</bk-button>` : nothing}</div>${this.shaping && !busy ? html`<div class="take shapes" role="group" aria-label=${w.filmShape}>${(["wide", "tall"] as const).map((shape) => html`<bk-button size="sm" variant="outline" @click=${() => this.filmed(shape)}>${shape === "wide" ? w.filmWide : w.filmTall}</bk-button>`)}</div>` : nothing}${typeof this.making === "number" ? html`<bk-progress label=${w.filming} value=${this.making} show-value></bk-progress>` : nothing}${this.unmade ? html`<bk-alert variant="soft" tone="danger" live>${this.unmade}</bk-alert>` : nothing}`;
+  }
+  private filmed(shape: FilmShape): void {
+    this.shaping = false;
+    // The button that was pressed goes away; the one that stops the video takes its place.
+    this.renderRoot.querySelector<HTMLElement>(".take bk-button:last-child")?.focus();
+    void this.make("film", shape);
   }
   private pictureOf(choice: ChoiceShown, way: WayShown) {
     const { source, choices, step, calm } = this.viewsOf(choice.index).all.get(way.name)!;

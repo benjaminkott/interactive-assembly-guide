@@ -106,5 +106,6 @@ With the attribute `exports`, the player has two buttons on the first page, to p
 <assembly-guide src="guide/guide.json" exports></assembly-guide>
 ```
 
-The browser of the reader makes both files; nothing is uploaded. The video button needs an `https://` page and a browser that can encode
+The video button asks for the shape: wide for YouTube, or tall for Shorts and Reels. The browser of the reader makes both files; nothing is
+uploaded. If it cannot make a video of 1080 pixels, it makes one of 720. The video button needs an `https://` page and a browser that can encode
 videos.

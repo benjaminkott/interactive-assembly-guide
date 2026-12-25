@@ -1331,6 +1331,7 @@ test("a film that is stopped leaves nothing behind", async () => {
     await g.updateComplete;
   });
   await page.getByRole("button", { name: "Save as video" }).click();
+  await page.getByRole("button", { name: "Tall, for Shorts and Reels" }).click();
   const said = () => page.locator("assembly-guide .side [role=status]").textContent();
   await page.getByRole("button", { name: "Stop" }).waitFor();
   assert.equal(await said(), "Making the video");
