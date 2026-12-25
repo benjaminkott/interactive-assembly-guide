@@ -6,6 +6,8 @@ import "@bk2k/ui/bk-input-slider.js";
 import type { BkPopover } from "@bk2k/ui/bk-popover.js";
 import "@bk2k/ui/bk-popover.js";
 import "@bk2k/ui/bk-progress.js";
+import "@bk2k/ui/bk-segmented.js";
+import "@bk2k/ui/bk-segmented-item.js";
 import "@bk2k/ui/bk-spinner.js";
 import "@bk2k/ui/icons/download.js";
 import "@bk2k/ui/icons/info.js";
@@ -13,7 +15,7 @@ import "@bk2k/ui/icons/pause-fill.js";
 import "@bk2k/ui/icons/play-arrow-fill.js";
 import "@bk2k/ui/icons/replay.js";
 import "@bk2k/ui/icons/warning.js";
-import { html, LitElement, nothing, type PropertyValues } from "lit";
+import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { Box3, Vector3 } from "three";
 import { openPacked, type GuideSource } from "./archive.js";
 import { GuideError, languages, say, type Guide, type GuideText, type Wire } from "./format.js";
@@ -67,9 +69,10 @@ import {
 } from "./asking.js";
 import { TOGETHER } from "./ending.js";
 import type { Timeline, Built, Mark, Round, StepPlan } from "./timeline.js";
-import { controlsStyles, lineOf, NARROW, type Piece, wordsOf } from "./controls.js";
+import { controlsStyles, lineOf, NARROW, type Piece, viewOf, wordsOf } from "./controls.js";
 import { roomFor, roomIn, roomStyles, tellRoom } from "./room.js";
 import { hexOf, Over, overStyles, written } from "./over.js";
+import { seatList, stepList, stepListStyles, stepRows, type StepRow } from "./step-list.js";
 import { fill, words } from "./words.js";
 import { joined, wiresOf } from "./pins.js";
 import { partsOf } from "./variant.js";
@@ -152,6 +155,7 @@ export class AssemblyGuide extends LitElement {
     controlsStyles,
     askingStyles,
     contentsStyles,
+    stepListStyles,
     takeAlongStyles,
   ];
   static override properties = {
@@ -180,6 +184,7 @@ export class AssemblyGuide extends LitElement {
     code: { state: true },
     asking: { state: true },
     answered: { state: true },
+    listing: { state: true },
   };
   declare src: string | null;
   /** One of the guide's variants; null for its first. */
@@ -227,6 +232,8 @@ export class AssemblyGuide extends LitElement {
   declare private code: string | null;
   /** The choices that are made. */
   declare private answered: ReadonlySet<number>;
+  /** The panel shows the list of all steps. */
+  declare private listing: boolean;
   /** One way of each choice; the usual one where the reader has not said. */
   private picks: string[] = [];
   declare private error: string | null;
@@ -278,6 +285,7 @@ export class AssemblyGuide extends LitElement {
     this.choices = null;
     this.asking = null;
     this.answered = new Set();
+    this.listing = false;
     this.source = null;
     this.step = 0;
     this.hash = false;
@@ -344,6 +352,10 @@ export class AssemblyGuide extends LitElement {
     // Whoever sets the page leaves the question behind; the player's own questions come with their page.
     if (changed.has("step") && this.asking !== null && this.step !== this.askedAt) {
       this.asking = null;
+    }
+    // Every way to a page or to a question ends the look at the list.
+    if (changed.has("step") || changed.has("asking" as never) || changed.has("loaded" as never)) {
+      this.listing = false;
     }
     if (changed.has("step")) {
       this.focused = this.shadowRoot?.activeElement ?? null;
@@ -994,6 +1006,7 @@ export class AssemblyGuide extends LitElement {
   /** Asks about a choice, for the first time or again. */
   private ask = (choice: number): void => {
     this.playing = false;
+    this.listing = false;
     this.asking = choice;
     this.askedAt = this.askedFrom = this.step;
     this.focused ??= this.shadowRoot?.activeElement ?? null;
@@ -1189,6 +1202,7 @@ export class AssemblyGuide extends LitElement {
   private show = (page: number): void => {
     const asked = this.asking !== null;
     this.asking = null;
+    this.listing = false;
     if (this.step !== page) {
       this.step = page;
     } else if (asked) {
@@ -1553,7 +1567,9 @@ export class AssemblyGuide extends LitElement {
 
   private key = (e: KeyboardEvent): void => {
     if (
-      e.composedPath().some((x) => x instanceof Element && ["bk-input-slider", "bk-popover"].includes(x.localName)) ||
+      e
+        .composedPath()
+        .some((x) => x instanceof Element && ["bk-input-slider", "bk-popover", "bk-segmented"].includes(x.localName)) ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey
@@ -2181,6 +2197,42 @@ export class AssemblyGuide extends LitElement {
       ...(above && { above }),
     };
   }
+  private turnList = (list: boolean): void => {
+    this.listing = list;
+  };
+  /** The list of all steps; `inside` stands under the current one. */
+  private allSteps(inside: TemplateResult | null): TemplateResult {
+    const { guide, pages, places } = this.loaded!;
+    const w = words(this.language);
+    const groups = stepRows({
+      places,
+      pages,
+      chapters: this.contents(),
+      answered: this.answered,
+      step: this.step,
+      asked: this.asking === null ? null : (this.placeOf(this.asking) ?? null),
+      titles: [w.overview, ...guide.steps.map((s) => this.say(s.title)), this.say(guide.finish?.title) || w.done],
+      questions: this.asked().map((c) => c.title),
+    });
+    // The row is gone with the list, also where the page stays.
+    const leave = () => void this.updateComplete.then(() => this.focusOn(this.asking === null ? ".next" : ".ways"));
+    return stepList(groups, {
+      words: w,
+      go: (to: StepRow["to"]) => {
+        if ("page" in to) {
+          this.show(to.page);
+        } else {
+          this.ask(to.choice);
+        }
+        leave();
+      },
+      chapter: (index) => {
+        this.showing.go(index);
+        leave();
+      },
+      inside,
+    });
+  }
   /** A line for each page of these places, and one for a choice that has none. */
   private stopsOf(places: Place[], now: number, here: number, questions: string[]): Stop[] {
     const { guide, pages } = this.loaded!;
@@ -2268,6 +2320,9 @@ export class AssemblyGuide extends LitElement {
   }
   protected override updated(changed: PropertyValues<this>): void {
     this.nameModel();
+    if (changed.has("listing" as never) && this.listing) {
+      void seatList(this.renderRoot);
+    }
     if (
       !changed.has("step") &&
       !(changed as Map<PropertyKey, unknown>).has("asking") &&
@@ -2330,6 +2385,18 @@ export class AssemblyGuide extends LitElement {
     const top = this.bare ? null : this.top();
     this.wide = this.isWide();
     const wide = top !== null && this.wide;
+    const told = html`<p class="text">${this.say(step?.text)}</p>
+        ${
+          step?.notes?.length || this.untold(now)
+            ? html`<div class="notes">${step?.notes?.map((n) => {
+                const own = note(n);
+                return html`<bk-alert variant="soft" tone=${own.kind === "warning" ? "warning" : "neutral"} icon=${own.kind === "warning" ? "warning" : "info"}>${this.say(own.text)}</bk-alert>`;
+              })}
+          ${this.untold(now) ? html`<bk-alert variant="soft" tone="info">${w.glueNeeded}</bk-alert>` : nothing}</div>`
+            : nothing
+        }`;
+    const tells = Boolean(this.say(step?.text) || step?.notes?.length || this.untold(now));
+    const listing = wide && this.listing;
     return html`<section class="frame ${wide ? "wide" : ""}" aria-label=${this.say(guide.title)}>
       ${top && !wide ? titleBar(top, this.along) : nothing}
       <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
@@ -2343,27 +2410,22 @@ export class AssemblyGuide extends LitElement {
       ${
         this.bare
           ? nothing
-          : html`${wide && this.along !== nothing ? html`<div class="tools">${this.along}</div>` : nothing}<div class="side"><div class="told" role="status">${this.told}</div><div class="body">${
-              asked
-                ? question(asked, this.tools)
-                : end
-                  ? this.ended(choices)
-                  : !now
-                    ? this.first(choices)
-                    : mark
-                      ? this.chapterPage(mark, way)
-                      : html`${way ? takenLine(way, () => this.ask(way.index), this.tools) : nothing}<p class="text">${this.say(step?.text)}</p>
-        ${
-          step?.notes?.length || this.untold(now)
-            ? html`<div class="notes">${step?.notes?.map((n) => {
-                const own = note(n);
-                return html`<bk-alert variant="soft" tone=${own.kind === "warning" ? "warning" : "neutral"} icon=${own.kind === "warning" ? "warning" : "info"}>${this.say(own.text)}</bk-alert>`;
-              })}
-          ${this.untold(now) ? html`<bk-alert variant="soft" tone="info">${w.glueNeeded}</bk-alert>` : nothing}</div>`
-            : nothing
-        }
+          : html`${wide ? html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div>` : nothing}<div class="side"><div class="told" role="status">${this.told}</div>${
+              listing
+                ? this.allSteps(tells && !mark && !asked ? told : null)
+                : html`<div class="body">${
+                    asked
+                      ? question(asked, this.tools)
+                      : end
+                        ? this.ended(choices)
+                        : !now
+                          ? this.first(choices)
+                          : mark
+                            ? this.chapterPage(mark, way)
+                            : html`${way ? takenLine(way, () => this.ask(way.index), this.tools) : nothing}${told}
         ${this.table(this.wiring(now))}${this.rowsNow().length ? html`<h3>${w.parts}</h3>${this.tiles()}` : nothing}`
-            }</div>
+                  }</div>`
+            }
         <div class="foot"><div class="nav">${!now && !asked && this.inChapters() ? nothing : html`<bk-button size="lg" ?disabled=${!now && !asked} @click=${this.previous}>${w.back}</bk-button>`}${asked ? nothing : html`<bk-button class="next" size="lg" block variant="solid" tone="accent" @click=${this.next}>${this.nextWord(mark)}</bk-button>`}</div></div></div>`
       }</section>`;
   }

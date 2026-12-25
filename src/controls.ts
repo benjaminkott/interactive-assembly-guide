@@ -1,7 +1,7 @@
 /** What stands at the bottom of the picture in a wide player: the play button, which step this is and what it is called. */
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { Stop, TitleBar } from "./title-bar.js";
-import { fill } from "./words.js";
+import { fill, type Words } from "./words.js";
 
 export function wordsOf({ number, count, title, above, guide, words }: TitleBar): TemplateResult {
   const before = number === "list";
@@ -40,16 +40,24 @@ export function lineOf(
   )}</div>`;
 }
 
+/** What the panel shows: the page's own text, or all steps. */
+export const viewOf = (list: boolean, words: Words, turn: (list: boolean) => void): TemplateResult =>
+  html`<bk-segmented class="view-of" aria-label=${words.view} .value=${list ? "list" : "guide"} @input=${(e: Event) => e.stopPropagation()} @change=${(
+    e: Event,
+  ) => {
+    e.stopPropagation();
+    turn((e.currentTarget as HTMLElement & { value: string }).value === "list");
+  }}><bk-segmented-item value="guide">${words.guide}</bk-segmented-item><bk-segmented-item value="list">${words.allSteps}</bk-segmented-item></bk-segmented>`;
+
 /** Whether the player is wide: the same line as in the container queries of the styles. */
 export const NARROW = 760;
 
 export const controlsStyles = css`
 .wide { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(400px, 38cqw); }
 .wide > .stage { grid-area: 1 / 1 / 3 / 2; }
-.wide > .side { grid-area: 1 / 2 / 3 / 3; }
-.wide > .tools { grid-area: 1 / 2; display: flex; justify-content: flex-end; padding: var(--bk-space-4) var(--bk-space-8) var(--bk-space-3); border-inline-start: var(--bk-border-width) solid var(--bk-line); }
-.wide > .tools + .side { grid-area: 2 / 2; }
-.wide > .tools + .side > .body { padding-top: var(--bk-space-3); }
+.wide > .side { grid-area: 2 / 2; }
+.wide > .tools { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; gap: var(--bk-space-3); padding: var(--bk-space-4) var(--bk-space-8) var(--bk-space-3); border-inline-start: var(--bk-border-width) solid var(--bk-line); }
+.wide > .side > .body { padding-top: var(--bk-space-3); }
 .scrub { flex: 1; min-width: 0; }
 .scrub bk-input-slider { display: block; }
 /* The ground of the picture comes in behind the words. The model can be taken hold of through them. */
@@ -121,6 +129,8 @@ export const controlsStyles = css`
   .piece button::before { box-sizing: border-box; border: 1px solid ButtonText; background: Canvas; opacity: 1; }
   .piece:is(.done, .here) button::before { border-color: Highlight; background: Highlight; opacity: 1; }
 }
+/* The switch has the longer words of some languages in the narrowest panel too. */
+@container (max-width: 900px) { .wide > .tools { padding-inline: var(--bk-space-5); --bk-segmented-segment-padding-md: var(--bk-space-2); } }
 /* As in the room that is kept: a low player leaves out the line over the title. */
 @container (max-height: 440px) {
   .wide .where { display: none; }

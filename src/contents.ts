@@ -29,7 +29,8 @@ export interface Showing {
   point: (ids: string[]) => void;
 }
 
-const TICK = html`<svg class="mark-done" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"></circle><path d="M4.6 8.4l2.3 2.3 4.5-5"></path></svg>`;
+/** A chapter that is done. */
+export const TICK = html`<svg class="mark-done" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"></circle><path d="M4.6 8.4l2.3 2.3 4.5-5"></path></svg>`;
 /** A ring that fills as the chapter goes on. */
 const ring = (share: number) =>
   html`<svg class="mark-ring" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"></circle>${share ? svg`<circle class="part" cx="8" cy="8" r="7" pathLength="100" stroke-dasharray="${100 * share} 100"></circle>` : nothing}</svg>`;

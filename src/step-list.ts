@@ -1,6 +1,9 @@
 /** All steps of the guide by their names, as rows of a list: what is done, where the reader is, and what is still to come. */
+import { css, html, nothing, type TemplateResult } from "lit";
 import { numberOf, type Page, type Place } from "./choices.js";
-import type { ChapterShown } from "./contents.js";
+import { TICK, type ChapterShown } from "./contents.js";
+import { TICK_ICON } from "./title-bar.js";
+import { size, type Words } from "./words.js";
 
 /** One line of the list: a page, or the question that stands for the steps of a choice. */
 export interface StepRow {
@@ -96,3 +99,120 @@ export function stepRows({ places, pages, chapters, answered, step, asked, title
     : [{ chapter: null, now: false, rows: rows(places) }];
   return [{ chapter: null, now: false, rows: [edge(0)] }, ...middle, { chapter: null, now: false, rows: [edge(end)] }];
 }
+
+export interface Listing {
+  words: Words;
+  go: (to: StepRow["to"]) => void;
+  chapter: (index: number) => void;
+  /** What stands under the row of the current step. */
+  inside: TemplateResult | null;
+}
+
+const ticked = html`<svg class="ticked" viewBox="0 0 16 16" aria-hidden="true"><path d=${TICK_ICON}></path></svg>`;
+
+const line = (r: StepRow, { words: w, go, inside }: Listing): TemplateResult => {
+  const now = r.state === "now";
+  const about = r.question === "open" ? w.yours : r.question === "out" ? w.leftOut : "";
+  return html`<li class="${now ? "is-now" : r.state === "done" ? "is-done" : ""} ${r.question ? `asks ${r.question}` : ""}">
+    <button type="button" class="row" aria-current=${now ? "step" : nothing} @click=${() => go(r.to)}><span class="nr">${r.nr}</span><span class="called">${r.title}${about ? html`<small>${about}</small>` : nothing}</span>${r.state === "done" ? html`${ticked}<span class="spoken">${w.done}</span>` : nothing}</button>${now && inside ? html`<div class="inside">${inside}</div>` : nothing}</li>`;
+};
+const heading = (c: ChapterShown, now: boolean, { words: w, chapter }: Listing): TemplateResult =>
+  html`<button type="button" class="group" aria-current=${now ? "step" : nothing} @click=${() => chapter(c.index)}><span class="nr">${c.index + 1}</span><b>${c.title}</b><small>${c.state === "out" ? w.leftOut : size({ steps: c.steps, parts: 0 }, w)}</small>${c.state === "done" ? html`${TICK}<span class="spoken">${w.done}</span>` : html`<span class="gap"></span>`}</button>`;
+
+export const stepList = (groups: StepGroup[], listing: Listing): TemplateResult =>
+  html`<nav class="index" aria-label=${listing.words.steps}>${groups.map(
+    ({ chapter, now, rows }) =>
+      html`<section class=${chapter?.state === "out" ? "left-out" : ""}>${chapter ? heading(chapter, now, listing) : nothing}<ol>${rows.map((r) => line(r, listing))}</ol></section>`,
+  )}</nav>`;
+
+/** Puts the current step near the top of the list: a little of what is done above it, and what comes below. */
+export async function seatList(root: DocumentFragment | HTMLElement): Promise<void> {
+  const index = root.querySelector<HTMLElement>(".index");
+  if (!index) {
+    return;
+  }
+  const notes = index.querySelectorAll<HTMLElement & { updateComplete: Promise<unknown> }>(".inside bk-alert");
+  await Promise.all([...notes].map((n) => n.updateComplete));
+  const row = index.querySelector("[aria-current]");
+  if (row) {
+    const above = row.getBoundingClientRect().top - index.getBoundingClientRect().top;
+    index.scrollTop += above - Math.min(104, index.clientHeight * 0.3);
+  }
+}
+
+export const stepListStyles = css`
+.index {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--bk-space-5) var(--bk-space-5);
+  border-top: var(--bk-border-width) solid var(--bk-line);
+  font-size: var(--bk-text-md);
+  line-height: var(--bk-line-height-tight);
+}
+.index > section:first-child { margin-top: var(--bk-space-2); }
+.index ol { list-style: none; margin: 0; padding: 0; }
+.index li { border-radius: var(--bk-radius-md); }
+.index section:has(.group) { margin-top: var(--bk-space-2); }
+.row, .group {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bk-space-3);
+  width: 100%;
+  margin: 0;
+  padding: 10px var(--bk-space-3);
+  border: 0;
+  border-radius: var(--bk-radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.row:hover { background: var(--bk-layer-sunken-bg); }
+.row:focus-visible, .group:focus-visible { outline: var(--bk-focus-width) solid var(--bk-focus-color, var(--bk-accent-ring)); outline-offset: -2px; }
+.nr {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 28px;
+  color: var(--bk-text-muted);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: center;
+}
+.called { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.called small { display: block; margin-top: 2px; color: var(--bk-text-muted); font-size: var(--bk-text-sm); font-weight: var(--bk-weight-normal); }
+.is-done .called, .asks.out .called, .left-out b { color: var(--bk-text-muted); }
+.ticked { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--bk-accent-solid); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.index .is-now { background: var(--bk-layer-sunken-bg); }
+.is-now .called { font-weight: var(--bk-weight-semibold); }
+.asks .nr { margin-block: -4px; padding-block: 4px; border-radius: 9em; outline: 1.5px dashed var(--bk-line-strong); outline-offset: -1px; }
+.is-now .nr:not(:empty), .group[aria-current] .nr {
+  margin-block: -4px;
+  padding: 4px 6px;
+  border-radius: 9em;
+  outline: 0;
+  background: var(--bk-accent-solid);
+  color: var(--bk-on-accent);
+  font-weight: 700;
+}
+.inside { padding: 0 var(--bk-space-4) var(--bk-space-4) calc(28px + 2 * var(--bk-space-3)); line-height: var(--bk-line-height-body); }
+.inside .notes { margin-top: var(--bk-space-3); }
+/* The chapter's name stays in sight while its steps scroll. */
+.group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  align-items: center;
+  margin-bottom: var(--bk-space-1);
+  border-bottom: var(--bk-border-width) solid var(--bk-line);
+  border-radius: 0;
+  background: var(--bk-surface);
+}
+.group b { flex: 1; min-width: 0; font-weight: var(--bk-weight-semibold); overflow-wrap: anywhere; }
+.group:hover b { color: var(--bk-accent-text); text-decoration: underline; }
+.group .nr { color: var(--bk-text); font-weight: var(--bk-weight-semibold); }
+.group small { color: var(--bk-text-muted); font-size: var(--bk-text-sm); }
+.group svg, .group .gap { flex: none; width: 18px; height: 18px; }
+`;
