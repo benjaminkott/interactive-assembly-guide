@@ -323,7 +323,7 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
         (readJson(files["guide.json"]!) as { variants?: string[] }).variants?.map((v) =>
           parseGuide(readJson(files["guide.json"]!), v),
         ) ?? [guide],
-        (f) => unnamedObjects(readFileSync(join(folder, f))),
+        (f) => (existsSync(join(folder, f)) ? unnamedObjects(readFileSync(join(folder, f))) : 0),
       ),
       ...(await dry(guide, () => loadParts(guide, async (f) => files[f]!, plain3mf))),
     ];

@@ -40,6 +40,19 @@ test("new begins a guide that check accepts, and keeps one that is there", () =>
   assert.equal(run("check", folder).status, 0);
   assert.equal(run("new", folder).status, 1);
 });
+test("check says that it did not look at the files of a later size that are not there", () => {
+  const folder = join(dir, "later-size");
+  cpSync(join(root, "examples/side-table"), folder, { recursive: true });
+  const g = JSON.parse(readFileSync(join(folder, "guide.json"), "utf8"));
+  cpSync(join(folder, g.model), join(folder, "table_s.glb"));
+  writeFileSync(
+    join(folder, "guide.json"),
+    JSON.stringify({ ...g, variants: ["s", "l"], model: "table_{variant}.glb" }),
+  );
+  const r = run("check", folder);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /not looked at, as they are not here: table_l\.glb/);
+});
 test("schema and instructions are printed whole", () => {
   assert.equal(JSON.parse(run("schema").stdout).properties.version.const, 1);
   assert.match(run("instructions").stdout, /Before it is done/);
