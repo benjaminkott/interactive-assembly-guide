@@ -1,7 +1,7 @@
 /** The film as the apps want it: its sizes, the same time for every picture, and nothing cut off. */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -15,6 +15,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-film-"));
 const run = promisify(execFile);
 const command = (...args) => run(process.execPath, [join(root, "dist/cli.js"), ...args]);
+const hook = join(root, "examples/shelf-hook");
 let browser;
 before(async () => {
   const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
@@ -60,6 +61,24 @@ test("the shapes have the pixels that the apps ask for, and one layout", () => {
   const small = scaled(SHAPES.tall, 1 / 1.5);
   assert.deepEqual([small.width, small.height, small.covered.top], [720, 1280, 192]);
   assert.ok(!isShape("toString"));
+});
+test("a piece for each page, each picture for the same time, the index first", async () => {
+  const out = join(dir, "pieces/hook.mp4");
+  await command("film", hook, "--out", out, "--pieces", "--no-bar", "--size", "240x320");
+  const files = readdirSync(join(dir, "pieces")).sort();
+  assert.deepEqual(files, [
+    "hook-00-overview.mp4",
+    "hook-01-screw-the-plate-on.mp4",
+    "hook-02-turn-the-hook-in.mp4",
+    "hook-03-finished.mp4",
+  ]);
+  for (const file of files) {
+    const bytes = readFileSync(join(dir, "pieces", file));
+    const film = await told(bytes);
+    assert.deepEqual([film.width, film.height], [240, 320]);
+    assert.ok(film.times.length > 24 && evenly(film.times), file);
+    assert.ok(bytes.indexOf("moov") < bytes.indexOf("mdat"), file);
+  }
 });
 test("the usual film has 1080 lines, and 720 where the browser cannot encode more", async () => {
   const { page, guide } = await open("shelf-hook");

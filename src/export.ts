@@ -19,6 +19,8 @@ export interface FilmOptions {
   height?: number;
   /** Makes it with 720 pixels on the shorter side where this browser cannot encode more. */
   smaller?: boolean;
+  /** The title bar; true if left out. */
+  bar?: boolean;
   /** The pages to film, with the ways the reader has taken: 0 for the overview, one more than there are steps for the end; all of them if left out. */
   steps?: number[];
   /** Is told how far it is, from 0 to 1. */
@@ -624,7 +626,17 @@ const HOLD = 23;
 export async function film(
   player: AssemblyGuide,
   source: GuideSource,
-  { format = "mp4", shape = "wide", width, height, smaller, steps, progress, signal }: FilmOptions = {},
+  {
+    format = "mp4",
+    shape = "wide",
+    width,
+    height,
+    smaller,
+    bar: titled = true,
+    steps,
+    progress,
+    signal,
+  }: FilmOptions = {},
 ): Promise<Blob> {
   const { BufferTarget, CanvasSource, getFirstEncodableVideoCodec, Mp4OutputFormat, Output, WebMOutputFormat } =
     await import("mediabunny");
@@ -648,7 +660,7 @@ export async function film(
   /** Pixels of the page that fill as many of the film; the canvas cuts off what is left of the last one. */
   const laid = (pixels: number) => Math.ceil(pixels / scale - 1e-6);
   const beyond = {
-    top: 0,
+    top: titled ? 0 : laid(covered.top),
     right: laid(covered.right),
     bottom: laid(covered.bottom),
     left: laid(covered.left),
@@ -664,9 +676,10 @@ export async function film(
     output.addVideoTrack(video, { frameRate: FPS });
     await output.start();
     const pages = steps ?? everyPage(twin);
-    const bar = barFor(twin, pen, wide, of.height, pages, covered);
+    const bar = titled ? barFor(twin, pen, wide, of.height, pages, covered) : null;
     const ground = twin.color("--bk-layer-sunken-bg");
-    twin.parentElement!.style.height = `${laid(of.height - covered.bottom - bar.height)}px`;
+    const top = bar?.height ?? covered.top;
+    twin.parentElement!.style.height = `${laid(of.height - covered.bottom - top)}px`;
     twin.resized();
     let count = 0;
     try {
@@ -680,8 +693,8 @@ export async function film(
         while (moves) {
           signal?.throwIfAborted();
           moves = twin.advance(1 / FPS);
-          paint(twin, pen, scale, ground, covered.left, bar.height);
-          bar.paint(pen, own);
+          paint(twin, pen, scale, ground, covered.left, top);
+          bar?.paint(pen, own);
           // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
           const times = moves ? 1 : step && !twin.markOf(step) ? HOLD : 2 * HOLD;
           for (let k = 0; k < times; k++) {

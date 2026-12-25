@@ -8,6 +8,7 @@ What changed for people who use the package, newest first. An alpha version can 
 - The video is ready for YouTube, Shorts and Instagram: 1920x1080 instead of 1280x720, and `--size tall`, `portrait` and
   `square`. Words and arrows are as large in every size, each picture is shown for the same time, and nothing that moves is
   cut off. `tall` keeps clear of the buttons of the apps.
+- `film --pieces` writes one file for each step, and `--no-bar` leaves out the title bar, for a video of your own.
 
 ## 0.1.0-alpha.3
 

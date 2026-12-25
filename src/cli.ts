@@ -8,7 +8,7 @@ import { isZip, objectNames, readJson, unnamedObjects } from "./archive.js";
 import { bambuGuide, plain3mf } from "./bambu.js";
 import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, say, type Guide } from "./format.js";
 import { problemsOf, type Problem } from "./resolve.js";
-import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf } from "./choices.js";
+import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf, type Place } from "./choices.js";
 import { isShape, SHAPES } from "./film-size.js";
 import { look, measure } from "./look.js";
 import { begin, convert } from "./new.js";
@@ -44,7 +44,8 @@ A guide with chapters: --chapter <n> takes one of them, for look, sheet, film an
 To give it along where no player runs; --lang <language> picks the texts:
   sheet  <folder> --out <file>    .pdf to print, or .html; --link <address> puts a QR code to it on it
   film   <folder> --out <file>    .mp4 or .webm; --size wide (1920x1080), tall for Shorts and Reels, portrait,
-                                  square, or numbers like 1280x720; --step <n> for one
+                                  square, or numbers like 1280x720; --step <n> for one, --pieces for a
+                                  file of each page beside --out, --no-bar without the title
   markdown <folder> --out <file>  .md with a picture for each step beside it; --no-pictures
   bambu  <folder> --into <print.3mf> --out <file>
                                   the print file with the guide in it, for Bambu Studio's Overview
@@ -103,13 +104,10 @@ const hosted = (guide: Guide, variant?: string, ways?: string[]) =>
     `<assembly-guide src="guide/guide.json"${variant ? ` variant="${escape(variant)}"` : ""}${ways?.length ? ` choices="${escape(ways.join())}"` : ""} hash></assembly-guide>`,
     `<script type="module" src="assembly-guide.js"></script>`,
   );
+/** A page as the reader counts it; `step` is its place among the guide's own steps, -1 for a page that is none. */
+type Shown = { page: number; number: string; name: string; place: Place | null; step: number };
 /** The pages of the guide with these ways that a number names, or all of them: "0", "3", "3.2" or "end". A way's steps are all named by the choice's number. In a chapter the numbers are its own; without one they go through all chapters. */
-function pagesOf(
-  guide: Guide,
-  ways: string[],
-  asked: string | undefined,
-  chapter: number | undefined,
-): { page: number; number: string; name: string }[] {
+function pagesOf(guide: Guide, ways: string[], asked: string | undefined, chapter: number | undefined): Shown[] {
   const places = placesOf(guide);
   const { pages, from } = paged(chosen(guide, ways, places), guide, places);
   const within = places.filter((p) => p.chapter === (chapter === undefined ? p.chapter : chapter - 1));
@@ -160,6 +158,28 @@ function pagesOf(
     : new GuideError([
         `--step is a number from 0 to ${last}, or end${guide.steps.some((s) => s.id) ? ", or the id of a step" : ""}`,
       ]);
+}
+/** The file of one page of a film, beside `out`: in the order of the pages, and named after what the page shows. */
+function pieceOf(out: string, page: Shown, guide: Guide, language: string, all: Shown[]): string {
+  const { place, step } = page;
+  const chapter = place && place.chapter !== null ? chaptersOf(guide)[place.chapter] : undefined;
+  const title =
+    chapter && place!.kind
+      ? `${say(chapter.title, language)} ${place!.kind}`
+      : step >= 0
+        ? say(guide.steps[step]!.title, language)
+        : page.page
+          ? "finished"
+          : "overview";
+  const words = title
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+  const digits = Math.max(2, ...all.map((p) => String(p.page).length));
+  const kind = extname(out);
+  const name = [basename(out, kind), String(page.page).padStart(digits, "0"), [...words].slice(0, 50).join("")];
+  return join(dirname(out), `${name.filter(Boolean).join("-").replace(/-$/, "")}${kind}`);
 }
 /** A web address that fits into a QR code. */
 const linkable = (s: string) =>
@@ -344,6 +364,9 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     }
     mkdirSync(dirname(resolve(out)), { recursive: true });
     const language = option("--lang") ?? "en";
+    const films = rest.includes("--pieces")
+      ? pages.map((p) => ({ out: pieceOf(out, p, guide, language, pages), steps: [p.page] }))
+      : [{ out, steps: pages.map(({ page }) => page) }];
     await served(
       folder,
       variant,
@@ -354,14 +377,14 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
               ...(link !== undefined && { link }),
               ...(chapter !== undefined && { chapter }),
             })
-          : film(url, out, {
+          : film(url, films, {
               language,
               ...(isShape(asked) ? { shape: asked } : { width: Number(size![1]), height: Number(size![2]) }),
-              steps: pages.map(({ page }) => page),
+              bar: !rest.includes("--no-bar"),
             }),
       ways,
     );
-    return console.log(out);
+    return console.log(command === "sheet" ? out : films.map((f) => f.out).join("\n"));
   }
   if (command === "markdown") {
     if (!out || !/\.md$/i.test(out)) {

@@ -81,26 +81,29 @@ export const sheet = (
     writeFileSync(out, await pdf());
   });
 
+/** Films, each with its own pages, one after the other in one browser. */
 export const film = (
   url: string,
-  out: string,
-  options: { language: string; shape?: FilmShape; width?: number; height?: number; steps?: number[] },
+  films: { out: string; steps: number[] }[],
+  options: { language: string; bar: boolean; shape?: FilmShape; width?: number; height?: number },
 ): Promise<void> =>
   shown(url, async (page) => {
-    const data = await page.locator("assembly-guide").evaluate(
-      async (g: AssemblyGuide, { language, ...o }) => {
-        g.lang = language;
-        const blob = await g.film(o);
-        const reader = new FileReader();
-        return new Promise<string>((done, fail) => {
-          reader.onload = () => done(reader.result as string);
-          reader.onerror = () => fail(reader.error);
-          reader.readAsDataURL(blob);
-        });
-      },
-      { ...options, format: /\.webm$/i.test(out) ? ("webm" as const) : ("mp4" as const) },
-    );
-    writeFileSync(out, Buffer.from(data.slice(data.indexOf(",") + 1), "base64"));
+    for (const { out, steps } of films) {
+      const data = await page.locator("assembly-guide").evaluate(
+        async (g: AssemblyGuide, { language, ...o }) => {
+          g.lang = language;
+          const blob = await g.film(o);
+          const reader = new FileReader();
+          return new Promise<string>((done, fail) => {
+            reader.onload = () => done(reader.result as string);
+            reader.onerror = () => fail(reader.error);
+            reader.readAsDataURL(blob);
+          });
+        },
+        { ...options, steps, format: /\.webm$/i.test(out) ? ("webm" as const) : ("mp4" as const) },
+      );
+      writeFileSync(out, Buffer.from(data.slice(data.indexOf(",") + 1), "base64"));
+    }
   });
 
 /** A .md file, and beside it a folder of its pictures, named after it. */

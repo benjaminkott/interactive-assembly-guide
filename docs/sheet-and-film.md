@@ -42,6 +42,7 @@ Add `#step-3` to an address to open a step. This works on the pages from `build`
 - `--size` sets the shape: `wide` (1920x1080, without the option too), `tall`, `portrait`, `square`, or numbers such as `1280x720`.
 - `--step 3` makes a video of one step, `--step end` of the end, `--chapter 2` of one chapter.
 - With choices, the video shows one way. `--choose strips` selects it.
+- `--pieces` makes one file of each page, `--no-bar` leaves out the title bar.
 - Everything that moves is in the picture. Where a view of the guide is too close for the shape, the camera of the video stands further off.
 
 ### For YouTube, Shorts and Instagram
@@ -61,12 +62,32 @@ You can upload the `.mp4` file as it is.
 | `portrait` | 1080x1350 | the Instagram feed |
 | `square` | 1080x1080 | the Instagram feed |
 
-- A Short is [at most three minutes long](https://support.google.com/youtube/answer/15424877). For a longer guide use `--chapter` or `--step`.
+- A Short is [at most three minutes long](https://support.google.com/youtube/answer/15424877). For a longer guide use `--chapter`, `--step`
+  or `--pieces`.
 - The video has no sound. Add music or your voice in the app or in a video editor.
 - In `tall`, the apps put their buttons and texts over the edges of the video. The title bar, the labels and the model stay clear of
   them, so the video looks empty at the top and at the bottom. `--size 1080x1920` uses the whole picture.
 - The free edges are those of [Google's template for Shorts](https://support.google.com/google-ads/answer/13547298) and of
   [Meta's guide for Reels](https://www.facebook.com/business/ads-guide/update/video/instagram-reels), both for advertisements.
+
+### Pieces for your own video
+
+```sh
+assembly-guide film <folder> --out pieces/table.mp4 --pieces --no-bar
+```
+
+This writes one file for each page into the folder `pieces`:
+
+```
+pieces/table-00-overview.mp4
+pieces/table-01-dowels-into-the-rails.mp4
+pieces/table-02-join-rails-and-legs.mp4
+…
+pieces/table-12-finished.mp4
+```
+
+The files are in the order of the guide, so a video editor sorts them correctly. `--no-bar` leaves room for your own title. With `--step`
+or `--chapter`, you get only these pieces.
 
 ## The text
 

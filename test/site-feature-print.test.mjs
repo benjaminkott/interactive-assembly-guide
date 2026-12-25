@@ -24,7 +24,7 @@ test("the messages on the page PDF and video are those of the command", () => {
 });
 test("the command has every option on the page PDF and video", () => {
   const usage = run().join("\n");
-  for (const [, option] of page.matchAll(/<th scope="row"><code>(--[a-z]+)<\/code>/g)) {
+  for (const [, option] of page.matchAll(/<th scope="row"><code>(--[a-z-]+)<\/code>/g)) {
     assert.ok(usage.includes(option), option);
   }
 });
