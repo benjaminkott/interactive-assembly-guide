@@ -23,8 +23,8 @@ To write a guide:
   instructions                    how to write one, for agents and people; read it first
   schema                          the format as a JSON schema, every key described
   new    <folder>                 a first guide.json from the model files in the folder: the parts,
-                                  an order that can be built, a way in for each part; --plain lists
-                                  the parts only. A STEP file is turned into a GLB first
+                                  and a draft of the order and the movements, to be checked and
+                                  corrected; --plain lists the parts only. A STEP file is turned into a GLB first
   step   <file.step> --out <glb>  a STEP assembly as a GLB with every part named; --up y if it lies on its back
   parts  <folder>                 every part and group with its place and size
   check  <folder>                 names what is missing or cannot be right
@@ -37,17 +37,19 @@ To show it:
   build  <folder> --single <file> one .html that opens without a server
   pack   <folder> --out <file>    one file for <assembly-guide src="…">
 
-A guide for several sizes: --variant <name> picks one, else it is the first.
+A guide for several sizes: --variant <name> picks one, else it is the first. check looks at
+the files of all sizes, but at the movements of the first only; with --variant, at those of that size.
 A guide with choices: --choose <way,way> picks them for look and film, else it is the first way of each.
 A guide with chapters: --chapter <n> takes one of them, for look, sheet, film and markdown; --step then counts in it.
 
 To give it along where no player runs; --lang <language> picks the texts:
   sheet  <folder> --out <file>    .pdf to print, or .html; --link <address> puts a QR code to it on it
   film   <folder> --out <file>    .mp4 or .webm; --size wide (1920x1080), tall for Shorts and Reels, portrait,
-                                  square, or numbers like 1280x720; --step <n> for one, --pieces for a
+                                  square, or numbers like 1280x720, odd ones rounded down; --step <n> for one, --pieces for a
                                   file of each page beside --out, --no-bar without the title,
                                   --no-opening and --no-brand without the finished product at first and
-                                  without "Powered by"; pieces have them only with --opening and --brand
+                                  without "Powered by"; of the pieces, --opening is for the overview,
+                                  --brand for that opening and the last page
   markdown <folder> --out <file>  .md with a picture for each step beside it; --no-pictures
   bambu  <folder> --into <print.3mf> --out <file>
                                   the print file with the guide in it, for Bambu Studio's Overview

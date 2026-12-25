@@ -25,10 +25,9 @@ One step looks like this:
 }
 ```
 
-The commands below begin with `assembly-guide`. Where the package is installed in a project, write `npx assembly-guide`.
-Without an install, write `npx @bk2k/interactive-assembly-guide`.
+The package must be [installed](docs/get-started.md#install) in the project. In the commands below, `guide` is the folder with your model files.
 
-**Look up each key before you use it.** A key that does not exist is an error. `FORMAT.md` explains all keys with examples; `assembly-guide schema`
+**Look up each key before you use it.** A key that does not exist is an error. `FORMAT.md` explains all keys with examples; `npx assembly-guide schema`
 prints the exact definition, which is long. `FORMAT.md` and the `guide.json` files of the examples are in the folder of the package,
 `node_modules/@bk2k/interactive-assembly-guide`.
 
@@ -44,15 +43,15 @@ prints the exact definition, which is long. `FORMAT.md` and the `guide.json` fil
 2. **Get the model files.** They show the *finished* product, each part in its place, all in one coordinate system. Use one 3MF,
    GLB or STEP file with named objects, or one STL file for each part. A print plate is not correct: there the parts lie flat.
    If the files are not like that, get the assembled product first.
-3. **Make a draft**: `assembly-guide new <folder>` writes a first `guide.json`. It finds an order and a way in for each part from the
+3. **Make a draft**: `npx assembly-guide new guide` writes a first `guide.json`. It drafts an order and movements from the
    shapes alone. It knows only straight movements, no glue and no tools, and it does not know that a product hangs on a wall. A line
-   with `!` names what it could not solve. Compare each step with what you found out in 1. Write all titles and texts again, and put equal
+   with `!` names a part for which it found no free way. Compare each step with what you found out in 1. Write all titles and texts again, and put equal
    parts that it moves together `with` each other in `again`.
-4. **Get the numbers**: `assembly-guide parts <folder>` lists each part with its place and size. Take the numbers for movements,
+4. **Get the numbers**: `npx assembly-guide parts guide` lists each part with its place and size. Take the numbers for movements,
    views and marks from this list or from the source. Do not guess.
 5. **Write the steps.**
-6. **Check**: `assembly-guide check <folder>`. `✖` is an error. `!` is nearly always a mistake. Correct both until there are none.
-7. **Look**: `assembly-guide look <folder> --out <dir>` draws a sheet of pictures for each step. **Open every picture** and compare it with
+6. **Check**: `npx assembly-guide check guide`. `✖` is an error. `!` is nearly always a mistake. Correct both until there are none.
+7. **Look**: `npx assembly-guide look guide --out pictures` draws a sheet of pictures for each step. **Open every picture** and compare it with
    the [list at the end](#before-it-is-done). `check` does not see everything. Do 5 to 7 again until there is nothing left to correct.
 
 `parts` and `look` need Chrome and the package `playwright-core`.

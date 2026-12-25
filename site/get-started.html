@@ -17,7 +17,7 @@
       </li>
       <li>
         <h2>Make a draft</h2>
-        <p>The command finds a possible order and a movement for each part. It uses only the shapes of the parts.</p>
+        <p>The command drafts an order and movements from the shapes of the parts. It says where it found no free way for a part. You check and correct the draft in the next step.</p>
         <bk-code variant="terminal" wrap copyable>npx assembly-guide new guide
 npx assembly-guide serve guide</bk-code>
         <figure><!-- picture: draft | The draft in the player: a part on its way, the title made from the name of its file --><figcaption>The draft, at http://localhost:4173</figcaption></figure>
@@ -29,7 +29,7 @@ npx assembly-guide serve guide</bk-code>
         <p>Then check the guide, and look at a picture of every step:</p>
         <bk-code variant="terminal" wrap copyable>npx assembly-guide check guide
 npx assembly-guide look guide --out pictures</bk-code>
-        <bk-disclosure label="Let an AI agent do this step"><p>Put this line in the instructions of your agent: “Before you write or change a guide.json, run <code>npx @bk2k/interactive-assembly-guide instructions</code> and follow it.”</p></bk-disclosure>
+        <bk-disclosure label="Let an AI agent do this step"><p>Put this line in the instructions of your agent: “Before you write or change a guide.json, run <code>npx assembly-guide instructions</code> and follow it.”</p></bk-disclosure>
       </li>
       <li>
         <h2>Publish the guide</h2>

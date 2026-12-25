@@ -19,7 +19,7 @@ The attributes, methods and events of the web component `<assembly-guide>`:
 | `step` | the page: 0 is the overview, then the steps, then the end. With [chapters](../FORMAT.md#chapters), the first and last page of each chapter count too |
 | `hash` | the address of your page contains the step: `#step-3`, `#step-3.2`, `#step-end`, or `#chapter-2`, `#chapter-2-step-3`, `#chapter-2-end`. A link with it opens this step |
 | `bare` | the picture only, without texts and buttons |
-| `exports` | a download button in the title bar, for a PDF and a video. `exports="pdf"` or `exports="video"` offers only that one; without `exports` there is no button |
+| `exports` | a download button in the title bar, for a PDF and a video. `exports="pdf"` or `exports="video"` offers only that one; without `exports` there is no button. With `bare` there is no title bar, so no button either. A browser that cannot make videos [is offered none](sheet-and-film.md#let-the-reader-make-them) |
 | `link` | the web address of the guide. The printed sheet has a QR code for it |
 | `lang` | the language, see [languages](#languages) |
 
@@ -33,9 +33,28 @@ The attributes, methods and events of the web component `<assembly-guide>`:
 | `ready()` | resolves when the guide is loaded, rejects with what is wrong |
 | `print()` | opens the print dialog |
 | `sheet()` | returns the HTML of the printed sheet |
-| `film({ shape, width, height, bar, opening, brand, format, steps, progress, signal })` | returns the video as a `Blob`. `shape` is `"wide"`, `"tall"`, `"portrait"` or `"square"`; `width` and `height` are used instead of it. `bar: false` leaves out the title bar, `opening: false` the finished product at the start, `brand: false` the line "Powered by Interactive Assembly Guide". `format` is `"mp4"` or `"webm"` |
+| `film({ shape, width, height, bar, opening, brand, format, steps, smaller, progress, signal })` | returns the video as a `Blob`. `shape` is `"wide"`, `"tall"`, `"portrait"` or `"square"`; `width` and `height` are used instead of it. `bar: false` leaves out the title bar, `opening: false` the finished product at the start, `brand: false` the line "Powered by Interactive Assembly Guide". `format` is `"mp4"` or `"webm"`. For the others, see [below](#a-video-from-your-own-page) |
 
 `print`, `sheet` and `film` accept one chapter: `sheet({ chapter: 2 })`.
+
+### A video from your own page
+
+```js
+const player = document.querySelector("assembly-guide");
+const video = await player.film({
+  shape: "tall",
+  steps: [0, 1, 2],
+  smaller: true,
+  progress: (share) => console.log(`${Math.round(share * 100)} %`),
+});
+```
+
+| option | |
+|---|---|
+| `steps` | the numbers of the pages in the video. 0 is the overview, 1 the page after it, and the number after the last step is the end. Without it, all pages |
+| `smaller` | `true` makes a video with 720 pixels on the shorter side if the browser cannot make the size that you want. Without it, `film` fails then |
+| `progress` | a function that is called again and again with a number from 0 to 1: how much of the video is done |
+| `signal` | the `signal` of an `AbortController`. Its `abort()` stops the work |
 
 ## Events
 

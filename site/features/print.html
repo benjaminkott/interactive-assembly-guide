@@ -15,11 +15,12 @@
   <bk-page-section id="reader" layer="sunken" heading="The reader makes both">
     <bk-grid cols="2" min="lg">
       <div class="text">
-        <p>Add <code>exports</code> to the player. Its title bar then has a download button, on every page.</p>
+        <p>Add <code>exports</code> to the player. Its title bar then has a download button, on every page. With <code>bare</code> there is no title bar, so there is no button.</p>
         <p>The reader's browser makes both files. Nothing is uploaded, and no server takes part.</p>
         <p>The video is wide for YouTube, or tall for Shorts and Reels.</p>
         <p>With <code>exports="pdf"</code> or <code>exports="video"</code> it offers only that one.</p>
-        <p>The video needs an <code>https://</code> page and a browser that can encode video.</p>
+        <p>The video needs a page with <code>https://</code>, or one on your own computer (<code>http://localhost</code>). A browser that cannot make videos does not offer them.</p>
+        <p>The player first tries a video of 1080 pixels on the shorter side, then one of 720. If neither works, it says so.</p>
         <h3>On the sheet</h3>
         <ul>
           <li>All parts, with a list to tick off.</li>
@@ -37,9 +38,9 @@
       <li>Install <code>playwright-core</code> and Chrome.</li>
       <li>Run the commands. Each one prints the name of its file.</li>
     </ol></div>
-    <bk-code variant="terminal" copyable>assembly-guide sheet guide --out guide.pdf
-assembly-guide film guide --out guide.mp4
-assembly-guide markdown guide --out guide.md</bk-code>
+    <bk-code variant="terminal" copyable>npx assembly-guide sheet guide --out guide.pdf
+npx assembly-guide film guide --out guide.mp4
+npx assembly-guide markdown guide --out guide.md</bk-code>
     <div class="text"><p>The third command writes a text with pictures, for the description of a model page. A video of a large model takes many minutes.</p></div>
   </bk-page-section>
 
@@ -57,8 +58,8 @@ assembly-guide markdown guide --out guide.md</bk-code>
           <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
           <tbody>
             <tr><th scope="row"><code>--link</code></th><td>Sheet: a QR code on the first page opens your web address. The player has the same as <code>link</code>.</td><td><bk-code variant="plain">--link https://example.com/shelf/</bk-code></td></tr>
-            <tr><th scope="row"><code>--size</code></th><td>Video: <code>wide</code>, <code>tall</code> for Shorts and Reels, <code>portrait</code>, <code>square</code>, or width and height.</td><td><bk-code variant="plain">--size tall</bk-code></td></tr>
-            <tr><th scope="row"><code>--pieces</code></th><td>Video: one file of each step, for a video of your own.</td><td><bk-code variant="plain">--pieces</bk-code></td></tr>
+            <tr><th scope="row"><code>--size</code></th><td>Video: <code>wide</code>, <code>tall</code> for Shorts and Reels, <code>portrait</code>, <code>square</code>, or width and height. Odd numbers are rounded down to even ones.</td><td><bk-code variant="plain">--size tall</bk-code></td></tr>
+            <tr><th scope="row"><code>--pieces</code></th><td>Video: one file of each page, for a video of your own.</td><td><bk-code variant="plain">--pieces</bk-code></td></tr>
             <tr><th scope="row"><code>--no-bar</code></th><td>Video: no title bar.</td><td><bk-code variant="plain">--no-bar</bk-code></td></tr>
             <tr><th scope="row"><code>--step</code></th><td>Video: one step, or <code>end</code>.</td><td><bk-code variant="plain">--step 3</bk-code></td></tr>
             <tr><th scope="row"><code>--chapter</code></th><td>One chapter.</td><td><bk-code variant="plain">--chapter 2</bk-code></td></tr>
@@ -89,7 +90,7 @@ assembly-guide markdown guide --out guide.md</bk-code>
         <p>Put the guide on the web first, then write its address.</p>
       </bk-accordion-item>
       <bk-accordion-item heading="The download button offers no video">
-        <div class="text"><p>There is no message. Open the page with <code>https://</code>, or use a different browser.</p></div>
+        <div class="text"><p>There is no message. Open the page with <code>https://</code> or on <code>http://localhost</code>, or use a different browser.</p></div>
       </bk-accordion-item>
     </bk-accordion></bk-surface>
   </bk-page-section>

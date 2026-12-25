@@ -126,7 +126,7 @@ part   controller-pins  [-20.4, -1.64, 11.5] to [-19.6, 14.4, 17.5]  size [0.8, 
   </bk-page-section>
 
   <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
-    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-code variant="terminal" copyable>npx assembly-guide check guide</bk-code>
     <bk-surface padding="none"><bk-accordion multiple>
       <bk-accordion-item heading="The name of a pin is not correct">
         <bk-code wrap>steps.0.moves.0.wire.from: "controller.LED" is no pin; "controller" has LED+, LED-, SW1, SW2</bk-code>

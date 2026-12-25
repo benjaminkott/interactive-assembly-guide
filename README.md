@@ -29,9 +29,9 @@ only for the commands that draw pictures.
 
 1. Put the model files in a folder, here `guide`. They show the finished product, each part in its place: one STL for each part, or one STEP, 3MF or
    GLB file with named parts.
-2. `npx assembly-guide new guide` writes a draft: an order in which the parts can go together, and a movement for each one. It uses only the shapes of the parts.
+2. `npx assembly-guide new guide` writes a draft: an order and movements to begin with, made from the shapes of the parts. It says where it found no free way for a part.
 3. `npx assembly-guide serve guide` shows it on http://localhost:4173.
-4. Open `guide/guide.json`. Write the texts and correct the order and the movements, or let your AI agent do it.
+4. Open `guide/guide.json`. Write the texts, and check and correct the order and the movements, or let your AI agent do it.
 5. `npx assembly-guide check guide` names mistakes. `npx assembly-guide look guide --out pictures` draws every step.
 6. `npx assembly-guide build guide --single guide.html` makes one file that opens without a server.
 

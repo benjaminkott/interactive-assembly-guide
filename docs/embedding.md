@@ -30,7 +30,7 @@ Copy `node_modules/@bk2k/interactive-assembly-guide/dist/standalone.js` beside y
 ```
 
 Put the folder on any web server. A page that you open from disk cannot load files. For that, use
-`assembly-guide build <folder> --single guide.html`.
+`npx assembly-guide build guide --single guide.html`.
 
 ## A bundler
 
@@ -169,7 +169,7 @@ assembly-guide {
 `pack` puts the guide and its model files in one file:
 
 ```sh
-assembly-guide pack <folder> --out drawer.guide
+npx assembly-guide pack guide --out drawer.guide
 ```
 
 ```html

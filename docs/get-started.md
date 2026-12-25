@@ -3,14 +3,14 @@
 From your model files to step-by-step 3D assembly instructions on a web page.
 
 ```sh
-npm install --save-dev @bk2k/interactive-assembly-guide playwright-core
+npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.5/bk2k-interactive-assembly-guide-0.1.0-alpha.5.tgz playwright-core
 npx assembly-guide new guide        # drafts guide/guide.json from the model files in guide/
 npx assembly-guide serve guide      # shows it on http://localhost:4173
 ```
 
 ## Install
 
-This is an alpha version, and it is not on npm yet. Until then, install it from GitHub instead of with the first line above:
+This is an alpha version, and it is not on npm yet. This command installs it from GitHub:
 
 ```sh
 npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.5/bk2k-interactive-assembly-guide-0.1.0-alpha.5.tgz playwright-core
@@ -22,9 +22,6 @@ You need Node 22 or newer. Run the install command in the folder of your project
 `npm init -y` first.
 
 `playwright-core` and Chrome are only for the commands that draw: `parts`, `look`, `sheet`, `film` and `markdown`.
-
-To try the package without an install, use its full name: `npx @bk2k/interactive-assembly-guide new guide`. The commands that
-draw then need both packages: `npx -p @bk2k/interactive-assembly-guide -p playwright-core assembly-guide look guide --out pictures`.
 
 ## The model files
 
@@ -71,10 +68,10 @@ The command cannot read solids made of blocks and balls (CSG). It shows layers a
 
 ## The draft
 
-`new` writes the first `guide.json`: the parts, a possible order and a way in for each part. It uses only the shapes. The draft plays
-immediately, but it is not a finished guide:
+`new` writes the first `guide.json`: the parts, and an order and movements to begin with. It uses only the shapes. The draft plays
+immediately, but it is not a finished guide. Look at each step, and correct what is wrong:
 
-- It knows only straight movements. A hook that turns, a lid that clicks or a strip that bends is named in the output:
+- It knows only straight movements. Where it finds no free way for a part, such as a hook that turns, it says so:
   `! no way out was found for "Hook"`.
 - It knows no glue, no tools and no reasons.
 
@@ -119,7 +116,7 @@ npx assembly-guide look guide --out pictures     # a sheet of pictures for each 
 
 An AI agent can do this work. Add this line to the instructions of your agent:
 
-> Before you write or change a guide.json, run `npx @bk2k/interactive-assembly-guide instructions` and follow it.
+> Before you write or change a guide.json, run `npx assembly-guide instructions` and follow it.
 
 The package also contains an agent skill. Copy the folder `skills/assembly-instructions` from
 `node_modules/@bk2k/interactive-assembly-guide` to the folder in which your agent looks for skills.

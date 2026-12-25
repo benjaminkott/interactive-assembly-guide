@@ -3,9 +3,9 @@
 The same guide as a PDF to print, as a video, and as a text with pictures. Use them where a page cannot show the player.
 
 ```sh
-assembly-guide sheet    <folder> --out guide.pdf    # A4 to print; .html is possible too
-assembly-guide film     <folder> --out guide.mp4    # .webm is possible too
-assembly-guide markdown <folder> --out guide.md     # a text with pictures
+npx assembly-guide sheet guide --out guide.pdf      # A4 to print; .html is possible too
+npx assembly-guide film guide --out guide.mp4       # .webm is possible too
+npx assembly-guide markdown guide --out guide.md    # a text with pictures
 ```
 
 These commands need Chrome and `playwright-core`, see [Install](get-started.md#install). They draw without a graphics card, so a video of a large model
@@ -27,7 +27,7 @@ The typeface is Inter for Latin letters. Other letters use the fonts of your com
 ### A QR code on the PDF
 
 ```sh
-assembly-guide sheet <folder> --out guide.pdf --link https://example.com/side-table/
+npx assembly-guide sheet guide --out guide.pdf --link https://example.com/side-table/
 ```
 
 The first page then has a QR code that opens this address, and each chapter has one that opens the guide there. Put the guide on the web
@@ -40,7 +40,8 @@ Add `#step-3` to an address to open a step. This works on the pages from `build`
 - The video begins with the finished product beside the name of the guide. It turns a little, then it comes apart into its parts.
 - Then the video plays all steps. A bar shows the step, such as "3 / 8", and its title.
 - At the end the parts come together and the product turns once.
-- `--size` sets the shape: `wide` (1920x1080, without the option too), `tall`, `portrait`, `square`, or numbers such as `1280x720`.
+- `--size` sets the shape: `wide` (1920x1080, without the option too), `tall`, `portrait`, `square`, or numbers such as `1280x720`. Odd numbers are rounded
+  down to even ones: `321x181` makes 320x180.
 - At the start and at the end, a small line says "Powered by Interactive Assembly Guide".
 - `--no-opening` begins with the parts, `--no-brand` leaves out the small line, `--no-bar` leaves out the title bar.
 - `--step 3` makes a video of one step, `--step end` of the end, `--chapter 2` of one chapter.
@@ -51,9 +52,9 @@ Add `#step-3` to an address to open a step. This works on the pages from `build`
 ### For YouTube, Shorts and Instagram
 
 ```sh
-assembly-guide film <folder> --out table.mp4                         # YouTube
-assembly-guide film <folder> --out table-short.mp4 --size tall       # Shorts, Reels, TikTok
-assembly-guide film <folder> --out table-post.mp4 --size portrait    # the Instagram feed
+npx assembly-guide film guide --out table.mp4                         # YouTube
+npx assembly-guide film guide --out table-short.mp4 --size tall       # Shorts, Reels, TikTok
+npx assembly-guide film guide --out table-post.mp4 --size portrait    # the Instagram feed
 ```
 
 You can upload the `.mp4` file as it is.
@@ -76,7 +77,7 @@ You can upload the `.mp4` file as it is.
 ### Pieces for your own video
 
 ```sh
-assembly-guide film <folder> --out pieces/table.mp4 --pieces --no-bar
+npx assembly-guide film guide --out pieces/table.mp4 --pieces --no-bar
 ```
 
 This writes one file for each page into the folder `pieces`:
@@ -90,8 +91,12 @@ pieces/table-12-finished.mp4
 ```
 
 The files are in the order of the guide, so a video editor sorts them correctly. `--no-bar` leaves room for your own title.
-Pieces have no opening and no "Powered by"; `--opening` and `--brand` add them. With `--step`
-or `--chapter`, you get only these pieces.
+With `--step` or `--chapter`, you get only these pieces.
+
+Pieces have no opening and no line "Powered by". You can add them:
+
+- `--opening` puts the opening at the start of the first piece, the overview. The other pieces stay as they are.
+- `--brand` puts the line on the piece of the last page, and in the opening if you use `--opening` too.
 
 ## The text
 
@@ -104,7 +109,7 @@ or `--chapter`, you get only these pieces.
 
 ## Let the reader make them
 
-With the attribute `exports`, the player has a download button in its title bar, on every page:
+With the attribute `exports`, the player has a download button in its title bar, on every page. With `bare` there is no title bar, so there is no button:
 
 ```html
 <assembly-guide src="guide/guide.json" exports></assembly-guide>
@@ -120,5 +125,7 @@ they can take one chapter alone. You decide what is offered:
 | `exports="video"` | videos, no PDF |
 | no `exports` | no button |
 
-The browser of the reader makes the files; nothing is uploaded. If it cannot make a video of 1080 pixels, it makes one of 720. The video needs
-an `https://` page and a browser that can encode videos.
+The browser of the reader makes the files; nothing is uploaded.
+
+The video needs a page with `https://`, or one on your own computer (`http://localhost`). A browser that cannot make videos does not
+offer them; with `exports="video"` there is then no button. The player first tries a video of 1080 pixels on the shorter side, then one of 720. If neither works, it says so.

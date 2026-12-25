@@ -10,11 +10,8 @@ compatibility: Needs Node 22 or newer. Pictures, PDF and video also need Chrome 
 The npm package `@bk2k/interactive-assembly-guide` makes a guide from a folder with model files. The guide is one text file,
 `guide.json`. You write it, and the command checks it and draws it.
 
-1. Install the package in the project:
-
-   ```sh
-   npm install --save-dev @bk2k/interactive-assembly-guide playwright-core
-   ```
+1. Install the package in the project, if it is not there yet. It is not on npm yet. The command that installs it from GitHub is in
+   https://benjaminkott.github.io/interactive-assembly-guide/llms.txt
 
 2. Read the instructions before you write or change a `guide.json`. They are the full text, and this file does not replace them:
 

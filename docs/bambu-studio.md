@@ -3,7 +3,7 @@
 This is an extra for 3D printing. It writes your guide into a print file, as the assembly guide of Bambu Studio itself:
 
 ```sh
-assembly-guide bambu <folder> --into print.3mf --out print-with-guide.3mf
+npx assembly-guide bambu guide --into print.3mf --out print-with-guide.3mf
 ```
 
 You need Bambu Studio 2.8 or newer. Open the new file as a project and press **Overview**.

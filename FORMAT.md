@@ -100,7 +100,7 @@ A part has a key that you select, and the steps use this key:
 
 ### Names in a model file
 
-With `model`, each object in the file is a part under its own name, letter by letter: `"Table top"`, `"Leg.001"`. `assembly-guide parts <folder>`
+With `model`, each object in the file is a part under its own name, letter by letter: `"Table top"`, `"Leg.001"`. `npx assembly-guide parts guide`
 lists the names.
 
 - In a `.glb` it is the name of the node. A node without a name takes the name of its mesh, or the name of the node that contains it.
