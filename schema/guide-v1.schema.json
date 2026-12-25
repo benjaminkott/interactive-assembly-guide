@@ -1,0 +1,1810 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where this schema is, for editors",
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "assembly-guide",
+      "description": "Says what this file is"
+    },
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "The version of this format"
+    },
+    "title": {
+      "description": "The product's name",
+      "$ref": "#/$defs/text"
+    },
+    "intro": {
+      "description": "What the first page says, beside the parts on the table",
+      "$ref": "#/$defs/text"
+    },
+    "up": {
+      "description": "The axis that points up in the model files, z if left out; the numbers in this guide are z up in both cases",
+      "type": "string",
+      "enum": [
+        "y",
+        "z"
+      ]
+    },
+    "variants": {
+      "description": "The sizes or kinds of the product this guide is for, by name. The first is shown when none is asked for. In model and file, {variant} stands for the name",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "changes": {
+      "description": "What is different in some of the variants; a later entry goes over an earlier one",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "for": {
+            "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "not": {
+            "description": "The variants or ways it is not for",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "without": {
+            "description": "Parts and groups these variants do not have. Moves, marks and steps that are only about them go with them",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "points": {
+            "description": "Where points lie in these variants",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "parts": {
+            "description": "What is different about parts: their name, their file",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "description": "What the reader sees in place of the key; parts of one name are listed once, with their number",
+                  "$ref": "#/$defs/text"
+                },
+                "file": {
+                  "description": "Its own model file, relative to guide.json",
+                  "type": "string",
+                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.(?:\\/|$))[^\\\\:?#\\u0000-\\u001f\\u2028\\u2029]+\\.(?:stl|3mf|glb)$"
+                },
+                "object": {
+                  "description": "The object's name in file, or in the guide's model, when it differs from the key. The object is then this part, and no part under its own name",
+                  "type": "string"
+                },
+                "box": {
+                  "description": "A plain block from corner to corner in place of a file, for something there is no model of",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "$ref": "#/$defs/vector"
+                    },
+                    {
+                      "$ref": "#/$defs/vector"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "color": {
+                  "description": "#rrggbb; left out, the file's own",
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{6}$"
+                },
+                "kind": {
+                  "description": "part: made for the product. bought: hardware, such as a screw. context: not the product's, such as a shelf or the cards in a box; it is not among the parts at the start",
+                  "type": "string",
+                  "enum": [
+                    "part",
+                    "bought",
+                    "context"
+                  ]
+                },
+                "print": {
+                  "description": "The name of the printed object it is, in the print file; * stands for any characters. Only needed when others on the plates have the same shape: the ring once more in another material",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "optional": {
+                  "description": "One of several to choose from, or only for some: it may end beside the product instead of in its place",
+                  "type": "boolean"
+                },
+                "pins": {
+                  "description": "Where wires go, one entry for each row of pins",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/pins"
+                  }
+                },
+                "explode": {
+                  "description": "The side it comes from when the parts come together at the end; left out, it follows the steps",
+                  "$ref": "#/$defs/vector"
+                }
+              },
+              "additionalProperties": false,
+              "patternProperties": {
+                "^x-": {}
+              }
+            }
+          },
+          "title": {
+            "description": "The product's name in these variants",
+            "$ref": "#/$defs/text"
+          },
+          "intro": {
+            "description": "The overview's text in these variants",
+            "$ref": "#/$defs/text"
+          }
+        },
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "points": {
+      "description": "Places with a name, which any [x, y, z] in the guide may give instead of numbers: { \"hinge\": [0, 70, 21] }. changes moves them with the size",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3
+      }
+    },
+    "model": {
+      "description": "A .3mf or .glb of the assembled product: every named object in it is a part under that name",
+      "type": "string",
+      "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.(?:\\/|$))[^\\\\:?#\\u0000-\\u001f\\u2028\\u2029]+\\.(?:stl|3mf|glb)$"
+    },
+    "leave": {
+      "description": "Objects in model that are no parts of this guide, by their names there: a print fixture, a part for another guide. They are never seen",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "parts": {
+      "description": "The parts by their keys: those with files of their own, and what model does not say about its objects",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "for": {
+            "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "not": {
+            "description": "The variants or ways it is not for",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "name": {
+            "description": "What the reader sees in place of the key; parts of one name are listed once, with their number",
+            "$ref": "#/$defs/text"
+          },
+          "file": {
+            "description": "Its own model file, relative to guide.json",
+            "type": "string",
+            "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.(?:\\/|$))[^\\\\:?#\\u0000-\\u001f\\u2028\\u2029]+\\.(?:stl|3mf|glb)$"
+          },
+          "object": {
+            "description": "The object's name in file, or in the guide's model, when it differs from the key. The object is then this part, and no part under its own name",
+            "type": "string"
+          },
+          "box": {
+            "description": "A plain block from corner to corner in place of a file, for something there is no model of",
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/vector"
+              },
+              {
+                "$ref": "#/$defs/vector"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "color": {
+            "description": "#rrggbb; left out, the file's own",
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$"
+          },
+          "kind": {
+            "description": "part: made for the product. bought: hardware, such as a screw. context: not the product's, such as a shelf or the cards in a box; it is not among the parts at the start",
+            "type": "string",
+            "enum": [
+              "part",
+              "bought",
+              "context"
+            ]
+          },
+          "print": {
+            "description": "The name of the printed object it is, in the print file; * stands for any characters. Only needed when others on the plates have the same shape: the ring once more in another material",
+            "type": "string",
+            "minLength": 1
+          },
+          "optional": {
+            "description": "One of several to choose from, or only for some: it may end beside the product instead of in its place",
+            "type": "boolean"
+          },
+          "pins": {
+            "description": "Where wires go, one entry for each row of pins",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/pins"
+            }
+          },
+          "explode": {
+            "description": "The side it comes from when the parts come together at the end; left out, it follows the steps",
+            "$ref": "#/$defs/vector"
+          }
+        },
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "groups": {
+      "description": "Parts that move as one, such as a finished subassembly. A part may be in several groups; a group's movement carries whatever its parts do",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "What the reader sees in place of the key",
+            "$ref": "#/$defs/text"
+          },
+          "parts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parts, or other groups"
+          }
+        },
+        "required": [
+          "parts"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "wires": {
+      "description": "Wires that belong to parts, such as the one of a USB plug: they are there with their parts and follow them. Wires the reader puts on are movements",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/wire"
+      }
+    },
+    "supplies": {
+      "description": "What the reader needs besides the parts: glue, a screwdriver",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "What it is",
+            "$ref": "#/$defs/text"
+          },
+          "count": {
+            "description": "How many",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "for": {
+            "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "not": {
+            "description": "The variants or ways it is not for",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "choices": {
+      "description": "Where the reader decides how to go on. What is for one way names it in for; the steps for the ways of one choice stand one after the other and share one number",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "description": "The question: How do you put it on the wall?",
+            "$ref": "#/$defs/text"
+          },
+          "text": {
+            "description": "A sentence on what it is about",
+            "$ref": "#/$defs/text"
+          },
+          "ways": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[^,*]+$",
+                  "description": "Its name in for and not, and in the web address: \"screws\""
+                },
+                "title": {
+                  "description": "What the reader picks: Screw it to the wall",
+                  "$ref": "#/$defs/text"
+                },
+                "text": {
+                  "description": "One short sentence that helps to choose: Holds more, needs two holes",
+                  "$ref": "#/$defs/text"
+                },
+                "parts": {
+                  "description": "Parts and groups only this way needs. Moves, marks and steps that are only about them go when another way is taken; write a step for the way where that is not enough",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "title"
+              ],
+              "additionalProperties": false,
+              "patternProperties": {
+                "^x-": {}
+              }
+            },
+            "description": "The ways to go on, the usual one first. One alone is something the reader may leave out: the player asks yes or no, and \"no\" with its name is the other way: \"no tray\""
+          }
+        },
+        "required": [
+          "title",
+          "ways"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      }
+    },
+    "steps": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "for": {
+            "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "not": {
+            "description": "The variants or ways it is not for",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "id": {
+            "description": "A name for this step that stays when steps are added or change places, once in the guide: \"lid\". For links, tools and the command's --step; the reader does not see it",
+            "type": "string",
+            "pattern": "^(?!end$|start$|(?:step|chapter)-)[A-Za-z][A-Za-z0-9_-]*$"
+          },
+          "chapter": {
+            "description": "A chapter begins with this step: its title, or more about it. A guide has chapters or none: its first step begins the first one. Steps are counted in their chapter",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "description": "What is built in it: The boat",
+                    "$ref": "#/$defs/text"
+                  },
+                  "text": {
+                    "description": "What its first page says, beside its parts",
+                    "$ref": "#/$defs/text"
+                  },
+                  "makes": {
+                    "description": "The group that is built in it, on its own: only that is seen, until a step moves the group to where it belongs",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "for": {
+                    "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "not": {
+                    "description": "The variants or ways it is not for",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "description": "Begins with this step and goes on to the next step that begins one. for and not bind all of its steps",
+                "patternProperties": {
+                  "^x-": {}
+                }
+              }
+            ]
+          },
+          "title": {
+            "description": "What is done, in a few words: Hang the tailgate in",
+            "$ref": "#/$defs/text"
+          },
+          "text": {
+            "description": "One to three short sentences that tell the reader what to do with their hands",
+            "$ref": "#/$defs/text"
+          },
+          "notes": {
+            "description": "What is easily done wrong, one thing each",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "description": "tip: helps. warning: what breaks or cannot be undone. Left out, a plain note",
+                      "type": "string",
+                      "enum": [
+                        "tip",
+                        "warning"
+                      ]
+                    },
+                    "text": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "for": {
+                      "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "not": {
+                      "description": "The variants or ways it is not for",
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^x-": {}
+                  }
+                }
+              ]
+            }
+          },
+          "show": {
+            "description": "What is seen; left out, everything seen so far and what this step moves",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "through": {
+            "description": "Parts drawn see-through, so that what happens inside them is seen",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "set": {
+            "description": "Puts something elsewhere before the step begins, and it stays there: a bolt that is open while the lid goes on",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/pose"
+            }
+          },
+          "view": {
+            "description": "The camera; left out, it stays where it is",
+            "$ref": "#/$defs/view"
+          },
+          "marks": {
+            "description": "Labels in the picture that point at a place",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "for": {
+                  "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "not": {
+                  "description": "The variants or ways it is not for",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "on": {
+                  "type": "string",
+                  "description": "The part or group it belongs to and moves with"
+                },
+                "at": {
+                  "description": "The place it points at, in the finished product; left out, the middle of the part",
+                  "$ref": "#/$defs/vector"
+                },
+                "text": {
+                  "description": "A few words, such as: Nose to the front",
+                  "$ref": "#/$defs/text"
+                }
+              },
+              "required": [
+                "on",
+                "text"
+              ],
+              "additionalProperties": false,
+              "patternProperties": {
+                "^x-": {}
+              }
+            }
+          },
+          "moves": {
+            "description": "What moves, one after the other; a step without movements is a picture with a text",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "for": {
+                  "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "not": {
+                  "description": "The variants or ways it is not for",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "what": {
+                  "description": "A part or a group",
+                  "type": "string"
+                },
+                "wire": {
+                  "description": "In place of what: a wire that is put on, from pin to pin. It needs no model",
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 3,
+                          "maxItems": 3
+                        }
+                      ],
+                      "description": "The pin it is put on first, as part.pin: \"esp32.3V3\". Or [x, y, z] for an end that leads out of the picture"
+                    },
+                    "to": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 3,
+                          "maxItems": 3
+                        }
+                      ],
+                      "description": "The pin at its other end, written the same way"
+                    },
+                    "color": {
+                      "type": "string",
+                      "enum": [
+                        "black",
+                        "brown",
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "blue",
+                        "violet",
+                        "grey",
+                        "white"
+                      ],
+                      "description": "Its colour. A word, because the reader is told it in words too"
+                    },
+                    "name": {
+                      "description": "What it is called in the parts list; left out: Jumper wire",
+                      "$ref": "#/$defs/text"
+                    },
+                    "via": {
+                      "description": "Points it runs through on its way, such as a clip. Left out, the player finds a way",
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/vector"
+                      }
+                    },
+                    "length": {
+                      "description": "How long it is, with its plugs: it bows when that is more than its way",
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "thick": {
+                      "description": "How thick it is, 1.4 if left out",
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "color"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^x-": {}
+                  }
+                },
+                "from": {
+                  "description": "One straight movement: where it comes from; it ends in its place. Exactly one of from, legs, path and bend",
+                  "$ref": "#/$defs/pose"
+                },
+                "legs": {
+                  "description": "Stages one after the other, as the hands do them: insert, then push forward. The last one ends in its place; where the first begins follows from them",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "description": "How far this stage moves it, in the direction it really moves: [0, 0, -40] is 40 down",
+                        "$ref": "#/$defs/vector"
+                      },
+                      "turn": {
+                        "description": "How far this stage turns it",
+                        "$ref": "#/$defs/turn"
+                      },
+                      "do": {
+                        "description": "The word shown while it runs: one of the player's own, in the reader's language, or a text",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "insert",
+                              "push",
+                              "pull",
+                              "press",
+                              "turn",
+                              "lift"
+                            ]
+                          },
+                          {
+                            "$ref": "#/$defs/text"
+                          }
+                        ]
+                      },
+                      "view": {
+                        "description": "The camera from this stage on, such as a close-up for a short push",
+                        "$ref": "#/$defs/view"
+                      },
+                      "seconds": {
+                        "description": "How long it takes; left out, worked out from the way",
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 60
+                      }
+                    },
+                    "additionalProperties": false,
+                    "patternProperties": {
+                      "^x-": {}
+                    }
+                  }
+                },
+                "path": {
+                  "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+                  "minItems": 2,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/waypoint"
+                  }
+                },
+                "bend": {
+                  "description": "For a part that bends on its way: a roller fed round a corner, a strip printed flat and bent as it is glued on",
+                  "$ref": "#/$defs/bend"
+                },
+                "with": {
+                  "description": "What moves at the same time, each on its own way: the second of two mirrored parts, one in each hand",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "what": {
+                        "description": "A part or a group",
+                        "type": "string"
+                      },
+                      "wire": {
+                        "description": "In place of what: a wire that is put on, from pin to pin. It needs no model",
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 3,
+                                "maxItems": 3
+                              }
+                            ],
+                            "description": "The pin it is put on first, as part.pin: \"esp32.3V3\". Or [x, y, z] for an end that leads out of the picture"
+                          },
+                          "to": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 3,
+                                "maxItems": 3
+                              }
+                            ],
+                            "description": "The pin at its other end, written the same way"
+                          },
+                          "color": {
+                            "type": "string",
+                            "enum": [
+                              "black",
+                              "brown",
+                              "red",
+                              "orange",
+                              "yellow",
+                              "green",
+                              "blue",
+                              "violet",
+                              "grey",
+                              "white"
+                            ],
+                            "description": "Its colour. A word, because the reader is told it in words too"
+                          },
+                          "name": {
+                            "description": "What it is called in the parts list; left out: Jumper wire",
+                            "$ref": "#/$defs/text"
+                          },
+                          "via": {
+                            "description": "Points it runs through on its way, such as a clip. Left out, the player finds a way",
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/vector"
+                            }
+                          },
+                          "length": {
+                            "description": "How long it is, with its plugs: it bows when that is more than its way",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "thick": {
+                            "description": "How thick it is, 1.4 if left out",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to",
+                          "color"
+                        ],
+                        "additionalProperties": false,
+                        "patternProperties": {
+                          "^x-": {}
+                        }
+                      },
+                      "from": {
+                        "description": "One straight movement: where it comes from; it ends in its place. Exactly one of from, legs, path and bend",
+                        "$ref": "#/$defs/pose"
+                      },
+                      "legs": {
+                        "description": "Stages one after the other, as the hands do them: insert, then push forward. The last one ends in its place; where the first begins follows from them",
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "description": "How far this stage moves it, in the direction it really moves: [0, 0, -40] is 40 down",
+                              "$ref": "#/$defs/vector"
+                            },
+                            "turn": {
+                              "description": "How far this stage turns it",
+                              "$ref": "#/$defs/turn"
+                            },
+                            "do": {
+                              "description": "The word shown while it runs: one of the player's own, in the reader's language, or a text",
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "insert",
+                                    "push",
+                                    "pull",
+                                    "press",
+                                    "turn",
+                                    "lift"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/$defs/text"
+                                }
+                              ]
+                            },
+                            "view": {
+                              "description": "The camera from this stage on, such as a close-up for a short push",
+                              "$ref": "#/$defs/view"
+                            },
+                            "seconds": {
+                              "description": "How long it takes; left out, worked out from the way",
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 60
+                            }
+                          },
+                          "additionalProperties": false,
+                          "patternProperties": {
+                            "^x-": {}
+                          }
+                        }
+                      },
+                      "path": {
+                        "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+                        "minItems": 2,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/waypoint"
+                        }
+                      },
+                      "bend": {
+                        "description": "For a part that bends on its way: a roller fed round a corner, a strip printed flat and bent as it is glued on",
+                        "$ref": "#/$defs/bend"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "patternProperties": {
+                      "^x-": {}
+                    }
+                  }
+                },
+                "again": {
+                  "description": "The same again with these equal parts, one after the other and quicker than the first, in the order a hand does them. A name alone goes the same way as what; a part with a way of its own is written like one in with. The reader sees a count: 3 / 12",
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "what": {
+                            "description": "A part or a group",
+                            "type": "string"
+                          },
+                          "from": {
+                            "description": "One straight movement: where it comes from; it ends in its place. Exactly one of from, legs, path and bend",
+                            "$ref": "#/$defs/pose"
+                          },
+                          "legs": {
+                            "description": "Stages one after the other, as the hands do them: insert, then push forward. The last one ends in its place; where the first begins follows from them",
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "description": "How far this stage moves it, in the direction it really moves: [0, 0, -40] is 40 down",
+                                  "$ref": "#/$defs/vector"
+                                },
+                                "turn": {
+                                  "description": "How far this stage turns it",
+                                  "$ref": "#/$defs/turn"
+                                },
+                                "do": {
+                                  "description": "The word shown while it runs: one of the player's own, in the reader's language, or a text",
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "insert",
+                                        "push",
+                                        "pull",
+                                        "press",
+                                        "turn",
+                                        "lift"
+                                      ]
+                                    },
+                                    {
+                                      "$ref": "#/$defs/text"
+                                    }
+                                  ]
+                                },
+                                "view": {
+                                  "description": "The camera from this stage on, such as a close-up for a short push",
+                                  "$ref": "#/$defs/view"
+                                },
+                                "seconds": {
+                                  "description": "How long it takes; left out, worked out from the way",
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 60
+                                }
+                              },
+                              "additionalProperties": false,
+                              "patternProperties": {
+                                "^x-": {}
+                              }
+                            }
+                          },
+                          "path": {
+                            "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+                            "minItems": 2,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/waypoint"
+                            }
+                          },
+                          "bend": {
+                            "description": "For a part that bends on its way: a roller fed round a corner, a strip printed flat and bent as it is glued on",
+                            "$ref": "#/$defs/bend"
+                          },
+                          "view": {
+                            "description": "The camera from this one on: where the first was seen from near, all the others, or the ones on another side",
+                            "$ref": "#/$defs/view"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "patternProperties": {
+                          "^x-": {}
+                        }
+                      }
+                    ]
+                  }
+                },
+                "end": {
+                  "description": "What happens on arrival. click: it meets resistance, snaps in and flashes. glue: before the part comes, the glue goes on in the picture. screw: it is tight. Or a text",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "click",
+                        "glue",
+                        "screw"
+                      ]
+                    },
+                    {
+                      "$ref": "#/$defs/text"
+                    }
+                  ]
+                },
+                "glue": {
+                  "description": "For end glue: drops, a line or, without either, the whole face the part lies on; what carries the glue, and how long to hold",
+                  "$ref": "#/$defs/glue"
+                },
+                "view": {
+                  "description": "The camera from this movement on, when the step's view does not show it",
+                  "$ref": "#/$defs/view"
+                },
+                "seconds": {
+                  "description": "How long the whole movement takes; left out, worked out from the way",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 60
+                }
+              },
+              "additionalProperties": false,
+              "patternProperties": {
+                "^x-": {}
+              }
+            }
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        }
+      },
+      "description": "The steps in the order they are done"
+    },
+    "outline": {
+      "description": "A line round the parts that a step brings, as in printed brick instructions: for guides where the place of a part matters and not the way there. Several parts may then come at the same time",
+      "type": "string",
+      "const": "new"
+    },
+    "finish": {
+      "description": "The last picture, which the player adds by itself: the finished product, lit up with a tick, then once round",
+      "type": "object",
+      "properties": {
+        "title": {
+          "description": "What the last picture is called; left out: Done",
+          "$ref": "#/$defs/text"
+        },
+        "text": {
+          "description": "What the reader is told at the end: hang up your keys",
+          "$ref": "#/$defs/text"
+        },
+        "view": {
+          "description": "Where the finished product is seen from; once round it goes in any case",
+          "$ref": "#/$defs/view"
+        },
+        "add": {
+          "description": "Things that come at the very end and show the product in use: bottles in a rack, keys on their hooks. As a rule parts of the kind context. They are in no list and no count",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A part or a group"
+                  },
+                  "for": {
+                    "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "not": {
+                    "description": "The variants or ways it is not for",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "what"
+                ],
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^x-": {}
+                }
+              }
+            ]
+          }
+        },
+        "through": {
+          "description": "Parts drawn see-through at the end, such as the bottles in front of the rack",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "title",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "description": "A click-through 3D assembly guide. The model files hold the finished product, every part in its place; the steps say how it gets there.",
+  "patternProperties": {
+    "^x-": {}
+  },
+  "$defs": {
+    "text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minProperties": 1
+        }
+      ],
+      "description": "A text, or one per language: { \"en\": \"Hook\", \"de\": \"Haken\" }"
+    },
+    "vector": {
+      "anyOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "[x, y, z] in the files' unit, millimetres as a rule: x to the right, y to the back, z up. Or the name of one of the guide's points"
+    },
+    "pins": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "What is printed at the pins, in their order: [\"3V3\", \"EN\", \"VP\"]. A name that is there twice gets a number the reader does not see: \"GND#2\""
+        },
+        "at": {
+          "description": "Where the first pin comes out of its strip, in the finished product: the plug sits here. For a socket the middle of its hole",
+          "$ref": "#/$defs/vector"
+        },
+        "by": {
+          "description": "How far each pin is from the one before: [2.54, 0, 0]. Needed for more than one",
+          "$ref": "#/$defs/vector"
+        },
+        "out": {
+          "description": "The way a plug is pulled off; up, [0, 0, 1], if left out",
+          "$ref": "#/$defs/vector"
+        },
+        "kind": {
+          "description": "pin, if left out: a jumper's plug goes over it. socket: the plug goes into it. bare: a screw terminal or a pad, the wire has no plug there. fixed: the wire belongs to this part and comes out here, as at a plug that is a part",
+          "type": "string",
+          "enum": [
+            "pin",
+            "socket",
+            "bare",
+            "fixed"
+          ]
+        }
+      },
+      "required": [
+        "names",
+        "at"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "wire": {
+      "type": "object",
+      "properties": {
+        "for": {
+          "description": "The variants it is for, by name; * stands for any characters: \"5x*\". Or the ways of a choice it is for. With both, both have to fit. Left out, all",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "not": {
+          "description": "The variants or ways it is not for",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          ],
+          "description": "The pin it is put on first, as part.pin: \"esp32.3V3\". Or [x, y, z] for an end that leads out of the picture"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          ],
+          "description": "The pin at its other end, written the same way"
+        },
+        "color": {
+          "type": "string",
+          "enum": [
+            "black",
+            "brown",
+            "red",
+            "orange",
+            "yellow",
+            "green",
+            "blue",
+            "violet",
+            "grey",
+            "white"
+          ],
+          "description": "Its colour. A word, because the reader is told it in words too"
+        },
+        "name": {
+          "description": "What it is called in the parts list; left out: Jumper wire",
+          "$ref": "#/$defs/text"
+        },
+        "via": {
+          "description": "Points it runs through on its way, such as a clip. Left out, the player finds a way",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vector"
+          }
+        },
+        "length": {
+          "description": "How long it is, with its plugs: it bows when that is more than its way",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "thick": {
+          "description": "How thick it is, 1.4 if left out",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "color"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "pose": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/vector"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "move": {
+              "description": "How far it is from its place",
+              "$ref": "#/$defs/vector"
+            },
+            "turn": {
+              "description": "How it is turned against its place",
+              "$ref": "#/$defs/turn"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        }
+      ],
+      "description": "Where something is, seen from its place in the finished product: [0, 0, 0] is that place, [0, 0, 50] is 50 above it"
+    },
+    "turn": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "The direction of the axis; seen against it, a positive angle runs counter-clockwise",
+          "$ref": "#/$defs/vector"
+        },
+        "degrees": {
+          "type": "number",
+          "description": "The angle; more than 360 are several turns, as for a screw"
+        },
+        "at": {
+          "description": "A point on the axis, in the finished product; [0, 0, 0] if left out. For a screw: a point in its middle",
+          "$ref": "#/$defs/vector"
+        }
+      },
+      "required": [
+        "axis",
+        "degrees"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "view": {
+      "type": "object",
+      "properties": {
+        "turn": {
+          "type": "number",
+          "description": "Degrees round the product: 0 looks at its front, 90 at its right side, 180 at its back, -90 at its left side"
+        },
+        "tilt": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "Degrees above the ground: 15 to 30 as a rule, 60 to look into something, below 0 to see its underside"
+        },
+        "on": {
+          "description": "Parts or groups that fill the picture, for a close-up; left out, everything the step shows and moves through",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zoom": {
+          "description": "1 fits, 2 is twice as near",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "turn",
+        "tilt"
+      ],
+      "additionalProperties": false,
+      "description": "Where the camera looks from",
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "waypoint": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/vector"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "move": {
+              "description": "How far it is from its place",
+              "$ref": "#/$defs/vector"
+            },
+            "turn": {
+              "description": "How it is turned against its place",
+              "$ref": "#/$defs/turn"
+            },
+            "do": {
+              "description": "The word shown on the way from here on, until a pose has another one: one of the player's own, in the reader's language, or a text",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "insert",
+                    "push",
+                    "pull",
+                    "press",
+                    "turn",
+                    "lift"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/text"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        }
+      ],
+      "description": "A pose on a path: like any other, and it may have the word for the way from here on"
+    },
+    "bend": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vector"
+          },
+          "description": "The line the part lies along in the finished product, corner by corner: a roller's way from its front end on, a strip's inner side. All lines lie in one plane"
+        },
+        "round": {
+          "description": "The radius of the lines' corners; 0 if left out",
+          "type": "number",
+          "minimum": 0
+        },
+        "from": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "description": "The line it lies along here, point for point as long as the finished one: a straight one for a part that is still flat. Left out, the finished one. Beyond its last point a line goes on straight",
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/vector"
+                }
+              },
+              "slide": {
+                "description": "How far along the line it still is from its place, towards the line's last point",
+                "type": "number"
+              },
+              "move": {
+                "description": "How far it is off as a whole",
+                "$ref": "#/$defs/vector"
+              },
+              "do": {
+                "description": "The word shown on the way from here to the next shape",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "insert",
+                      "push",
+                      "pull",
+                      "press",
+                      "turn",
+                      "lift",
+                      "bend"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/text"
+                  }
+                ]
+              },
+              "seconds": {
+                "description": "How long the way from here to the next shape takes",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 60
+              }
+            },
+            "additionalProperties": false,
+            "patternProperties": {
+              "^x-": {}
+            }
+          },
+          "description": "Its shapes before the finished one, in order"
+        }
+      },
+      "required": [
+        "line",
+        "from"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    },
+    "glue": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "description": "The part the glue is put on, or a group. Left out, what the part goes on. The part of this movement itself, when one puts the glue there: then every part that comes with it carries its own",
+          "type": "string"
+        },
+        "at": {
+          "description": "For drops: one at each of these places, for all the movement brings, in the finished product. The reader sees how many. With neither at nor line the whole face is glued, which the player finds by itself",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vector"
+          }
+        },
+        "line": {
+          "description": "For a line: one thin line of glue along these points, drawn from the first to the last",
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vector"
+          }
+        },
+        "hold": {
+          "description": "Seconds to hold it once it is in place; the reader sees: Hold for 30 s",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 86400
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      }
+    }
+  }
+}

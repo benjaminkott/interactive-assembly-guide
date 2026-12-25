@@ -1,0 +1,9 @@
+<svg viewBox="0 0 640 250" role="img" aria-label="A row of four pins on a controller, seen from the side. A plug hangs above the first pin. Arrows show at, by and out.">
+  <path class="body" d="M40 190h560v44H40z"/><path class="strip" d="M150 166h390v24H150z"/>
+  <path class="metal" d="M186 106h8v60h-8zM296 106h8v60h-8zM406 106h8v60h-8zM516 106h8v60h-8z"/>
+  <path class="plug" d="M177 12h26v78h-26z"/>
+  <circle class="spot" cx="190" cy="166" r="6"/>
+  <path class="arrow" d="M120 166H182M202 166H290m-11-7 11 7-11 7M140 146V60m-7 11 7-11 7 11"/>
+  <g class="tag"><text x="190" y="217" text-anchor="middle">LED+</text><text x="300" y="217" text-anchor="middle">LED-</text><text x="410" y="217" text-anchor="middle">SW1</text><text x="520" y="217" text-anchor="middle">SW2</text></g>
+  <g class="word"><text x="112" y="172" text-anchor="end">at</text><text x="246" y="152" text-anchor="middle">by</text><text x="126" y="106" text-anchor="end">out</text></g>
+</svg>

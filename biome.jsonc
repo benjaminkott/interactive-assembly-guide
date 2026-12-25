@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "src/**/*.ts",
+      "scripts/**/*.mjs",
+      "test/**/*.mjs",
+      "site/**/*.{js,mjs,css}",
+      "editor/*.css",
+      "package.json",
+      "tsconfig.json",
+      "biome.jsonc",
+      "!site/dist",
+      "!editor/dist",
+      "!site/media"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "assist": { "enabled": false },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "useSingleVarDeclarator": "error",
+        "useBlockStatements": "error",
+        // Lists and maps are read by index all over; an `!` says the entry is there.
+        "noNonNullAssertion": "off"
+      },
+      "suspicious": {
+        // "Take it from the cache or make it" is written as one expression throughout.
+        "noAssignInExpressions": "off",
+        // Only for `map` and friends: `forEach` ignores what its function returns.
+        "useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } },
+        // `escape` and `unescape` are helpers of our own; nobody means the old globals.
+        "noShadowRestrictedNames": "off",
+        // `then` is where a bend goes next, a list of points and never a function.
+        "noThenProperty": "off"
+      }
+    }
+  },
+  "overrides": [
+    // The style sheets are ordered by the parts of a page. Sorting them by weight would move rules about.
+    { "includes": ["**/*.css"], "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } } },
+    // The tests ask for what a reader sees, which is what `innerText` gives.
+    { "includes": ["test/**"], "linter": { "rules": { "performance": { "useDomNodeTextContent": "off" } } } }
+  ]
+}

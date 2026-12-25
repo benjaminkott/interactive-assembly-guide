@@ -1,0 +1,91 @@
+<!-- title: 3D assembly instructions as PDF and video -->
+<!-- description: Make a PDF to print and a video from one guide, in the reader's browser or with the command. Options and common problems. -->
+  <bk-page-section heading="PDF and video" level="1" description="The same guide as a PDF to print and as a video.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="examples/shelf-hook/guide.json" step="0" exports></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use them">
+    <div class="text">
+      <p>Use the PDF for the paper in the box, and for a reader without a screen at the workplace.</p>
+      <p>Use the video for a model page that cannot show the player.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="reader" layer="sunken" heading="The reader makes both">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <p>Add <code>exports</code> to the player. The first page then has the buttons “Print or PDF” and “Save as video”.</p>
+        <p>The reader's browser makes both files. Nothing is uploaded, and no server takes part.</p>
+        <p>The video button needs an <code>https://</code> page and a browser that can encode video.</p>
+        <h3>On the sheet</h3>
+        <ul>
+          <li>All parts, with a list to tick off.</li>
+          <li>Each step, with a picture where each movement starts, and its arrow.</li>
+          <li>Where the glue goes, and all ways of a choice.</li>
+        </ul>
+      </div>
+      <figure class="sheet"><!-- picture: print-sheet | A page of the printed sheet of the shelf hook, with its steps and arrows --></figure>
+    </bk-grid>
+    <bk-code language="html" copyable>&lt;assembly-guide src=&quot;guide/guide.json&quot; exports>&lt;/assembly-guide></bk-code>
+  </bk-page-section>
+
+  <bk-page-section id="command" heading="Make them with the command">
+    <div class="text"><ol>
+      <li>Install <code>playwright-core</code> and Chrome.</li>
+      <li>Run the commands. Each one prints the name of its file.</li>
+    </ol></div>
+    <bk-code variant="terminal" copyable>assembly-guide sheet guide --out guide.pdf
+assembly-guide film guide --out guide.mp4
+assembly-guide markdown guide --out guide.md</bk-code>
+    <div class="text"><p>The third command writes a text with pictures, for the description of a model page. A video of a large model takes many minutes.</p></div>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <bk-table class="options flags" label="Options for both" surface><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>--out</code></th><td>The file. The ending selects the type: <code>.pdf</code> or <code>.html</code>, <code>.mp4</code> or <code>.webm</code>.</td><td><bk-code variant="plain">--out guide.pdf</bk-code></td></tr>
+        <tr><th scope="row"><code>--lang</code></th><td>The language of the texts.</td><td><bk-code variant="plain">--lang de</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="More options">
+        <bk-table class="options flags" label="More options" flush><table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>--link</code></th><td>Sheet: a QR code on the first page opens your web address. The player has the same as <code>link</code>.</td><td><bk-code variant="plain">--link https://example.com/shelf/</bk-code></td></tr>
+            <tr><th scope="row"><code>--size</code></th><td>Video: its width and height.</td><td><bk-code variant="plain">--size 1080x1080</bk-code></td></tr>
+            <tr><th scope="row"><code>--step</code></th><td>Video: one step, or <code>end</code>.</td><td><bk-code variant="plain">--step 3</bk-code></td></tr>
+            <tr><th scope="row"><code>--chapter</code></th><td>One chapter.</td><td><bk-code variant="plain">--chapter 2</bk-code></td></tr>
+            <tr><th scope="row"><code>--choose</code></th><td>Video: the way of each choice. The sheet has all ways.</td><td><bk-code variant="plain">--choose strips</bk-code></td></tr>
+            <tr><th scope="row"><code>--variant</code></th><td>The size.</td><td><bk-code variant="plain">--variant long</bk-code></td></tr>
+          </tbody>
+        </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems">
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="The sheet has the wrong file type">
+        <bk-code wrap>sheet needs --out with a file that ends in .pdf or .html</bk-code>
+        <p>Write a file name with one of these endings.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The video has the wrong file type">
+        <bk-code wrap>film needs --out with a file that ends in .mp4 or .webm</bk-code>
+        <p>Write a file name with one of these endings.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The size of the video is not correct">
+        <bk-code wrap>--size is written like 1280x720</bk-code>
+        <p>Write width, <code>x</code> and height.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The link is not a web address">
+        <bk-code wrap>--link is a web address like https://example.com/guide/, at most 2331 characters</bk-code>
+        <p>Put the guide on the web first, then write its address.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The button “Save as video” is missing">
+        <div class="text"><p>There is no message. Open the page with <code>https://</code>, or use a different browser.</p></div>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

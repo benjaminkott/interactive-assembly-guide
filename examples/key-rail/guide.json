@@ -1,0 +1,208 @@
+{
+  "$schema": "../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Key rail",
+  "intro": "A place for your keys beside the door. Decide here how it goes on the wall, or when you get there.",
+  "model": "key-rail.glb",
+  "parts": {
+    "Rail": { "explode": [0, -90, 0] },
+    "Wall": { "box": [[-170, 0, -70], [170, 40, 190]], "color": "#e4e2dc", "kind": "context" },
+    "Peg 1": { "name": "Peg" },
+    "Peg 2": { "name": "Peg" },
+    "Peg 3": { "name": "Peg" },
+    "Peg 4": { "name": "Peg" },
+    "Screw 1": { "name": "Screw 4 × 48", "kind": "bought" },
+    "Screw 2": { "name": "Screw 4 × 48", "kind": "bought" },
+    "Wall plug 1": { "name": "Wall plug 6 mm", "kind": "bought" },
+    "Wall plug 2": { "name": "Wall plug 6 mm", "kind": "bought" },
+    "Strip 1": { "name": "Adhesive strip", "kind": "bought" },
+    "Strip 2": { "name": "Adhesive strip", "kind": "bought" },
+    "Key 1": { "name": "Key", "kind": "context" },
+    "Key 2": { "name": "Key", "kind": "context" },
+    "Letter 1": { "name": "Letter", "kind": "context" },
+    "Letter 2": { "name": "Letter", "kind": "context" },
+    "Letter 3": { "name": "Letter", "kind": "context" }
+  },
+  "groups": {
+    "pegs": { "name": "Pegs", "parts": ["Peg 1", "Peg 2", "Peg 3", "Peg 4"] },
+    "finished rail": { "name": "Rail with its pegs", "parts": ["Rail", "pegs"] },
+    "stuck rail": { "name": "Rail with its strips", "parts": ["finished rail", "Strip 1", "Strip 2"] },
+    "letters": { "parts": ["Letter 1", "Letter 2", "Letter 3"] }
+  },
+  "supplies": [
+    { "name": "Drill with a 6 mm bit", "for": ["screws"] },
+    { "name": "Screwdriver", "for": ["screws"] },
+    { "name": "Damp cloth", "for": ["strips"] }
+  ],
+  "choices": [
+    {
+      "title": "How do you put it on the wall?",
+      "ways": [
+        {
+          "name": "screws",
+          "title": "Screws",
+          "text": "Holds heavy bags too. Needs two holes in the wall.",
+          "parts": ["Wall plug 1", "Wall plug 2", "Screw 1", "Screw 2"]
+        },
+        {
+          "name": "strips",
+          "title": "Adhesive strips",
+          "text": "No holes. Good for keys alone, on tiles or smooth paint.",
+          "parts": ["Strip 1", "Strip 2"]
+        }
+      ]
+    },
+    {
+      "title": "Do you want the letter tray?",
+      "ways": [
+        {
+          "name": "tray",
+          "title": "With the letter tray",
+          "text": "It stands on the rail and holds letters up to C5.",
+          "parts": ["Letter tray"]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Push the pegs in",
+      "text": "Take the rail and lay it on its back, the four holes up. Push a peg into each hole, as far as it goes.",
+      "view": { "turn": 28, "tilt": 32 },
+      "show": ["Rail", "pegs"],
+      "moves": [
+        {
+          "what": "Peg 1",
+          "legs": [
+            {
+              "by": [0, -70.5, 75],
+              "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [-75, -32.5, 24] },
+              "do": "lift"
+            },
+            { "by": [0, 45, 0], "do": "push" }
+          ],
+          "again": [
+            {
+              "what": "Peg 2",
+              "legs": [
+                {
+                  "by": [0, -70.5, 75],
+                  "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [-25, -32.5, 24] },
+                  "do": "lift"
+                },
+                { "by": [0, 45, 0], "do": "push" }
+              ]
+            },
+            {
+              "what": "Peg 3",
+              "legs": [
+                {
+                  "by": [0, -70.5, 75],
+                  "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [25, -32.5, 24] },
+                  "do": "lift"
+                },
+                { "by": [0, 45, 0], "do": "push" }
+              ]
+            },
+            {
+              "what": "Peg 4",
+              "legs": [
+                {
+                  "by": [0, -70.5, 75],
+                  "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [75, -32.5, 24] },
+                  "do": "lift"
+                },
+                { "by": [0, 45, 0], "do": "push" }
+              ]
+            }
+          ]
+        }
+      ],
+      "set": { "finished rail": { "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [0, -1, 0] } } }
+    },
+    {
+      "title": "Put the plugs into the wall",
+      "for": ["screws"],
+      "text": "Drill two holes, 200 mm apart and level. Push a plug into each until it is flush.",
+      "notes": [{ "kind": "warning", "text": "Check first that no cable and no pipe runs there." }],
+      "view": { "turn": 28, "tilt": 18 },
+      "show": ["Wall", "Wall plug 1", "Wall plug 2"],
+      "through": ["Wall"],
+      "moves": [
+        { "what": "Wall plug 1", "from": [0, -70, 0], "with": [{ "what": "Wall plug 2", "from": [0, -70, 0] }] }
+      ]
+    },
+    {
+      "title": "Screw the rail on",
+      "for": ["screws"],
+      "text": "Hold the rail over the plugs and drive both screws in.",
+      "show": ["Wall", "finished rail", "Wall plug 1", "Wall plug 2", "Screw 1", "Screw 2"],
+      "moves": [
+        { "what": "finished rail", "from": [0, -90, 0] },
+        {
+          "what": "Screw 1",
+          "from": [0, -70, 0],
+          "end": "screw",
+          "with": [{ "what": "Screw 2", "from": [0, -70, 0] }]
+        }
+      ]
+    },
+    {
+      "title": "Stick the strips on",
+      "for": ["strips"],
+      "text": "Stand the rail up and look at its back. Peel one side of each strip and press it on.",
+      "view": { "turn": 152, "tilt": 24 },
+      "show": ["finished rail", "Strip 1", "Strip 2"],
+      "moves": [
+        { "what": "finished rail", "from": { "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [0, -1, 0] } } },
+        {
+          "what": "Strip 1",
+          "path": [
+            {
+              "move": [0, 85, -29.5],
+              "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [-60, -0.5, 30] },
+              "do": "lift"
+            },
+            { "move": [0, 35, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "with": [
+            {
+              "what": "Strip 2",
+              "path": [
+                {
+                  "move": [0, 85, -29.5],
+                  "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [60, -0.5, 30] },
+                  "do": "lift"
+                },
+                { "move": [0, 35, 0], "do": "press" },
+                [0, 0, 0]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Press the rail to the wall",
+      "for": ["strips"],
+      "text": "Clean the wall and let it dry. Peel the other side of the strips, set the rail level and press it on for 30 seconds.",
+      "notes": ["Wait an hour before you hang something on it."],
+      "view": { "turn": 28, "tilt": 18 },
+      "show": ["Wall", "stuck rail"],
+      "moves": [{ "what": "stuck rail", "from": [0, -90, 0], "end": { "en": "Hold for 30 s" } }]
+    },
+    {
+      "title": "Set the tray on the rail",
+      "text": "The tray has two pins below. They go into the holes in the top of the rail.",
+      "view": { "turn": 28, "tilt": 18 },
+      "moves": [{ "what": "Letter tray", "from": [0, 0, 60] }]
+    }
+  ],
+  "finish": {
+    "text": "Hang up your keys. You will know where they are.",
+    "view": { "turn": 26, "tilt": 14 },
+    "add": ["Key 1", "Key 2", { "what": "letters", "for": ["tray"] }]
+  }
+}

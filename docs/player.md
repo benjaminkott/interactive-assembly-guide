@@ -1,0 +1,135 @@
+# The player
+
+The attributes, methods and events of the web component `<assembly-guide>`:
+
+```html
+<assembly-guide src="guide/guide.json" hash exports link="https://example.com/side-table/"></assembly-guide>
+```
+
+[Put the player on your own page](embedding.md) says how to load it.
+
+## Attributes and properties
+
+| name | |
+|---|---|
+| `src` | the address of a `guide.json`, or of a packed guide. `#id` is an element that contains a packed guide as base64 |
+| `source` (property only) | a guide from your own data: `{ guide, read(file) }`, see [embedding](embedding.md#a-guide-from-your-own-data) |
+| `variant` | one of the [sizes](../FORMAT.md#sizes) of the guide. Without it, the first one |
+| `choices` | the answers to the [choices](../FORMAT.md#choices) of the guide: `"strips,no tray"`. The reader is asked about the others |
+| `step` | the page: 0 is the overview, then the steps, then the end. With [chapters](../FORMAT.md#chapters), the first and last page of each chapter count too |
+| `hash` | the address of your page contains the step: `#step-3`, `#step-3.2`, `#step-end`, or `#chapter-2`, `#chapter-2-step-3`, `#chapter-2-end`. A link with it opens this step |
+| `bare` | the picture only, without texts and buttons |
+| `exports` | buttons to print the guide and to save it as a video |
+| `link` | the web address of the guide. The printed sheet has a QR code for it |
+| `lang` | the language, see [languages](#languages) |
+
+## Methods
+
+| method | |
+|---|---|
+| `next()`, `previous()` | goes to the next or the previous page |
+| `seek(share)` | goes to a moment of the step, from 0 to 1, and stops there |
+| `toggle()` | plays or pauses |
+| `ready()` | resolves when the guide is loaded, rejects with what is wrong |
+| `print()` | opens the print dialog |
+| `sheet()` | returns the HTML of the printed sheet |
+| `film({ width, height, format, steps, progress, signal })` | returns the video as a `Blob`. `format` is `"mp4"` or `"webm"` |
+
+`print`, `sheet` and `film` accept one chapter: `sheet({ chapter: 2 })`.
+
+## Events
+
+| event | |
+|---|---|
+| `step` | the page changed, see below |
+| `choose` | the reader selected a way. `event.detail.way` is its name, `event.detail.ways` are the names for all choices |
+
+`event.detail` of `step`:
+
+| key | |
+|---|---|
+| `step` | the page, as in the attribute `step` |
+| `number` | the number that the reader sees: `"3"`, `"3.2"`, `"end"`. It counts in the chapter: `"0"` is the first page of a chapter, `"end"` its last page |
+| `chapter` | the number of the chapter. `null` on the overview and at the end |
+
+## Size
+
+The player fills the width and height of its parent. It is at least 320 px high. Give the player or its parent a height:
+
+```css
+assembly-guide { height: 640px; }
+```
+
+## Colours
+
+The player uses the design tokens of [@bk2k/ui](https://github.com/benjaminkott/bk2k-ui): accent, light and dark, corners, type and
+spacing. The outline and the arrows in the 3D picture use the accent too.
+
+```css
+:root { --bk-accent: #15803d; }
+```
+
+Two properties are only for the player:
+
+| property | |
+|---|---|
+| `--assembly-guide-stage-bg` | the background behind the model |
+| `--assembly-guide-part-bg` | the background of the pictures of the parts |
+
+A part has its own colour, but very dark and very light colours are changed a little, so that its shape can be seen.
+
+## Languages
+
+A guide can contain each text in several languages: `"title": { "en": "Hook", "de": "Haken" }`. The words of the player, such as Next and
+Back, are there in English and German.
+
+`lang` selects the language of both. Without it, the player uses the language of the page, then the language of the browser if the guide has
+texts in it, then English.
+
+For a different language, give the player its words:
+
+```js
+import { translate } from "@bk2k/interactive-assembly-guide";
+
+translate("fr", { overview: "…", next: "…" });
+```
+
+A word that you leave out stays English. The type `Words` has all keys, see
+[`src/words.ts`](../src/words.ts).
+
+## Without a browser
+
+These modules need no browser and no three.js. With them you can check a guide on a server:
+
+| module | |
+|---|---|
+| `@bk2k/interactive-assembly-guide/format.js` | `parseGuide`, `unknownNames`, `guideFiles` |
+| `@bk2k/interactive-assembly-guide/archive.js` | `openPacked`, `objectNames` |
+| `@bk2k/interactive-assembly-guide/guide.schema.json` | the JSON schema of the format |
+
+## What the reader can do
+
+- **Overview**: the first page shows all parts at their true size and in their true number, with a list to tick off. The browser remembers
+  the ticks.
+- **Steps**: Next and Back, the arrow keys, or a click on a line at the top. The bar shows the step, such as "3 / 8", and its title. Each step lists its
+  parts; a click on a part marks it in the model.
+- **Choices**: the guide asks and shows the first step of each way. A click or the letter (`A`, `B`) selects one. The reader can change the
+  answer later.
+- **Chapters**: the overview lists the chapters, with a tick on each one that is done. If `hash` or `link` is set, a reader who comes back finds
+  "Go on where you were". A QR code there opens the same place on a phone.
+- **End**: the parts come together and the finished product turns once.
+
+### Turn and zoom the model
+
+| input | on a page that scrolls | when the player fills the window |
+|---|---|---|
+| wheel | scrolls the page. With Ctrl or ⌘, or after a click on the model, it zooms | zooms |
+| one finger | sideways turns the model, up and down scrolls the page | turns the model |
+| two fingers | zoom | zoom |
+| keys, when the model has the focus | arrow keys turn it, `+` and `-` zoom, `0` or `Home` goes back to the view of the step | the same |
+
+### Accessibility
+
+- A screen reader hears the number and the title when the step changes.
+- If the browser is set to less motion, each step is shown finished and does not play.
+- With forced colours, the lines of the steps keep an edge.

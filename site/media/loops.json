@@ -1,0 +1,371 @@
+{
+ "push": {
+  "guide": "site/demos/shelf",
+  "step": 1,
+  "width": 480,
+  "height": 360,
+  "of": "57f61ebd",
+  "length": 5.07,
+  "seconds": 3.87,
+  "cues": [
+   {
+    "from": 0.0776,
+    "to": 0.4178,
+    "path": "moves.0.legs.0",
+    "say": "The shelf goes 60 mm to the back."
+   },
+   {
+    "from": 0.4954,
+    "to": 0.7414,
+    "path": "moves.0.legs.1",
+    "say": "The shelf goes 13 mm down."
+   },
+   {
+    "from": 0.7414,
+    "to": 1,
+    "path": "moves.0.end",
+    "say": "It clicks."
+   }
+  ]
+ },
+ "screw": {
+  "guide": "examples/shelf-hook",
+  "step": 1,
+  "width": 480,
+  "height": 360,
+  "of": "b55a44b6",
+  "length": 9.99,
+  "seconds": 8.79,
+  "cues": [
+   {
+    "from": 0.0341,
+    "to": 0.1617,
+    "path": "moves.0.from",
+    "say": "The plate starts 40 mm in front of its place and goes home."
+   },
+   {
+    "from": 0.2016,
+    "to": 0.3176,
+    "path": "moves.1.legs.0",
+    "say": "The screw 4 × 20 goes 25 mm to the back."
+   },
+   {
+    "from": 0.3517,
+    "to": 0.636,
+    "path": "moves.1.legs.1",
+    "say": "The screw 4 × 20 goes 20 mm to the back and turns 3 times."
+   },
+   {
+    "from": 0.636,
+    "to": 0.7498,
+    "path": "moves.1.end",
+    "say": "The screw is tight."
+   },
+   {
+    "from": 0.7157,
+    "to": 0.8863,
+    "path": "moves.1.again.0",
+    "say": "Number 2 of 2."
+   }
+  ]
+ },
+ "click": {
+  "guide": "examples/shelf-hook",
+  "step": 2,
+  "width": 480,
+  "height": 360,
+  "of": "b55a44b6",
+  "length": 4.92,
+  "seconds": 3.72,
+  "cues": [
+   {
+    "from": 0.0808,
+    "to": 0.4011,
+    "path": "moves.0.legs.0",
+    "say": "The hook goes 50 mm to the back."
+   },
+   {
+    "from": 0.4818,
+    "to": 0.7308,
+    "path": "moves.0.legs.1",
+    "say": "The hook turns a quarter."
+   },
+   {
+    "from": 0.7308,
+    "to": 1,
+    "path": "moves.0.end",
+    "say": "It clicks."
+   }
+  ]
+ },
+ "bend": {
+  "guide": "site/demos/band",
+  "step": 2,
+  "width": 480,
+  "height": 360,
+  "of": "19639e7e",
+  "length": 4.97,
+  "seconds": 3.77,
+  "cues": [
+   {
+    "from": 0.0796,
+    "to": 0.4267,
+    "path": "moves.0.bend.from.0",
+    "say": "The band is still flat, 26 mm above its place."
+   },
+   {
+    "from": 0.5063,
+    "to": 0.8275,
+    "path": "moves.0.bend.from.1",
+    "say": "The band bends along the line."
+   }
+  ]
+ },
+ "again": {
+  "guide": "examples/side-table",
+  "step": 1,
+  "width": 480,
+  "height": 360,
+  "of": "94a9cff9",
+  "length": 13.38,
+  "seconds": 12.18,
+  "cues": [
+   {
+    "from": 0.0246,
+    "to": 0.13,
+    "path": "moves.0.path",
+    "say": "The dowel 8 × 30 follows its path."
+   },
+   {
+    "from": 0.13,
+    "to": 0.2121,
+    "path": "moves.0.end",
+    "say": "The picture says “Halfway”."
+   },
+   {
+    "from": 0.1875,
+    "to": 0.2367,
+    "path": "moves.0.again.0",
+    "say": "Number 2 of 12."
+   },
+   {
+    "from": 0.249,
+    "to": 0.2983,
+    "path": "moves.0.again.1",
+    "say": "Number 3 of 12."
+   },
+   {
+    "from": 0.3762,
+    "to": 0.4255,
+    "path": "moves.0.again.2",
+    "say": "Number 4 of 12."
+   },
+   {
+    "from": 0.4378,
+    "to": 0.487,
+    "path": "moves.0.again.3",
+    "say": "Number 5 of 12."
+   },
+   {
+    "from": 0.4994,
+    "to": 0.5486,
+    "path": "moves.0.again.4",
+    "say": "Number 6 of 12."
+   },
+   {
+    "from": 0.5609,
+    "to": 0.6102,
+    "path": "moves.0.again.5",
+    "say": "Number 7 of 12."
+   },
+   {
+    "from": 0.6225,
+    "to": 0.6717,
+    "path": "moves.0.again.6",
+    "say": "Number 8 of 12."
+   },
+   {
+    "from": 0.684,
+    "to": 0.7333,
+    "path": "moves.0.again.7",
+    "say": "Number 9 of 12."
+   },
+   {
+    "from": 0.7456,
+    "to": 0.7948,
+    "path": "moves.0.again.8",
+    "say": "Number 10 of 12."
+   },
+   {
+    "from": 0.8071,
+    "to": 0.8564,
+    "path": "moves.0.again.9",
+    "say": "Number 11 of 12."
+   },
+   {
+    "from": 0.8687,
+    "to": 0.9179,
+    "path": "moves.0.again.10",
+    "say": "Number 12 of 12."
+   }
+  ]
+ },
+ "face": {
+  "guide": "site/demos/glue",
+  "step": 2,
+  "width": 480,
+  "height": 360,
+  "of": "01277cd3",
+  "length": 11,
+  "seconds": 9.8,
+  "cues": [
+   {
+    "from": 0.1225,
+    "to": 0.4288,
+    "path": "moves.0.end",
+    "say": "Glue goes on the whole face."
+   },
+   {
+    "from": 0.5462,
+    "to": 0.8392,
+    "path": "moves.0.path",
+    "say": "The badge follows its path."
+   },
+   {
+    "from": 0.8392,
+    "to": 0.9821,
+    "path": "moves.0.end",
+    "say": "Press it on."
+   }
+  ]
+ },
+ "drops": {
+  "guide": "site/demos/glue",
+  "step": 3,
+  "width": 480,
+  "height": 360,
+  "of": "01277cd3",
+  "length": 10.73,
+  "seconds": 9.53,
+  "cues": [
+   {
+    "from": 0.1259,
+    "to": 0.4406,
+    "path": "moves.0.glue",
+    "say": "Four drops of glue, one at each place."
+   },
+   {
+    "from": 0.5613,
+    "to": 0.8348,
+    "path": "moves.0.path",
+    "say": "The pen block follows its path."
+   },
+   {
+    "from": 0.8348,
+    "to": 0.9816,
+    "path": "moves.0.end",
+    "say": "Press it on."
+   }
+  ]
+ },
+ "line": {
+  "guide": "site/demos/glue",
+  "step": 4,
+  "width": 480,
+  "height": 360,
+  "of": "01277cd3",
+  "length": 10.39,
+  "seconds": 9.19,
+  "cues": [
+   {
+    "from": 0.1305,
+    "to": 0.4569,
+    "path": "moves.0.glue",
+    "say": "A line of glue, from point to point."
+   },
+   {
+    "from": 0.582,
+    "to": 0.8287,
+    "path": "moves.0.path",
+    "say": "The front rail follows its path."
+   },
+   {
+    "from": 0.8287,
+    "to": 0.981,
+    "path": "moves.0.end",
+    "say": "Hold it for 30 seconds."
+   }
+  ]
+ },
+ "choose": {
+  "guide": "examples/key-rail",
+  "step": 2,
+  "width": 480,
+  "height": 360,
+  "of": "8dfa741d",
+  "length": 8.78,
+  "seconds": 7.58,
+  "cues": [
+   {
+    "from": 0,
+    "to": 0.1583,
+    "path": "title",
+    "say": "The guide asks when the reader gets there."
+   },
+   {
+    "from": 0.1583,
+    "to": 0.3694,
+    "path": "ways",
+    "say": "Each way shows its first step."
+   },
+   {
+    "from": 0.3694,
+    "to": 1,
+    "path": "ways.1",
+    "say": "The reader takes B, “Adhesive strips”. The guide goes on with its steps."
+   }
+  ]
+ },
+ "end": {
+  "guide": "examples/key-rail",
+  "step": 99,
+  "width": 480,
+  "height": 360,
+  "of": "8dfa741d",
+  "length": 6.5,
+  "whole": 21.2,
+  "seconds": 5.3,
+  "cues": [
+   {
+    "from": 0,
+    "to": 0.2076,
+    "path": "",
+    "say": "The parts come together. The player does that by itself."
+   },
+   {
+    "from": 0.2076,
+    "to": 0.6604,
+    "path": "view",
+    "say": "Seen from here."
+   },
+   {
+    "from": 0.6604,
+    "to": 0.7924,
+    "path": "text",
+    "say": "It lights up. Beside it stand a tick and this text."
+   },
+   {
+    "from": 0.7924,
+    "to": 0.9812,
+    "path": "add",
+    "say": "Now in use: key, letters."
+   },
+   {
+    "from": 0.9812,
+    "to": 1,
+    "path": "",
+    "say": "It turns once."
+   }
+  ]
+ }
+}

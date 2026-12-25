@@ -1,0 +1,153 @@
+<!-- title: Choices and sizes in 3D assembly instructions -->
+<!-- description: One guide for screws or adhesive strips, and for more than one size. Prepare the model, write guide.json and correct common problems. -->
+  <bk-page-section heading="Choices and sizes" level="1" description="The reader selects a choice in the player. The page that shows the guide selects the size.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="examples/key-rail/guide.json" step="2"></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" heading="Which one to use">
+    <bk-table label="Choices and sizes" surface><table>
+      <thead><tr><th scope="col"></th><th scope="col">Choice</th><th scope="col">Size</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Use it when</th><td>The reader can build the same product in two ways, or add a part.</td><td>Your project has more than one version.</td></tr>
+        <tr><th scope="row">Who selects</th><td>The reader, when the guide gets there.</td><td>The page that shows the guide, or the command.</td></tr>
+        <tr><th scope="row">Examples</th><td>Screws or adhesive strips. With or without a tray.</td><td>Three or five pegs. A small or a large case.</td></tr>
+        <tr><th scope="row">On the printed sheet</th><td>All ways.</td><td>One size.</td></tr>
+      </tbody>
+    </table></bk-table>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <h3>For a choice</h3>
+        <ul>
+          <li>Put the parts of all ways in the model, each in its final position.</li>
+          <li>Parts of two ways can be in the same place, such as a screw and an adhesive strip.</li>
+          <li>Give the parts of each way their own names, such as <code>Screw 1</code> and <code>Strip 1</code>.</li>
+        </ul>
+      </div>
+      <div class="text">
+        <h3>For sizes</h3>
+        <ul>
+          <li>Give the same part the same name in each size.</li>
+          <li>If the sizes differ only in the parts that are there, use one model. The guide removes parts.</li>
+          <li>If parts have different shapes, make one model file for each size. The name of the size is in the file name.</li>
+        </ul>
+      </div>
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write a choice">
+    <div class="text"><ol>
+      <li>Write the question in <code>choices</code>, with a way for each answer. Each way names its parts. The first way is the usual one.</li>
+      <li>A step with no part of a way, such as “Clean the wall”, needs <code>for</code>: <code>"for": ["strips"]</code>.</li>
+    </ol></div>
+    <!-- json: examples/key-rail choices.0 -->
+    <bk-cluster><bk-button icon="download" href="examples/key-rail/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+  </bk-page-section>
+
+  <bk-page-section id="sizes" layer="sunken" heading="Write sizes">
+    <div class="text"><ol>
+      <li>Name the sizes in <code>variants</code>. The first one is the usual one.</li>
+      <li>In <code>changes</code>, remove the parts that a size does not have.</li>
+      <li>Write <code>for</code> on a step or a movement that only some sizes have.</li>
+    </ol></div>
+    <!-- json: sizes variants changes steps.1 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/sizes/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+    <div class="text"><p>Then select the size on your page:</p></div>
+    <bk-code language="html" copyable>&lt;assembly-guide src=&quot;guide.json&quot; variant=&quot;long&quot;>&lt;/assembly-guide></bk-code>
+  </bk-page-section>
+
+  <bk-page-section id="options" heading="Options">
+    <h3>A way, in <code>ways</code> of a choice</h3>
+    <bk-table class="options" label="Options for a way" surface><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>name</code></th><td>The word for <code>for</code>, <code>not</code> and your page. No comma, no <code>*</code>.</td><td><bk-code variant="plain" data-language="json">"name": "strips"</bk-code></td></tr>
+        <tr><th scope="row"><code>title</code></th><td>What the reader selects.</td><td><bk-code variant="plain" data-language="json">"title": "Adhesive strips"</bk-code></td></tr>
+        <tr><th scope="row"><code>text</code></th><td>A short sentence that helps to decide.</td><td><bk-code variant="plain" data-language="json">"text": "No holes."</bk-code></td></tr>
+        <tr><th scope="row"><code>parts</code></th><td>The parts and groups that only this way needs.</td><td><bk-code variant="plain" data-language="json">"parts": ["Strip 1", "Strip 2"]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="Options of a choice">
+    <bk-table class="options" label="Options for a choice" flush><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>title</code></th><td>The question that the reader sees.</td><td><bk-code variant="plain" data-language="json">"title": "With the letter tray?"</bk-code></td></tr>
+        <tr><th scope="row"><code>ways</code></th><td>The answers. With one way, the player adds “Leave it out”.</td><td><bk-code variant="plain" data-language="json">"ways": [{"name":"tray","title":"Tray"}]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="More options for steps and supplies">
+        <bk-table class="options" label="Options for a step" flush><table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>for</code></th><td>The ways or sizes that have this. It works on steps, movements, notes, supplies and parts.</td><td><bk-code variant="plain" data-language="json">"for": ["strips"]</bk-code></td></tr>
+            <tr><th scope="row"><code>not</code></th><td>The ways or sizes that do not have it. <code>no tray</code> is the way without the tray.</td><td><bk-code variant="plain" data-language="json">"not": ["no tray"]</bk-code></td></tr>
+          </tbody>
+        </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="More options for sizes">
+        <bk-table class="options" label="Options for sizes" flush><table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>variants</code></th><td>The names of the sizes.</td><td><bk-code variant="plain" data-language="json">"variants": ["short", "long"]</bk-code></td></tr>
+            <tr><th scope="row"><code>changes</code></th><td>What is different in a size: <code>without</code>, <code>parts</code>, <code>title</code>, <code>intro</code>. <code>*</code> stands for any characters.</td><td><bk-code variant="plain" data-language="json">"changes": [{ "for": ["sh*"], "title": "Short" }]</bk-code></td></tr>
+            <tr><th scope="row"><code>points</code></th><td>Names for positions that move with the size. Write the name where you write a position.</td><td><bk-code variant="plain" data-language="json">"points": { "hinge": [0, 70, 21] }</bk-code></td></tr>
+            <tr><th scope="row"><code>{variant}</code></th><td>In a file name, it is the name of the size.</td><td><bk-code variant="plain" data-language="json">"model": "rail_{variant}.glb"</bk-code></td></tr>
+          </tbody>
+        </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Select from your page or the command">
+        <bk-table class="options flags" label="Options of the page and the command" flush><table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>variant</code></th><td>The size that the player shows.</td><td><bk-code variant="plain">variant="long"</bk-code></td></tr>
+            <tr><th scope="row"><code>choices</code></th><td>Answers that the player takes. It asks about the others.</td><td><bk-code variant="plain">choices="strips,no tray"</bk-code></td></tr>
+            <tr><th scope="row"><code>--variant</code></th><td>The size, for all commands.</td><td><bk-code variant="plain">--variant long</bk-code></td></tr>
+            <tr><th scope="row"><code>--choose</code></th><td>The answers for <code>look</code> and <code>film</code>.</td><td><bk-code variant="plain">--choose strips,"no tray"</bk-code></td></tr>
+          </tbody>
+        </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" layer="sunken" heading="Common problems" description="Run this command after each change. It looks at all sizes and ways. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="for names a way or size that is not there">
+        <bk-code wrap>steps.1.for: "screw" is none of the guide's variants or ways</bk-code>
+        <p>Write the <code>name</code> of the way or size, letter by letter.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A way names a part that is not there">
+        <bk-code wrap>choices.0.ways.0.parts.0: "Wallplug 1" is neither a part nor a group</bk-code>
+        <p>Write the name of the part as the model has it.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Two ways have the same name">
+        <bk-code wrap>choices.1.ways.0.name: there is another way "screws"</bk-code>
+        <p>Give each way its own name, also in different questions.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A question has no step">
+        <bk-code wrap>! choices.1: no step is for one of its ways, so the reader is asked on the first page only</bk-code>
+        <p>Name the parts of the way in <code>parts</code>, or write <code>for</code> on a step.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="changes names a way">
+        <bk-code wrap>changes.0.for: "screws" is a way to choose, and changes are for variants</bk-code>
+        <p>Use <code>changes</code> only for sizes. For a way, write its <code>parts</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="without names a part that no size has">
+        <bk-code wrap>! changes.0.without.0: "Peg 9" is in no size of the guide</bk-code>
+        <p>Correct the name of the part.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The model file of a size is not there">
+        <bk-code wrap>short: model: rail_short.glb does not exist</bk-code>
+        <p>Make the file for this size, or correct its name.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The command does not know the size">
+        <bk-code wrap>the guide is not for "xl": it is for short, long</bk-code>
+        <p>Use one of the names at the end of the message.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

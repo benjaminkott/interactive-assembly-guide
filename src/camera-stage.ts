@@ -1,0 +1,486 @@
+/** The camera: where it stands for a page, how it flies there, what the reader turns, and that the slider does not cover what matters. */
+import { Box3, MathUtils, type PerspectiveCamera, Raycaster, Sphere, Spherical, Vector2, Vector3 } from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { ease, type Cue, type Stand, type Timeline } from "./timeline.js";
+import type { View } from "./format.js";
+import { Sight } from "./arrow.js";
+import { corners, looking, type Near } from "./layout.js";
+import { TABLE, turnedBy } from "./ending.js";
+import type { DrawnParts } from "./drawn-parts.js";
+
+/** What the camera asks of the stage, and tells it. */
+export interface Framed {
+  /** The page's slider or time line that lies over the lower edge of the picture. */
+  bar(): HTMLElement | null;
+  frame(): { step: number | null; time: number } | null;
+  visible(step: number | null): Iterable<string>;
+  poses(step: number | null, time: number): Map<string, Stand>;
+  viewOf(cue: Cue): View;
+  /** The camera looks at something else: how low it reaches, and the ball round it, for the ground and the sun. */
+  light(floor: number, around: Sphere): void;
+  /** The camera has moved by the reader's hand. */
+  moved(): void;
+  /** The reader has let go of it. */
+  released(): void;
+  /** `scale` has changed. */
+  framed(): void;
+}
+
+/** How many times further off a close-up may go to show the whole product. */
+const STEP_BACK = 1.45;
+const turned = (v: Vector3) => new Vector3(v.x, v.z, -v.y);
+const back = (v: Vector3) => new Vector3(v.x, -v.z, v.y);
+
+export class CameraStage {
+  private controls: OrbitControls;
+  private fly: { t: number; from: Spherical; to: Spherical; start: Vector3; end: Vector3 } | null = null;
+  private aimed: { step: number | null; view: View } | null = null;
+  /** How far off the page's own view stands; what the zoom by keys goes by. */
+  private far = 1;
+  /** Pixels for a unit of the model where the camera looks, as this picture would frame it alone. */
+  scale = 0;
+  /** No more than this many, for pictures that are seen at one scale. */
+  private most = Infinity;
+  private round = 0;
+  /** Where the page's own view looks. */
+  private middle: Vector3 | null = null;
+
+  constructor(
+    private camera: PerspectiveCamera,
+    canvas: HTMLElement,
+    private host: HTMLElement,
+    private timeline: Timeline,
+    private parts: DrawnParts,
+    private size: number,
+    private calm: boolean,
+    private stage: Framed,
+  ) {
+    camera.up.set(0, 0, 1);
+    this.controls = new OrbitControls(camera, canvas);
+    this.controls.enableDamping = !calm;
+    this.controls.enablePan = false;
+    this.controls.addEventListener("start", () => {
+      this.fly = null;
+    });
+    this.controls.addEventListener("change", () => stage.moved());
+    this.controls.addEventListener("end", () => stage.released());
+  }
+
+  /** Another guide of the same parts: the camera and what the reader has turned stay. */
+  update(timeline: Timeline): void {
+    this.timeline = timeline;
+  }
+  /** As if nothing had been looked at yet: the next page is seen at once from its own view. */
+  forget(): void {
+    this.stop();
+    this.aimed = null;
+    this.round = this.scale = 0;
+    this.most = Infinity;
+  }
+  /** Ends the flight where it is, and the swing after the reader's hand. */
+  stop(): void {
+    this.fly = null;
+    const at = this.camera.position.clone();
+    this.controls.enableDamping = false;
+    this.controls.update(); // takes what is left of the swing at once
+    this.controls.enableDamping = !this.calm;
+    this.camera.position.copy(at);
+    this.camera.lookAt(this.controls.target);
+  }
+  /** Whether the reader's pointer, finger and wheel turn the picture. */
+  turning(on: boolean): void {
+    if (!on) {
+      this.stop();
+    }
+    this.controls.enabled = on;
+  }
+
+  /** A place in the picture, in shares of it. */
+  share(point: Vector3): { x: number; y: number } {
+    const p = point.clone().project(this.camera);
+    return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 };
+  }
+  /** A place in the window, in the pixels a pointer event has. */
+  project(point: Vector3): { x: number; y: number } {
+    this.camera.updateMatrixWorld();
+    const { x, y } = this.share(point);
+    const r = this.host.getBoundingClientRect();
+    return { x: r.left + x * r.width, y: r.top + y * r.height };
+  }
+  /** The other way round: what lies under a point of the window is on this ray. */
+  ray(x: number, y: number): Raycaster {
+    const r = this.host.getBoundingClientRect();
+    const ray = new Raycaster();
+    this.camera.updateMatrixWorld();
+    ray.setFromCamera(new Vector2((2 * (x - r.left)) / r.width - 1, 1 - (2 * (y - r.top)) / r.height), this.camera);
+    return ray;
+  }
+
+  /** The page's own view, whatever the reader has turned it to. */
+  get view(): View | undefined {
+    return this.aimed?.view;
+  }
+  /** Where it looks from now, by the reader's hand too, as a guide says it: from here the page is seen the same way. */
+  seen(): View | null {
+    if (!this.aimed) {
+      return null;
+    }
+    const { on, zoom = 1 } = this.aimed.view;
+    const at = this.camera.position.clone().sub(this.controls.target);
+    const far = at.length();
+    const nearer = Math.round(((zoom * this.far) / far) * 100) / 100;
+    const degrees = (x: number) => Math.round(MathUtils.radToDeg(x)) + 0;
+    return {
+      turn: degrees(Math.atan2(at.x, -at.y)),
+      tilt: degrees(Math.asin(MathUtils.clamp(at.z / far, -1, 1))),
+      ...(on && { on }),
+      // The hand hardly ever finds the same distance again.
+      ...(Math.abs(nearer - 1) > 0.03 && { zoom: nearer }),
+    };
+  }
+  get flying(): boolean {
+    return this.fly !== null;
+  }
+  /** The next move of the flight ends it. */
+  land(): void {
+    if (this.fly) {
+      this.fly.t = 1;
+    }
+  }
+  /** Moves the flight on by `dt` seconds; false when there is none. */
+  advance(dt: number): boolean {
+    if (!this.fly) {
+      return false;
+    }
+    const f = this.fly;
+    f.t = Math.min(1, f.t + dt / 1.1);
+    const k = ease(f.t);
+    this.controls.target.lerpVectors(f.start, f.end, k);
+    this.camera.position
+      .copy(
+        back(
+          new Vector3().setFromSpherical(
+            new Spherical(
+              MathUtils.lerp(f.from.radius, f.to.radius, k),
+              MathUtils.lerp(f.from.phi, f.to.phi, k),
+              MathUtils.lerp(f.from.theta, f.to.theta, k),
+            ),
+          ),
+        ),
+      )
+      .add(this.controls.target);
+    if (f.t === 1) {
+      this.fly = null;
+      this.goRound();
+    }
+    return true;
+  }
+  swing(): void {
+    this.controls.update();
+  }
+  dispose(): void {
+    this.controls.dispose();
+  }
+
+  /** Looks at a page from a view; where that is what it does already, the reader's own turn is left alone. With `stay` the camera is not moved: only what goes by the view is set, for the ground, the sun and the way back. */
+  look(step: number | null, view: View, cut: boolean, stay = false): void {
+    if (this.aimed?.step === step && this.aimed.view === view) {
+      return;
+    }
+    if (stay && this.aimed) {
+      this.measure(step, view);
+    } else {
+      this.aim(step, view, cut || this.aimed === null);
+    }
+  }
+  /** The picture has another size. With `stay` the reader's own turn and zoom are kept, as they lie to the page's own view. */
+  reframe(stay = false): void {
+    this.clearBar(this.aimed?.step ?? null);
+    if (this.aimed && this.middle && stay && !this.fly) {
+      const { far, middle } = this;
+      const { target } = this.controls;
+      const off = this.camera.position.clone().sub(target);
+      const to = this.measure(this.aimed.step, this.aimed.view);
+      if (to) {
+        target.add(to.middle).sub(middle);
+        this.camera.position.copy(target).addScaledVector(off, this.far / far);
+        this.camera.lookAt(target);
+        if (to.changed) {
+          this.stage.framed();
+        }
+      }
+    } else if (this.aimed) {
+      this.aim(this.aimed.step, this.aimed.view, true);
+      this.goRound();
+    }
+  }
+  /** Draws no larger than `most` pixels for a unit of the model; false when that was so already. */
+  atMost(most: number): boolean {
+    if (most === this.most) {
+      return false;
+    }
+    this.most = most;
+    if (this.aimed) {
+      this.aim(this.aimed.step, this.aimed.view, this.fly === null);
+      this.goRound();
+    }
+    return true;
+  }
+  /** Turns and tilts by degrees and comes nearer. */
+  nudge(turn: number, tilt: number, nearer = 1): void {
+    this.fly = null;
+    const at = new Spherical().setFromVector3(turned(this.camera.position.clone().sub(this.controls.target)));
+    const own = this.far;
+    at.theta += MathUtils.degToRad(turn);
+    at.phi = MathUtils.clamp(at.phi + MathUtils.degToRad(tilt), 0.02, Math.PI - 0.02);
+    at.radius = MathUtils.clamp(at.radius / nearer, own / 4, own * 2.5);
+    this.camera.position.copy(back(new Vector3().setFromSpherical(at))).add(this.controls.target);
+    this.camera.lookAt(this.controls.target);
+  }
+  /** Back to the view the page has. */
+  home(): void {
+    if (this.aimed) {
+      this.aim(this.aimed.step, this.aimed.view, false);
+    }
+  }
+  still(calm: boolean): void {
+    this.calm = calm;
+    this.controls.enableDamping = !calm;
+  }
+
+  /** At the end the camera goes once round the product, from wherever the reader has turned it. */
+  goRound(): void {
+    const { end } = this.timeline;
+    const frame = this.stage.frame();
+    if (this.fly || !frame || !end || frame.step !== end.step) {
+      return;
+    }
+    const to = this.calm ? 0 : turnedBy(frame.time, end.added.size > 0);
+    const by = to - this.round;
+    this.round = to;
+    if (by) {
+      const { target } = this.controls;
+      this.camera.position.sub(target).applyAxisAngle(this.camera.up, by).add(target);
+      this.camera.lookAt(target);
+    }
+  }
+  /** The picture as it will be when the camera has arrived. */
+  arriving(now: Sight): Sight {
+    if (!this.fly) {
+      return now;
+    }
+    const c = this.camera.clone();
+    const f = this.fly;
+    c.position.copy(back(new Vector3().setFromSpherical(f.to))).add(f.end);
+    c.up.set(0, 0, 1);
+    c.lookAt(f.end);
+    return new Sight(c, now.width, now.height, now.taken);
+  }
+
+  /** How the table is seen whole. What lies there is wide and flat, a ball round it would leave the picture half empty. */
+  private reach(names: string[], half: number): { middle: Vector3; far: number } {
+    const points = names.flatMap((n) => corners(this.parts.bounds([n], this.parts.laid!.places)));
+    const middle = this.centred(points, TABLE, 6 * this.size);
+    return { middle, far: 1.06 * this.distance(points, TABLE, middle, half) };
+  }
+  /** How far from `middle` the camera has to stand for all the points to be in the picture. */
+  private distance(points: Vector3[], view: View, middle: Vector3, half: number): number {
+    const { right, up, eye } = looking(view);
+    const tall = Math.tan(half);
+    const wide = tall * this.camera.aspect;
+    return Math.max(
+      ...points.map((p) => {
+        const d = p.clone().sub(middle);
+        return d.dot(eye) + Math.max(Math.abs(d.dot(right)) / wide, Math.abs(d.dot(up)) / tall);
+      }),
+    );
+  }
+
+  /** Where the camera has to look for the points to lie in the middle of the picture, seen from about `far` away. */
+  private centred(points: Vector3[], view: View, far: number): Vector3 {
+    const { right, up, eye } = looking(view);
+    const middle = new Box3().setFromPoints(points).getCenter(new Vector3());
+    // What is nearer is seen larger, so the middle is found in a few rounds.
+    for (let round = 0; round < 4; round++) {
+      for (const side of [right, up]) {
+        const seen = points.map((p) => {
+          const d = p.clone().sub(middle);
+          return d.dot(side) / (1 - d.dot(eye) / (1.4 * far));
+        });
+        middle.addScaledVector(side, (Math.min(...seen) + Math.max(...seen)) / 2);
+      }
+    }
+    return middle;
+  }
+
+  /**
+   * A close-up the player chose itself would often cut just a corner off the product. Where a few steps back
+   * are enough to show all of what stands still, the camera takes them; else the close-up stays as it is.
+   */
+  private stepBack(step: number, view: Near, far: number, half: number): { middle: Vector3; far: number } {
+    const { ball } = view;
+    const { right, up } = looking(view);
+    const plan = this.timeline.steps[step]!;
+    const moving = new Set(plan.runs.flatMap((r) => r.ways.flatMap((w) => this.timeline.members(w.what))));
+    const resting = this.parts.bounds(
+      [...plan.visible].filter((n) => !moving.has(n)),
+      this.stage.poses(step, 0),
+    );
+    if (resting.isEmpty()) {
+      return { middle: ball.center, far };
+    }
+    const edges = [right, up].flatMap((d) =>
+      [ball.radius, -ball.radius].map((r) => ball.center.clone().addScaledVector(d, r)),
+    );
+    const points = [...corners(resting), ...edges];
+    const middle = this.centred(points, view, far);
+    const whole = 1.05 * this.distance(points, view, middle, half);
+    return whole <= STEP_BACK * far ? { middle, far: Math.max(far, whole) } : { middle: ball.center, far };
+  }
+
+  /** The room below that the slider takes; the camera frames what matters above it. The overview has no slider. */
+  barRoom(step: number | null): number {
+    const bar = step === null ? null : this.stage.bar();
+    return bar ? Math.min(this.host.clientHeight - bar.offsetTop, this.host.clientHeight * 0.3) : 0;
+  }
+  /** Lets the camera's angle span the free part of the picture; what is below it is drawn beyond that angle. */
+  private clearBar(step: number | null): void {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    const free = h - this.barRoom(step);
+    this.camera.aspect = w / free;
+    this.camera.setViewOffset(w, free, 0, 0, w, h);
+  }
+
+  /** The parts of its chapter, which a step is framed by; null where everything is. A chapter's last page shows all that is built. */
+  private ownParts(step: number | null): ReadonlySet<string> | null {
+    const plan = step === null ? null : this.timeline.steps[step]!;
+    return plan && plan.mark !== "end" ? plan.near : null;
+  }
+  /** Finds where the camera stands to have everything in the picture that the step moves through. */
+  private measure(step: number | null, view: View): { middle: Vector3; pos: Vector3; changed: boolean } | null {
+    this.clearBar(step);
+    this.aimed = { step, view };
+    const table = view === TABLE;
+    const end = step !== null && step === this.timeline.end?.step ? this.timeline.end : null;
+    const names = end && table ? end.pieces.flat() : [...this.stage.visible(step)];
+    const room = new Box3();
+    const plan = step === null ? null : this.timeline.steps[step]!;
+    for (const time of end && !table
+      ? [Infinity]
+      : plan?.runs.length
+        ? [0, ...plan.runs.map((r) => (r.from + r.to) / 2), plan.length]
+        : [0]) {
+      room.union(this.parts.bounds(names, this.stage.poses(step, time)));
+    }
+    if (room.isEmpty()) {
+      return null;
+    }
+    const whole = room.getBoundingSphere(new Sphere());
+    const near = new Box3();
+    const own = this.ownParts(step);
+    if (view.on && plan) {
+      const shown = view.on.flatMap((n) => this.timeline.members(n));
+      const from = Math.max(0, plan.cues.find((c) => this.stage.viewOf(c) === view)?.from ?? 0);
+      const to = Math.min(plan.length, plan.cues.find((c) => c.from > from)?.from ?? plan.length);
+      for (const k of end ? [1] : [0, 0.5, 1]) {
+        near.union(this.parts.bounds(shown, this.stage.poses(step, from + (to - from) * k)));
+      }
+    } else if (plan && own && !table) {
+      for (const time of plan.runs.length ? [0, ...plan.runs.map((r) => (r.from + r.to) / 2), Infinity] : [Infinity]) {
+        near.union(
+          this.parts.bounds(
+            [...own].filter((n) => time === Infinity || plan.visible.has(n)),
+            this.stage.poses(step, time),
+          ),
+        );
+      }
+    }
+    const chosen = view as Partial<Near>;
+    const half = MathUtils.degToRad(this.camera.fov / 2);
+    const ball = chosen.ball ?? (near.isEmpty() ? whole : near.getBoundingSphere(new Sphere()));
+    const fit = Math.min(half, Math.atan(Math.tan(half) * this.camera.aspect));
+    const close = (ball.radius * 1.04) / Math.sin(fit) / (view.zoom ?? 1);
+    const fitted = table
+      ? this.reach(names, half)
+      : chosen.ball && step !== null
+        ? this.stepBack(step, view as Near, close, half)
+        : { middle: ball.center, far: close };
+    const { middle } = fitted;
+    const unit = (this.host.clientHeight - this.barRoom(step)) / (2 * Math.tan(half));
+    const scale = unit / fitted.far;
+    const far = unit / Math.min(scale, this.most);
+    const changed = scale !== this.scale;
+    this.scale = scale;
+    const a = MathUtils.degToRad(view.turn);
+    const e = MathUtils.degToRad(MathUtils.clamp(view.tilt, -89, 89));
+    const pos = new Vector3(Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)).multiplyScalar(far);
+    this.camera.near = far / 50;
+    this.camera.far = far * 20 + this.size * 40;
+    this.camera.updateProjectionMatrix();
+    this.stage.light(room.min.z, whole);
+    this.far = far;
+    this.middle = middle.clone();
+    return { middle, pos, changed };
+  }
+  /** Goes there. */
+  private aim(step: number | null, view: View, jump: boolean): void {
+    const to = this.measure(step, view);
+    if (to) {
+      this.go(to, jump);
+    }
+  }
+  private go({ middle, pos, changed }: { middle: Vector3; pos: Vector3; changed: boolean }, jump: boolean): void {
+    if (jump || this.calm) {
+      this.fly = null;
+      this.round = 0;
+      this.controls.target.copy(middle);
+      this.camera.position.copy(middle).add(pos);
+      this.camera.lookAt(middle);
+      if (changed) {
+        this.stage.framed();
+      }
+      return;
+    }
+    const from = new Spherical().setFromVector3(turned(this.camera.position.clone().sub(this.controls.target)));
+    const to = new Spherical().setFromVector3(turned(pos));
+    to.theta =
+      from.theta + (((((to.theta - from.theta + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    this.round = 0;
+    this.fly = { t: 0, from, to, start: this.controls.target.clone(), end: middle.clone() };
+    if (changed) {
+      this.stage.framed();
+    }
+  }
+
+  /** How far the drawn parts reach over the edge of the free picture, the slider's room left out, in shares of it; 0 is all inside. */
+  overflow(): number {
+    if (
+      this.aimed?.view.on ||
+      this.aimed?.view.zoom ||
+      (this.aimed && "ball" in this.aimed.view) ||
+      this.ownParts(this.aimed?.step ?? null)
+    ) {
+      return 0;
+    }
+    this.camera.updateMatrixWorld();
+    let out = 0;
+    const v = new Vector3();
+    const low = 1 - (2 * this.barRoom(this.aimed?.step ?? null)) / this.host.clientHeight;
+    for (const p of this.parts.values()) {
+      if (p.mesh.visible) {
+        const { mesh } = p;
+        const box =
+          p.bent || p.spread
+            ? new Box3().setFromBufferAttribute(p.glow.geometry.getAttribute("position") as never)
+            : p.box;
+        for (let i = 0; i < 8; i++) {
+          v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)
+            .applyMatrix4(mesh.matrix)
+            .project(this.camera);
+          out = Math.max(out, Math.abs(v.x) - 1, v.y - 1, -v.y - low);
+        }
+      }
+    }
+    return out;
+  }
+}

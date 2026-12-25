@@ -1,0 +1,141 @@
+{
+  "name": "@bk2k/interactive-assembly-guide",
+  "version": "0.1.0-alpha.3",
+  "description": "3D assembly instructions, step by step, from STL, STEP, 3MF or GLB files: a command drafts a guide that shows how a 3D print, kit, piece of furniture or other maker project goes together, as an interactive web page, a PDF or a video",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Benjamin Kott",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benjaminkott/interactive-assembly-guide.git"
+  },
+  "homepage": "https://benjaminkott.github.io/interactive-assembly-guide/",
+  "bugs": {
+    "url": "https://github.com/benjaminkott/interactive-assembly-guide/issues"
+  },
+  "keywords": [
+    "assembly-instructions",
+    "3d-assembly-instructions",
+    "build-instructions",
+    "step-by-step-instructions",
+    "assembly-guide",
+    "assembly-manual",
+    "instruction-manual",
+    "how-to-assemble",
+    "exploded-view",
+    "wiring-guide",
+    "3d-printing",
+    "3d-print",
+    "maker",
+    "diy",
+    "kit",
+    "furniture",
+    "stl",
+    "step-file",
+    "3mf",
+    "glb",
+    "threejs",
+    "web-component",
+    "bambu-studio",
+    "ai-agent"
+  ],
+  "bin": {
+    "interactive-assembly-guide": "dist/cli.js",
+    "assembly-guide": "dist/cli.js",
+    "iag": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/editor",
+    "schema",
+    "docs/*.md",
+    "skills",
+    "examples/*/guide.json",
+    "AUTHORING.md",
+    "FORMAT.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./format.js": {
+      "types": "./dist/format.d.ts",
+      "default": "./dist/format.js"
+    },
+    "./resolve.js": {
+      "types": "./dist/resolve.d.ts",
+      "default": "./dist/resolve.js"
+    },
+    "./archive.js": {
+      "types": "./dist/archive.d.ts",
+      "default": "./dist/archive.js"
+    },
+    "./bambu.js": {
+      "types": "./dist/bambu.d.ts",
+      "default": "./dist/bambu.js"
+    },
+    "./stage.js": {
+      "types": "./dist/stage.d.ts",
+      "default": "./dist/stage.js"
+    },
+    "./standalone.js": "./dist/standalone.js",
+    "./guide.schema.json": "./schema/guide-v1.schema.json"
+  },
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/assembly-guide.js",
+    "./dist/standalone.js",
+    "./src/editor/*.ts"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "schema": "npm run build && node scripts/schema.mjs",
+    "typecheck": "tsc --noEmit",
+    "format": "biome format --write",
+    "lint": "biome ci",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "example": "npm run build && node dist/cli.js serve examples/tipper-truck",
+    "version": "node scripts/version.mjs && git add README.md docs/get-started.md",
+    "site:media": "npm run build && node scripts/site-media.mjs",
+    "site": "npm run build && node scripts/site.mjs",
+    "site:serve": "npm run build && node scripts/site.mjs --serve",
+    "site:shots": "node scripts/site-shots.mjs",
+    "editor": "node scripts/editor.mjs",
+    "editor:serve": "node scripts/editor.mjs --serve"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "mediabunny": "^1.66.8",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@bk2k/ui": ">=0.7.32",
+    "lit": "^3.3.3",
+    "playwright-core": "^1.50.0",
+    "three": ">=0.187.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@bk2k/ui": "^0.7.46",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.0.0",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
+    "lit": "^3.3.3",
+    "marked": "^18.4.4",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2"
+  }
+}

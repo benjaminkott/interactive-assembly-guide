@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Desk tray",
+  "model": "glue.glb",
+  "supplies": [{ "name": "Glue" }],
+  "parts": { "board": { "name": "Board" }, "badge": { "name": "Badge" }, "block": { "name": "Pen block" }, "rail": { "name": "Front rail" } },
+  "steps": [
+    {
+      "title": "The board",
+      "text": "Lay the board flat on the table.",
+      "show": ["board"],
+      "view": { "turn": 10, "tilt": 40 },
+      "moves": [{ "what": "board", "from": [0, -90, 0] }]
+    },
+    {
+      "title": "The whole face",
+      "text": "Spread a thin film of glue where the badge goes and press the badge on.",
+      "show": ["board", "badge"],
+      "view": { "turn": 10, "tilt": 40 },
+      "moves": [
+        { "what": "badge", "path": [[-95, 0, -10], [-95, 0, 35], [0, 0, 35], [0, 0, 0]], "end": "glue" }
+      ]
+    },
+    {
+      "title": "Drops",
+      "text": "Put four drops of glue on the board and set the pen block down.",
+      "show": ["board", "badge", "block"],
+      "moves": [
+        {
+          "what": "block",
+          "path": [[60, 0, -10], [60, 0, 35], [0, 0, 35], [0, 0, 0]],
+          "end": "glue",
+          "glue": { "at": [[31, 1, 10], [51, 1, 10], [51, 25, 10], [31, 25, 10]] }
+        }
+      ]
+    },
+    {
+      "title": "A line",
+      "text": "Draw a line of glue. Hold the front rail on it for half a minute.",
+      "show": ["board", "badge", "block", "rail"],
+      "moves": [
+        {
+          "what": "rail",
+          "path": [[0, -35, -10], [0, -35, 25], [0, 0, 25], [0, 0, 0]],
+          "end": "glue",
+          "glue": { "line": [[-48, -32.5, 10], [48, -32.5, 10]], "hold": 30 }
+        }
+      ]
+    }
+  ]
+}

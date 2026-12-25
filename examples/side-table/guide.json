@@ -1,0 +1,729 @@
+{
+  "$schema": "../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Side Table",
+  "intro": "A small table with a shelf, held together with dowels, screws and cam locks. You build it lying on the floor and stand it up at the end. You need an Allen key, a screwdriver and a little wood glue.",
+  "model": "side-table.glb",
+  "supplies": [{ "name": "Allen key 4 mm" }, { "name": "Screwdriver" }, { "name": "Wood glue" }],
+  "parts": {
+    "leg-front-left": { "name": "Leg A" },
+    "leg-front-right": { "name": "Leg B" },
+    "leg-back-left": { "name": "Leg B" },
+    "leg-back-right": { "name": "Leg A" },
+    "side-rail-left": { "name": "Side rail" },
+    "shelf-rail-left": { "name": "Shelf rail" },
+    "side-rail-right": { "name": "Side rail" },
+    "shelf-rail-right": { "name": "Shelf rail" },
+    "cross-rail-front": { "name": "Cross rail" },
+    "cross-rail-back": { "name": "Cross rail" },
+    "shelf": { "name": "Shelf" },
+    "top": { "name": "Top" },
+    "dowel-rail-high-front-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-high-front-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-high-back-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-high-back-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-low-front-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-low-front-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-low-back-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-low-back-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-shelf-rail-front-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-shelf-rail-front-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-shelf-rail-back-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-rail-shelf-rail-back-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-cross-front-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-cross-front-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-cross-back-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-cross-back-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-shelf-front-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-shelf-front-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-shelf-back-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-shelf-back-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-top-front-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-top-front-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-top-back-left": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "dowel-top-back-right": { "name": "Dowel 8 × 30", "kind": "bought" },
+    "screw-upper-front-left": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-upper-front-right": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-upper-back-left": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-upper-back-right": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-lower-front-left": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-lower-front-right": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-lower-back-left": { "name": "Screw 7 × 60", "kind": "bought" },
+    "screw-lower-back-right": { "name": "Screw 7 × 60", "kind": "bought" },
+    "cam-bolt-front-left": { "name": "Cam bolt", "kind": "bought" },
+    "cam-front-left": { "name": "Cam", "kind": "bought" },
+    "cam-bolt-front-right": { "name": "Cam bolt", "kind": "bought" },
+    "cam-front-right": { "name": "Cam", "kind": "bought" },
+    "cam-bolt-back-left": { "name": "Cam bolt", "kind": "bought" },
+    "cam-back-left": { "name": "Cam", "kind": "bought" },
+    "cam-bolt-back-right": { "name": "Cam bolt", "kind": "bought" },
+    "cam-back-right": { "name": "Cam", "kind": "bought" }
+  },
+  "groups": {
+    "frame": { "name": "Frame", "parts": ["left-side", "right-side", "shelf", "front-rail", "back-rail"] },
+    "left-side": {
+      "name": "Left side",
+      "parts": [
+        "upper-left",
+        "lower-left",
+        "leg-front-left",
+        "screw-upper-front-left",
+        "screw-lower-front-left",
+        "cam-bolt-front-left",
+        "dowel-cross-front-left",
+        "dowel-shelf-front-left",
+        "dowel-top-front-left",
+        "leg-back-left",
+        "screw-upper-back-left",
+        "screw-lower-back-left",
+        "cam-bolt-back-left",
+        "dowel-cross-back-left",
+        "dowel-shelf-back-left",
+        "dowel-top-back-left"
+      ]
+    },
+    "upper-left": {
+      "name": "Side rail",
+      "parts": [
+        "side-rail-left",
+        "dowel-rail-high-front-left",
+        "dowel-rail-high-back-left",
+        "dowel-rail-low-front-left",
+        "dowel-rail-low-back-left"
+      ]
+    },
+    "lower-left": {
+      "name": "Shelf rail",
+      "parts": ["shelf-rail-left", "dowel-rail-shelf-rail-front-left", "dowel-rail-shelf-rail-back-left"]
+    },
+    "right-side": {
+      "name": "Right side",
+      "parts": [
+        "upper-right",
+        "lower-right",
+        "leg-front-right",
+        "screw-upper-front-right",
+        "screw-lower-front-right",
+        "cam-bolt-front-right",
+        "dowel-cross-front-right",
+        "dowel-shelf-front-right",
+        "dowel-top-front-right",
+        "leg-back-right",
+        "screw-upper-back-right",
+        "screw-lower-back-right",
+        "cam-bolt-back-right",
+        "dowel-cross-back-right",
+        "dowel-shelf-back-right",
+        "dowel-top-back-right"
+      ]
+    },
+    "upper-right": {
+      "name": "Side rail",
+      "parts": [
+        "side-rail-right",
+        "dowel-rail-high-front-right",
+        "dowel-rail-high-back-right",
+        "dowel-rail-low-front-right",
+        "dowel-rail-low-back-right"
+      ]
+    },
+    "lower-right": {
+      "name": "Shelf rail",
+      "parts": ["shelf-rail-right", "dowel-rail-shelf-rail-front-right", "dowel-rail-shelf-rail-back-right"]
+    },
+    "front-rail": { "name": "Cross rail", "parts": ["cross-rail-front", "cam-front-left", "cam-front-right"] },
+    "back-rail": { "name": "Cross rail", "parts": ["cross-rail-back", "cam-back-left", "cam-back-right"] }
+  },
+  "steps": [
+    {
+      "title": "Dowels into the rails",
+      "text": "Lay the two side rails and the two shelf rails flat on the floor. Push dowels halfway into both ends: two into each end of a side rail, one into each end of a shelf rail.",
+      "view": { "turn": 22, "tilt": 38, "zoom": 1.25 },
+      "set": {
+        "frame": { "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-205, 0, 0] } },
+        "right-side": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [0, 0, -25] } },
+        "upper-left": [-13, 60, 0],
+        "lower-left": [-13, 60, 0],
+        "upper-right": [13, 60, 0],
+        "lower-right": [13, 60, 0]
+      },
+      "show": ["upper-left", "lower-left", "upper-right", "lower-right"],
+      "moves": [
+        {
+          "what": "dowel-rail-high-front-left",
+          "path": [[-5, -55, 0], [0, -32, 0], [0, 0, 0]],
+          "end": "Halfway",
+          "view": { "turn": 22, "tilt": 38, "zoom": 1.35, "on": ["upper-left", "lower-left"] },
+          "again": [
+            { "what": "dowel-rail-low-front-left", "path": [[-5, -55, 0], [0, -32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-shelf-rail-front-left", "path": [[-5, -55, 0], [0, -32, 0], [0, 0, 0]] },
+            {
+              "what": "dowel-rail-high-front-right",
+              "path": [[5, -55, 0], [0, -32, 0], [0, 0, 0]],
+              "view": { "turn": 22, "tilt": 38, "zoom": 1.25 }
+            },
+            { "what": "dowel-rail-low-front-right", "path": [[5, -55, 0], [0, -32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-shelf-rail-front-right", "path": [[5, -55, 0], [0, -32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-high-back-right", "path": [[5, 55, 0], [0, 32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-low-back-right", "path": [[5, 55, 0], [0, 32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-shelf-rail-back-right", "path": [[5, 55, 0], [0, 32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-high-back-left", "path": [[-5, 55, 0], [0, 32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-low-back-left", "path": [[-5, 55, 0], [0, 32, 0], [0, 0, 0]] },
+            { "what": "dowel-rail-shelf-rail-back-left", "path": [[-5, 55, 0], [0, 32, 0], [0, 0, 0]] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Join rails and legs",
+      "text": "Lay a front leg in front of each pair of rails, with the small holes for the cam bolts up. Lift each rail a little and push it into the leg. Then push the back legs on until the wood meets.",
+      "notes": [
+        {
+          "kind": "tip",
+          "text": "Legs A and B are mirror images. Lay them as in the picture: the wide holes face away from the rails."
+        }
+      ],
+      "view": { "turn": 22, "tilt": 38, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "leg-front-left",
+          "from": [0, -90, 0],
+          "again": [{ "what": "leg-front-right", "from": [0, -90, 0] }]
+        },
+        {
+          "what": "upper-left",
+          "legs": [{ "by": [13, 0, 0], "do": "lift" }, { "by": [0, -60, 0], "do": "push" }],
+          "end": "Flush",
+          "again": [
+            {
+              "what": "lower-left",
+              "legs": [{ "by": [13, 0, 0], "do": "lift" }, { "by": [0, -60, 0], "do": "push" }]
+            },
+            {
+              "what": "lower-right",
+              "legs": [{ "by": [-13, 0, 0], "do": "lift" }, { "by": [0, -60, 0], "do": "push" }]
+            },
+            {
+              "what": "upper-right",
+              "legs": [{ "by": [-13, 0, 0], "do": "lift" }, { "by": [0, -60, 0], "do": "push" }]
+            }
+          ]
+        },
+        {
+          "what": "leg-back-right",
+          "from": [0, 110, 0],
+          "end": "Flush",
+          "again": [{ "what": "leg-back-left", "from": [0, 110, 0] }]
+        }
+      ]
+    },
+    {
+      "title": "Screw the sides together",
+      "text": "Put a screw into each wide hole and turn it clockwise with the Allen key until the head is snug. The sides stay flat on the floor.",
+      "notes": [
+        { "kind": "warning", "text": "Tighten by hand only. Too much force strips the thread in the wood." },
+        {
+          "kind": "tip",
+          "text": "There is little room below the key. Turn it half a turn above the floor, take it out and put it in again."
+        }
+      ],
+      "view": { "turn": 20, "tilt": 30, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "screw-upper-front-left",
+          "legs": [
+            { "by": [17, 0, 0], "do": "lift" },
+            { "by": [0, 75, 0], "do": "insert" },
+            {
+              "by": [0, 15, 0],
+              "turn": { "axis": [0, -1, 0], "degrees": -1080, "at": [-183, 0, 420] },
+              "do": "turn",
+              "seconds": 2.5
+            }
+          ],
+          "end": "screw",
+          "view": { "turn": 20, "tilt": 30, "zoom": 1.1, "on": ["left-side"] },
+          "again": [
+            {
+              "what": "screw-lower-front-left",
+              "legs": [
+                { "by": [17, 0, 0], "do": "lift" },
+                { "by": [0, 75, 0], "do": "insert" },
+                {
+                  "by": [0, 15, 0],
+                  "turn": { "axis": [0, -1, 0], "degrees": -1080, "at": [-183, 0, 148] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            },
+            {
+              "what": "screw-lower-front-right",
+              "legs": [
+                { "by": [-17, 0, 0], "do": "lift" },
+                { "by": [0, 75, 0], "do": "insert" },
+                {
+                  "by": [0, 15, 0],
+                  "turn": { "axis": [0, -1, 0], "degrees": -1080, "at": [183, 0, 148] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ],
+              "view": { "turn": 20, "tilt": 30, "zoom": 1.25 }
+            },
+            {
+              "what": "screw-upper-front-right",
+              "legs": [
+                { "by": [-17, 0, 0], "do": "lift" },
+                { "by": [0, 75, 0], "do": "insert" },
+                {
+                  "by": [0, 15, 0],
+                  "turn": { "axis": [0, -1, 0], "degrees": -1080, "at": [183, 0, 420] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            },
+            {
+              "what": "screw-upper-back-right",
+              "legs": [
+                { "by": [-17, 0, 0], "do": "lift" },
+                { "by": [0, -75, 0], "do": "insert" },
+                {
+                  "by": [0, -15, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -1080, "at": [183, 0, 420] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ],
+              "view": { "turn": 160, "tilt": 30, "zoom": 1.25 }
+            },
+            {
+              "what": "screw-lower-back-right",
+              "legs": [
+                { "by": [-17, 0, 0], "do": "lift" },
+                { "by": [0, -75, 0], "do": "insert" },
+                {
+                  "by": [0, -15, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -1080, "at": [183, 0, 148] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            },
+            {
+              "what": "screw-lower-back-left",
+              "legs": [
+                { "by": [17, 0, 0], "do": "lift" },
+                { "by": [0, -75, 0], "do": "insert" },
+                {
+                  "by": [0, -15, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -1080, "at": [-183, 0, 148] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            },
+            {
+              "what": "screw-upper-back-left",
+              "legs": [
+                { "by": [17, 0, 0], "do": "lift" },
+                { "by": [0, -75, 0], "do": "insert" },
+                {
+                  "by": [0, -15, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -1080, "at": [-183, 0, 420] },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cam bolts into the legs",
+      "text": "Stand a cam bolt in the small hole near the top end of each leg. Turn it clockwise until its collar sits on the wood.",
+      "view": { "turn": 14, "tilt": 42, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "cam-bolt-front-left",
+          "path": [
+            { "move": [-46, -65, 0], "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-154.5, -183, 428] }, "do": "lift" },
+            { "move": [60, 0, 0], "do": "insert" },
+            [11, 0, 0]
+          ],
+          "view": { "turn": 14, "tilt": 42, "zoom": 1.1, "on": ["left-side"] },
+          "again": [
+            {
+              "what": "cam-bolt-front-right",
+              "path": [
+                { "move": [46, -65, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [154.5, -183, 428] }, "do": "lift" },
+                { "move": [-60, 0, 0], "do": "insert" },
+                [-11, 0, 0]
+              ],
+              "view": { "turn": 14, "tilt": 42, "zoom": 1.25 }
+            },
+            {
+              "what": "cam-bolt-back-right",
+              "path": [
+                { "move": [46, 65, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [154.5, 183, 428] }, "do": "lift" },
+                { "move": [-60, 0, 0], "do": "insert" },
+                [-11, 0, 0]
+              ]
+            },
+            {
+              "what": "cam-bolt-back-left",
+              "path": [
+                { "move": [-46, 65, 0], "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-154.5, 183, 428] }, "do": "lift" },
+                { "move": [60, 0, 0], "do": "insert" },
+                [11, 0, 0]
+              ]
+            }
+          ]
+        },
+        {
+          "what": "cam-bolt-front-left",
+          "legs": [
+            {
+              "by": [-11, 0, 0],
+              "turn": { "axis": [1, 0, 0], "degrees": -720, "at": [0, -183, 428] },
+              "do": "turn",
+              "seconds": 2
+            }
+          ],
+          "end": "screw",
+          "view": { "turn": 14, "tilt": 42, "zoom": 0.3, "on": ["cam-bolt-front-left"] },
+          "again": [
+            {
+              "what": "cam-bolt-front-right",
+              "legs": [
+                {
+                  "by": [11, 0, 0],
+                  "turn": { "axis": [-1, 0, 0], "degrees": -720, "at": [0, -183, 428] },
+                  "do": "turn",
+                  "seconds": 2
+                }
+              ],
+              "view": { "turn": 14, "tilt": 42, "zoom": 1.25 }
+            },
+            {
+              "what": "cam-bolt-back-right",
+              "legs": [
+                {
+                  "by": [11, 0, 0],
+                  "turn": { "axis": [-1, 0, 0], "degrees": -720, "at": [0, 183, 428] },
+                  "do": "turn",
+                  "seconds": 2
+                }
+              ]
+            },
+            {
+              "what": "cam-bolt-back-left",
+              "legs": [
+                {
+                  "by": [-11, 0, 0],
+                  "turn": { "axis": [1, 0, 0], "degrees": -720, "at": [0, 183, 428] },
+                  "do": "turn",
+                  "seconds": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dowels into the sides",
+      "text": "Push a dowel into the hole beside each cam bolt and two into each shelf rail, from above. Then push one into the top end of each leg. All go in halfway.",
+      "view": { "turn": 14, "tilt": 42, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "dowel-cross-front-left",
+          "legs": [
+            {
+              "by": [100, 60, 0],
+              "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-161, -183, 402] },
+              "do": "lift"
+            },
+            { "by": [-60, 0, 0], "do": "insert" }
+          ],
+          "end": "Halfway",
+          "view": { "turn": 14, "tilt": 42, "zoom": 1.1, "on": ["left-side"] },
+          "again": [
+            {
+              "what": "dowel-shelf-front-left",
+              "legs": [
+                {
+                  "by": [90, 0, -60],
+                  "turn": { "axis": [0, 0, 1], "degrees": -90, "at": [-171, -100, 159] },
+                  "do": "lift"
+                },
+                { "by": [-60, 0, 0], "do": "insert" }
+              ]
+            },
+            {
+              "what": "dowel-cross-front-right",
+              "legs": [
+                {
+                  "by": [-100, 60, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [161, -183, 402] },
+                  "do": "lift"
+                },
+                { "by": [60, 0, 0], "do": "insert" }
+              ],
+              "view": { "turn": 14, "tilt": 42, "zoom": 1.25 }
+            },
+            {
+              "what": "dowel-shelf-front-right",
+              "legs": [
+                {
+                  "by": [-90, 0, -60],
+                  "turn": { "axis": [0, 0, 1], "degrees": -90, "at": [171, -100, 159] },
+                  "do": "lift"
+                },
+                { "by": [60, 0, 0], "do": "insert" }
+              ]
+            },
+            {
+              "what": "dowel-cross-back-right",
+              "legs": [
+                {
+                  "by": [-100, -60, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [161, 183, 402] },
+                  "do": "lift"
+                },
+                { "by": [60, 0, 0], "do": "insert" }
+              ]
+            },
+            {
+              "what": "dowel-shelf-back-right",
+              "legs": [
+                {
+                  "by": [-90, 0, -60],
+                  "turn": { "axis": [0, 0, 1], "degrees": -90, "at": [171, 100, 159] },
+                  "do": "lift"
+                },
+                { "by": [60, 0, 0], "do": "insert" }
+              ]
+            },
+            {
+              "what": "dowel-cross-back-left",
+              "legs": [
+                {
+                  "by": [100, -60, 0],
+                  "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-161, 183, 402] },
+                  "do": "lift"
+                },
+                { "by": [-60, 0, 0], "do": "insert" }
+              ]
+            },
+            {
+              "what": "dowel-shelf-back-left",
+              "legs": [
+                {
+                  "by": [90, 0, -60],
+                  "turn": { "axis": [0, 0, 1], "degrees": -90, "at": [-171, 100, 159] },
+                  "do": "lift"
+                },
+                { "by": [-60, 0, 0], "do": "insert" }
+              ]
+            }
+          ]
+        },
+        {
+          "what": "dowel-top-front-left",
+          "legs": [{ "by": [18, 0, 0], "do": "lift" }, { "by": [0, 0, -55], "do": "insert" }],
+          "end": "Halfway",
+          "view": { "turn": 14, "tilt": 42, "zoom": 1.25 },
+          "again": [
+            {
+              "what": "dowel-top-front-right",
+              "legs": [{ "by": [-18, 0, 0], "do": "lift" }, { "by": [0, 0, -55], "do": "insert" }]
+            },
+            {
+              "what": "dowel-top-back-right",
+              "legs": [{ "by": [-18, 0, 0], "do": "lift" }, { "by": [0, 0, -55], "do": "insert" }]
+            },
+            {
+              "what": "dowel-top-back-left",
+              "legs": [{ "by": [18, 0, 0], "do": "lift" }, { "by": [0, 0, -55], "do": "insert" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cams into the cross rails",
+      "text": "Lay the two cross rails on the floor with the large holes up. Put a cam into each hole, its open side towards the end of the rail.",
+      "notes": [{ "kind": "tip", "text": "Do not turn the cams yet. The bolts could not go in." }],
+      "show": ["front-rail", "back-rail"],
+      "set": {
+        "front-rail": { "move": [-196, -227, 0], "turn": { "axis": [0, 0, 1], "degrees": -90, "at": [0, -183, 420] } },
+        "back-rail": { "move": [-196, -593, -110], "turn": { "axis": [0, 0, 1], "degrees": 90, "at": [0, 183, 420] } }
+      },
+      "view": { "turn": 20, "tilt": 40 },
+      "moves": [
+        {
+          "what": "cam-front-left",
+          "path": [
+            { "move": [0, -4, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+            { "move": [0, 40, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+            { "move": [0, 40, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+            { "move": [0, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } }
+          ],
+          "view": { "turn": 20, "tilt": 40, "on": ["cam-front-left"], "zoom": 0.3 },
+          "again": [
+            {
+              "what": "cam-front-right",
+              "path": [
+                { "move": [0, -4, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
+                { "move": [0, 40, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
+                { "move": [0, 40, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
+                { "move": [0, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } }
+              ],
+              "view": { "turn": 20, "tilt": 40 }
+            },
+            {
+              "what": "cam-back-right",
+              "path": [
+                { "move": [0, 4, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } },
+                { "move": [0, -40, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } },
+                { "move": [0, -40, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } },
+                { "move": [0, 0, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } }
+              ]
+            },
+            {
+              "what": "cam-back-left",
+              "path": [
+                { "move": [0, 4, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+                { "move": [0, -40, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+                { "move": [0, -40, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+                { "move": [0, 0, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Shelf and cross rails",
+      "text": "Take the left side. Stand the shelf up and push it down onto the two dowels of the shelf rail. Stand a cross rail on each leg, over the cam bolt and the dowel, with the cams facing inwards.",
+      "show": ["left-side", "shelf", "front-rail", "back-rail"],
+      "set": {
+        "shelf": { "move": [-196, 0, -383], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [0, 0, 159] } },
+        "back-rail": { "move": [-196, 227, 0], "turn": { "axis": [0, 0, 1], "degrees": 90, "at": [0, 183, 420] } }
+      },
+      "view": { "turn": 32, "tilt": 32, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "shelf",
+          "path": [
+            { "move": [-196, 0, -383], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [0, 0, 159] } },
+            { "move": [110, 0, -200], "turn": { "axis": [0, 1, 0], "degrees": 45, "at": [0, 0, 159] } },
+            [110, 0, 0],
+            [0, 0, 0]
+          ],
+          "end": "Flush"
+        },
+        {
+          "what": "front-rail",
+          "path": [
+            { "move": [-196, -227, 0], "turn": { "axis": [0, 0, 1], "degrees": -90, "at": [0, -183, 420] } },
+            { "move": [70, -120, 0], "turn": { "axis": [0, 0, 1], "degrees": -45, "at": [0, -183, 420] } },
+            [70, 0, 0],
+            [0, 0, 0]
+          ],
+          "end": "Flush",
+          "view": { "turn": 32, "tilt": 32, "on": ["left-side", "shelf"], "zoom": 0.8 },
+          "again": [
+            {
+              "what": "back-rail",
+              "path": [
+                { "move": [-196, 227, 0], "turn": { "axis": [0, 0, 1], "degrees": 90, "at": [0, 183, 420] } },
+                { "move": [70, 120, 0], "turn": { "axis": [0, 0, 1], "degrees": 45, "at": [0, 183, 420] } },
+                [70, 0, 0],
+                [0, 0, 0]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Put the right side on",
+      "text": "Lift the right side, turn it over and lower it onto the shelf and the cross rails. Guide the dowels and the cam bolts into their holes, then press it down.",
+      "notes": [{ "kind": "tip", "text": "Guide the dowels in one after the other; do not force the last one." }],
+      "show": ["frame"],
+      "view": { "turn": 24, "tilt": 24, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "right-side",
+          "path": [
+            { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [0, 0, -25] } },
+            { "move": [260, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [0, 0, -25] } },
+            [110, 0, 0],
+            [0, 0, 0]
+          ],
+          "seconds": 4,
+          "end": "Flush"
+        }
+      ]
+    },
+    {
+      "title": "Lock the cams",
+      "text": "Reach in from the open top. Turn each cam clockwise half a turn with the screwdriver until it holds.",
+      "notes": [{ "kind": "warning", "text": "Stop as soon as the cam is tight. Forcing it breaks the rail." }],
+      "view": { "turn": -52, "tilt": 24 },
+      "moves": [
+        {
+          "what": "cam-back-left",
+          "from": { "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+          "end": "Tight",
+          "view": { "turn": -52, "tilt": 24, "on": ["cross-rail-back"], "zoom": 0.9 },
+          "again": [
+            {
+              "what": "cam-back-right",
+              "from": { "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } }
+            },
+            {
+              "what": "cam-front-right",
+              "from": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
+              "view": { "turn": -128, "tilt": 24, "on": ["cross-rail-front"], "zoom": 0.9 }
+            },
+            {
+              "what": "cam-front-left",
+              "from": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Stand the frame up",
+      "text": "Hold the frame by both sides and tip it over the feet of the left side until it stands on all four legs.",
+      "view": { "turn": 24, "tilt": 20, "zoom": 1.15 },
+      "moves": [
+        {
+          "what": "frame",
+          "from": { "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-205, 0, 0] } },
+          "seconds": 3
+        }
+      ]
+    },
+    {
+      "title": "Glue the top on",
+      "text": "Put a drop of glue on each of the four dowels. Lift the top, set it on the dowels and press it down.",
+      "view": { "turn": 24, "tilt": 26, "zoom": 1.15 },
+      "moves": [
+        {
+          "what": "top",
+          "legs": [{ "by": [0, 0, 560], "do": "lift" }, { "by": [-500, 0, 0] }, { "by": [0, 0, -110] }],
+          "end": "glue",
+          "glue": { "at": [[-183, -183, 465], [183, -183, 465], [183, 183, 465], [-183, 183, 465]] }
+        }
+      ]
+    }
+  ]
+}

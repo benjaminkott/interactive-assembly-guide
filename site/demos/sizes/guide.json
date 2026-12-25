@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Coat rail",
+  "variants": ["short", "long"],
+  "parts": {
+    "Rail": { "box": [[-200, 0, 0], [200, 20, 60]], "color": "#d9b98a" },
+    "Peg 1": { "name": "Peg", "box": [[-160, -40, 25], [-144, 0, 41]], "color": "#b98a57" },
+    "Peg 2": { "name": "Peg", "box": [[-8, -40, 25], [8, 0, 41]], "color": "#b98a57" },
+    "Peg 3": { "name": "Peg", "box": [[144, -40, 25], [160, 0, 41]], "color": "#b98a57" },
+    "Peg 4": { "name": "Peg", "box": [[-84, -40, 25], [-68, 0, 41]], "color": "#b98a57" },
+    "Peg 5": { "name": "Peg", "box": [[68, -40, 25], [84, 0, 41]], "color": "#b98a57" }
+  },
+  "changes": [{ "for": ["short"], "without": ["Peg 4", "Peg 5"] }],
+  "steps": [
+    { "title": "Set the rail down", "text": "Put the rail on the table, on its long edge.", "moves": [{ "what": "Rail", "from": [0, -120, 0] }] },
+    {
+      "title": "Push the pegs in",
+      "text": "Push each peg into the front of the rail.",
+      "moves": [
+        { "what": "Peg 1", "path": [[0, -60, -25], [0, -60, 0], [0, 0, 0]], "again": ["Peg 2", "Peg 3"] },
+        { "what": "Peg 4", "path": [[0, -60, -25], [0, -60, 0], [0, 0, 0]], "again": ["Peg 5"], "for": ["long"] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Shelf Hook",
+  "intro": "A plate, a hook that turns into it, and two screws.",
+  "supplies": [
+    {
+      "name": "Screwdriver"
+    }
+  ],
+  "parts": {
+    "plate": {
+      "name": "Plate",
+      "file": "plate.stl",
+      "color": "#3f6f8f"
+    },
+    "hook": {
+      "name": "Hook",
+      "file": "hook.stl",
+      "color": "#e0b04a"
+    },
+    "screw-1": {
+      "name": "Screw 4 × 20",
+      "file": "screw-top.stl",
+      "color": "#8d9299",
+      "kind": "bought"
+    },
+    "screw-2": {
+      "name": "Screw 4 × 20",
+      "file": "screw-bottom.stl",
+      "color": "#8d9299",
+      "kind": "bought"
+    },
+    "shelf": {
+      "name": "Shelf",
+      "box": [
+        [-60, 0, -60],
+        [60, 18, 60]
+      ],
+      "color": "#d9c7a3",
+      "kind": "context"
+    }
+  },
+  "steps": [
+    {
+      "title": "Screw the plate on",
+      "text": "Hold the plate against the shelf and drive both screws in.",
+      "show": [
+        "shelf",
+        "plate",
+        "screw-1",
+        "screw-2"
+      ],
+      "view": {
+        "turn": 35,
+        "tilt": 20
+      },
+      "moves": [
+        {
+          "what": "plate",
+          "from": [0, -40, 0]
+        },
+        {
+          "what": "screw-1",
+          "legs": [
+            {
+              "by": [0, 25, 0],
+              "do": "insert"
+            },
+            {
+              "by": [0, 20, 0],
+              "turn": {
+                "axis": [0, -1, 0],
+                "degrees": -1080,
+                "at": [0, 0, 22]
+              },
+              "do": "turn",
+              "seconds": 2.5
+            }
+          ],
+          "end": "screw",
+          "again": [
+            {
+              "what": "screw-2",
+              "legs": [
+                {
+                  "by": [0, 25, 0],
+                  "do": "insert"
+                },
+                {
+                  "by": [0, 20, 0],
+                  "turn": {
+                    "axis": [0, -1, 0],
+                    "degrees": -1080,
+                    "at": [0, 0, -22]
+                  },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Turn the hook in",
+      "text": "Push the hook in lying on its side, then turn it a quarter until it clicks.",
+      "notes": [
+        {
+          "kind": "warning",
+          "text": "Do not turn it further: the stop breaks."
+        }
+      ],
+      "moves": [
+        {
+          "what": "hook",
+          "legs": [
+            {
+              "by": [0, 50, 0],
+              "do": "insert"
+            },
+            {
+              "turn": {
+                "axis": [0, 1, 0],
+                "degrees": -90
+              },
+              "do": "turn"
+            }
+          ],
+          "end": "click"
+        }
+      ],
+      "marks": [
+        {
+          "on": "hook",
+          "at": [0, -26, 20],
+          "text": "This end points up"
+        }
+      ]
+    }
+  ]
+}

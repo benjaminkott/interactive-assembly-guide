@@ -1,0 +1,227 @@
+{
+  "$schema": "../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Toy harbour",
+  "intro": "A harbour of wooden parts, with a boat and a lighthouse. Each chapter takes a few minutes, and you can stop after any of them.",
+  "model": "toy-harbour.glb",
+  "parts": {
+    "Water": { "explode": [0, 0, 0] },
+    "Hull": { "explode": [0, -90, 0] },
+    "Quay, left": { "name": "Quay stone" },
+    "Quay, right": { "name": "Quay stone" },
+    "Bollard 1": { "name": "Bollard" },
+    "Bollard 2": { "name": "Bollard" },
+    "Bollard 3": { "name": "Bollard" },
+    "Ring 1": { "name": "Large white ring" },
+    "Ring 2": { "name": "Red ring" },
+    "Ring 3": { "name": "Small white ring" }
+  },
+  "groups": { "boat": { "name": "Boat", "parts": ["Hull", "Cabin", "Cabin roof", "Mast", "Flag"] } },
+  "supplies": [{ "name": "Wood glue" }],
+  "choices": [
+    {
+      "title": "Which roof does the lighthouse get?",
+      "ways": [
+        { "name": "pointed", "title": "Pointed, in red", "parts": ["Pointed roof"] },
+        { "name": "round", "title": "Round, in green", "parts": ["Round roof"] }
+      ]
+    },
+    {
+      "title": "Do you want the crane?",
+      "ways": [
+        {
+          "name": "crane",
+          "title": "With the crane",
+          "text": "It lifts things out of the boat.",
+          "parts": ["Crane foot", "Crane tower", "Crane arm", "Hook"]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "chapter": { "title": "The quay", "text": "Everything else stands on it or in front of it." },
+      "title": "Set the quay on the water",
+      "text": "Lay the water, the blue plate, in front of you. Glue both stones along its back edge.",
+      "view": { "turn": 28, "tilt": 30 },
+      "show": ["Water", "Quay, left", "Quay, right"],
+      "moves": [
+        { "what": "Water", "from": [0, -160, 0] },
+        {
+          "what": "Quay, left",
+          "path": [[0, 85, -6], [0, 85, 30], [0, 0, 30], [0, 0, 0]],
+          "end": "glue",
+          "again": ["Quay, right"]
+        }
+      ]
+    },
+    {
+      "title": "Hang the ladder on",
+      "text": "Take the ladder from the water. It goes to the front of the left stone and stands on the water.",
+      "moves": [
+        {
+          "what": "Ladder",
+          "path": [
+            {
+              "move": [0, -50, -11.2],
+              "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [-49, 19.8, 21] },
+              "do": "lift"
+            },
+            { "move": [0, -25, 12], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue"
+        }
+      ]
+    },
+    {
+      "title": "Put the bollards on",
+      "text": "The boats are tied to them. They stand along the front edge.",
+      "moves": [
+        {
+          "what": "Bollard 1",
+          "path": [[0, -50, -24], [0, -50, 20], [0, 0, 20], [0, 0, 0]],
+          "end": "glue",
+          "again": ["Bollard 2", "Bollard 3"]
+        }
+      ]
+    },
+    {
+      "chapter": { "title": "The boat", "text": "You build it on its own and launch it at the end.", "makes": "boat" },
+      "title": "Put the cabin on the hull",
+      "text": "Take the hull and set it down. Glue the cabin on at its back, away from the point.",
+      "view": { "turn": 32, "tilt": 26 },
+      "show": ["Hull", "Cabin"],
+      "moves": [
+        { "what": "Hull", "from": [-80, 0, 0] },
+        { "what": "Cabin", "path": [[0, -48, -14], [0, -48, 20], [0, 0, 20], [0, 0, 0]], "end": "glue" }
+      ]
+    },
+    {
+      "title": "Put the roof on the cabin",
+      "text": "It stands out by the same width on every side.",
+      "moves": [{ "what": "Cabin roof", "path": [[0, -50, -32], [0, -50, 20], [0, 0, 20], [0, 0, 0]], "end": "glue" }]
+    },
+    {
+      "title": "Set up the mast and the flag",
+      "text": "Glue the mast in front of the cabin, then the flag to its top.",
+      "moves": [
+        {
+          "what": "Mast",
+          "path": [
+            { "move": [0, -38, -38], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [10, -32, 46] }, "do": "lift" },
+            [0, -38, 20],
+            { "move": [0, 0, 40], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue"
+        },
+        {
+          "what": "Flag",
+          "path": [
+            {
+              "move": [0, -54, -44.4],
+              "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [-1.5, -32, 51] },
+              "do": "lift"
+            },
+            [0, -54, 10],
+            { "move": [-35, 0, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue",
+          "glue": { "at": [[8, -32, 48], [8, -32, 54]] }
+        }
+      ]
+    },
+    {
+      "title": "Launch the boat",
+      "text": "Set it on the water in front of the quay. It is not glued, so that it can sail.",
+      "view": { "turn": 28, "tilt": 30 },
+      "moves": [{ "what": "boat", "path": [[0, -95, -6], [0, -95, 12], [0, 0, 12], [0, 0, 0]] }]
+    },
+    {
+      "chapter": { "title": "The lighthouse", "text": "It grows from the bottom up." },
+      "title": "Glue the foot to the quay",
+      "text": "It stands on the right, as far from the front as from the back.",
+      "view": { "turn": 24, "tilt": 20 },
+      "moves": [
+        { "what": "Lighthouse foot", "path": [[80, 0, -30], [80, 0, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" }
+      ]
+    },
+    {
+      "title": "Stack the three rings",
+      "text": "The largest one is at the bottom, the red one in the middle.",
+      "moves": [
+        { "what": "Ring 1", "path": [[80, 5, -39], [80, 5, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" },
+        { "what": "Ring 2", "path": [[80, -35, -63], [80, -35, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" },
+        { "what": "Ring 3", "path": [[80, -72, -87], [80, -72, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" }
+      ]
+    },
+    {
+      "title": "Put the lantern on",
+      "text": "First the dark gallery, then the lantern in its middle.",
+      "moves": [
+        { "what": "Gallery", "path": [[80, 0, -111], [80, 0, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" },
+        { "what": "Lantern", "path": [[80, -40, -114], [80, -40, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" }
+      ]
+    },
+    {
+      "title": "Put the pointed roof on",
+      "text": "Leave it without glue if you want to look into the lantern.",
+      "moves": [{ "what": "Pointed roof", "path": [[80, 0, -127], [80, 0, 25], [0, 0, 25], [0, 0, 0]] }]
+    },
+    {
+      "title": "Put the round roof on",
+      "text": "Leave it without glue if you want to look into the lantern.",
+      "moves": [{ "what": "Round roof", "path": [[80, 0, -127], [80, 0, 25], [0, 0, 25], [0, 0, 0]] }]
+    },
+    {
+      "chapter": { "title": "The crane", "text": "It stands on the left end of the quay." },
+      "title": "Put up the tower",
+      "text": "Glue the foot down first, then the tower into its middle.",
+      "view": { "turn": -30, "tilt": 22 },
+      "moves": [
+        { "what": "Crane foot", "path": [[-75, 0, -30], [-75, 0, 25], [0, 0, 25], [0, 0, 0]], "end": "glue" },
+        {
+          "what": "Crane tower",
+          "path": [
+            {
+              "move": [-75, -78, -65.5],
+              "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [-74, 56, 70.5] },
+              "do": "lift"
+            },
+            { "move": [0, 0, 40], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue"
+        }
+      ]
+    },
+    {
+      "title": "Lay the arm on",
+      "text": "Its long end reaches out over the boat.",
+      "moves": [{ "what": "Crane arm", "path": [[-75, 0, -104], [-75, 0, 20], [0, 0, 20], [0, 0, 0]], "end": "glue" }]
+    },
+    {
+      "title": "Hang the hook on",
+      "text": "It goes to the end of the arm.",
+      "moves": [
+        {
+          "what": "Hook",
+          "path": [
+            {
+              "move": [-75, 0, -81],
+              "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [-74, -34, 85] },
+              "do": "lift"
+            },
+            { "move": [0, 0, -30], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue"
+        }
+      ]
+    }
+  ],
+  "finish": { "title": "The harbour is open", "text": "The boat may come in." }
+}

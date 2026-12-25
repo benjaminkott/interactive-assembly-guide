@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://benjaminkott.github.io/interactive-assembly-guide/get-started.html
+    about: How to install the package, write a guide and put it on a page.

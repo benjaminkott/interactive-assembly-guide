@@ -1,0 +1,159 @@
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Weather Sensor",
+  "intro": "An ESP32 board reads temperature, humidity and air pressure from a BME280 sensor, in a small printed case.\nBoth boards have their pins on the upper side. Many ESP32 boards are sold with the pins on the underside or not soldered: take one without and solder them in from above.",
+  "model": "esp32-sensor.glb",
+  "parts": {
+    "base": { "name": "Base", "explode": [0, 0, 0] },
+    "hood": { "name": "Hood", "explode": [0, 0, 105] },
+    "esp32": {
+      "name": "ESP32 board",
+      "kind": "bought",
+      "pins": [
+        {
+          "names": [
+            "3V3",
+            "EN",
+            "VP",
+            "VN",
+            "IO34",
+            "IO35",
+            "IO32",
+            "IO33",
+            "IO25",
+            "IO26",
+            "IO27",
+            "IO14",
+            "IO12",
+            "GND",
+            "IO13",
+            "D2",
+            "D3",
+            "CMD",
+            "5V"
+          ],
+          "at": [2.86, 12.7, 9.1],
+          "by": [-2.54, 0, 0]
+        },
+        {
+          "names": [
+            "GND#2",
+            "IO23",
+            "IO22",
+            "TX",
+            "RX",
+            "IO21",
+            "GND#3",
+            "IO19",
+            "IO18",
+            "IO5",
+            "IO17",
+            "IO16",
+            "IO4",
+            "IO0",
+            "IO2",
+            "IO15",
+            "D1",
+            "D0",
+            "CLK"
+          ],
+          "at": [2.86, -12.7, 9.1],
+          "by": [-2.54, 0, 0]
+        }
+      ]
+    },
+    "esp32-pin-strips": { "kind": "bought" },
+    "esp32-pins": { "kind": "bought" },
+    "esp32-module": { "kind": "bought" },
+    "esp32-shield": { "kind": "bought" },
+    "esp32-usb": { "kind": "bought" },
+    "esp32-buttons": { "kind": "bought" },
+    "esp32-chips": { "kind": "bought" },
+    "bme280": {
+      "name": "BME280 sensor",
+      "kind": "bought",
+      "pins": [{ "names": ["VIN", "GND", "SCL", "SDA"], "at": [37.5, 3.81, 9.1], "by": [0, -2.54, 0] }]
+    },
+    "bme280-pin-strip": { "kind": "bought" },
+    "bme280-pins": { "kind": "bought" },
+    "bme280-chip": { "kind": "bought" },
+    "usb-plug": {
+      "name": "USB cable",
+      "kind": "bought",
+      "pins": [{ "names": ["cable"], "at": [-73.4, 0, 7.95], "out": [-1, 0, 0], "kind": "fixed" }]
+    }
+  },
+  "groups": {
+    "board": {
+      "name": "ESP32 board",
+      "parts": [
+        "esp32",
+        "esp32-pin-strips",
+        "esp32-pins",
+        "esp32-module",
+        "esp32-shield",
+        "esp32-usb",
+        "esp32-buttons",
+        "esp32-chips"
+      ]
+    },
+    "sensor": { "name": "BME280 sensor", "parts": ["bme280", "bme280-pin-strip", "bme280-pins", "bme280-chip"] }
+  },
+  "wires": [{ "from": "usb-plug.cable", "to": [-130, -22, 2], "color": "black", "thick": 3.6 }],
+  "steps": [
+    {
+      "title": "Lay the ESP32 board in",
+      "text": "Take the base and set it down. Lay the ESP32 board on its two rails, between the rims, the USB socket to the open end.",
+      "show": ["base", "board"],
+      "view": { "turn": 28, "tilt": 38 },
+      "moves": [
+        { "what": "base", "from": [0, -90, 0] },
+        { "what": "board", "path": [[0, 48, -4.1], [0, 48, 30], [0, 0, 30], [0, 0, 0]] }
+      ]
+    },
+    {
+      "title": "Lay the sensor in",
+      "text": "Its row of pins points to the ESP32 board.",
+      "notes": [
+        "It is the board with four pins: VIN, GND, SCL and SDA. One with six pins works too; its last two stay free."
+      ],
+      "moves": [{ "what": "sensor", "path": [[0, 40, -4.1], [0, 40, 30], [0, 0, 30], [0, 0, 0]] }]
+    },
+    {
+      "title": "Connect the power",
+      "text": "Push one plug of each wire onto its pin on the ESP32 board, the other one onto its pin on the sensor.",
+      "notes": [
+        {
+          "kind": "warning",
+          "text": "Unplug USB before you connect anything. A plug on the wrong pin can destroy both boards: read the name at each pin."
+        }
+      ],
+      "moves": [
+        { "wire": { "from": "esp32.3V3", "to": "bme280.VIN", "color": "red" } },
+        { "wire": { "from": "esp32.GND#2", "to": "bme280.GND", "color": "black" } }
+      ]
+    },
+    {
+      "title": "Connect the data lines",
+      "text": "IO22 goes to SCL, IO21 to SDA. Some boards write GPIO21 and GPIO22, or only 21 and 22.",
+      "moves": [
+        { "wire": { "from": "esp32.IO22", "to": "bme280.SCL", "color": "yellow" } },
+        { "wire": { "from": "esp32.IO21", "to": "bme280.SDA", "color": "blue" } }
+      ]
+    },
+    {
+      "title": "Put the hood on",
+      "text": "Compare all four wires with the wiring table on the first page. Then lower the hood straight down over the base, the opening at the USB socket.",
+      "notes": ["Lay the wires between the boards, so that nothing is pinched at the rim."],
+      "view": { "turn": -30, "tilt": 28 },
+      "moves": [{ "what": "hood", "path": [[0, 58, -2], [0, 58, 42], [0, 0, 42], [0, 0, 0]] }]
+    },
+    {
+      "title": "Plug USB in",
+      "text": "The cable goes through the opening into the socket of the ESP32 board. The board starts at once.",
+      "view": { "turn": -48, "tilt": 24 },
+      "moves": [{ "what": "usb-plug", "from": [-30, 0, 0] }]
+    }
+  ]
+}

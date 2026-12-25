@@ -1,0 +1,162 @@
+/* The look of the site, and only what the library has no element for. */
+@import "../site/bk.css";
+:root {
+  --bk-app-header-width: 100%;
+  --bk-page-fluid: 0;
+}
+guide-editor {
+  display: contents;
+}
+guide-editor .mark-place {
+  width: 26px;
+  height: 26px;
+  background: none;
+}
+.list {
+  --bk-panel-padding: var(--bk-space-3);
+  --bk-item-text-min: 4rem;
+}
+/* What is chosen is seen by its colour; a box would read as "checked". */
+.steps bk-item::part(box) {
+  display: none;
+}
+bk-segmented[slot="toolbar"],
+.onward {
+  flex: 1;
+  min-width: 0;
+}
+guide-editor .file {
+  min-width: 0;
+  max-width: 40ch;
+}
+guide-editor h1 {
+  margin: 0;
+  font-size: var(--bk-text-3xl);
+  line-height: 1.2;
+}
+guide-editor h2 {
+  margin: 0;
+  font-size: var(--bk-text-lg);
+  font-weight: var(--bk-weight-semibold);
+}
+guide-editor h3 {
+  margin: 0;
+  font-size: var(--bk-text-md);
+  font-weight: var(--bk-weight-semibold);
+}
+guide-editor h4 {
+  margin: 0;
+  font-size: var(--bk-text-sm);
+  font-weight: var(--bk-weight-semibold);
+}
+guide-editor section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: var(--bk-space-2);
+}
+guide-editor section > bk-menu {
+  justify-self: start;
+}
+.welcome {
+  max-width: 620px;
+  margin-inline: auto;
+  padding: var(--bk-space-12) var(--bk-space-6);
+}
+
+/* The first page: each example with its picture, and no text below 14 px. */
+.examples {
+  --bk-item-media-size: 96px;
+  --bk-item-media-ratio: 4 / 3;
+}
+guide-editor .example img {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+}
+
+/* Small pictures of the parts, beside their names. */
+bk-item-group {
+  --bk-item-media-size: 34px;
+  --bk-item-media-ratio: 1;
+}
+guide-editor img,
+guide-editor .blank {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--bk-radius-sm);
+  background: light-dark(#e9e9ec, #969aa3);
+}
+guide-editor .blank {
+  display: grid;
+  place-items: center;
+  background: var(--bk-layer-sunken-bg);
+}
+/* How a step ends, in the list. */
+guide-editor .end {
+  width: 60px;
+  height: 45px;
+}
+.steps {
+  --bk-item-media-size: 45px;
+}
+.lead {
+  display: flex;
+  align-items: center;
+  gap: var(--bk-space-2);
+}
+.no {
+  min-width: 1.4em;
+  text-align: end;
+  font-size: var(--bk-text-sm);
+  color: var(--bk-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sight {
+  flex: 1;
+  min-width: 0;
+}
+.nodes {
+  --bk-item-text-min: 3rem;
+}
+.stage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px auto;
+  gap: var(--bk-space-2);
+  align-items: end;
+}
+/* Where the panes are narrow the words of a step and of a movement come first. */
+@media (max-width: 1200px) {
+  guide-editor .end {
+    width: 44px;
+    height: 33px;
+  }
+  .way {
+    --bk-surface-padding: var(--bk-space-3);
+    padding: var(--bk-space-3);
+  }
+  .stage-row {
+    grid-template-columns: minmax(0, 1fr) 80px auto;
+    gap: var(--bk-space-1);
+  }
+}
+.name-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 3em;
+  gap: var(--bk-space-3);
+  align-items: center;
+}
+bk-alert ul {
+  margin: var(--bk-space-2) 0 0;
+  padding-inline-start: 1.2em;
+}
+.preview assembly-guide {
+  display: block;
+  height: 100%;
+  min-height: 60svh;
+}
+/* Hints are quiet: one line each, and as long as it has to be. */
+.hints {
+  display: grid;
+  gap: var(--bk-space-1);
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Footstool",
+  "intro": "Four boards and six screws. Lay them out, then start.",
+  "model": "stool.glb",
+  "parts": {
+    "Screw 1": { "name": "Screw 4 × 35", "kind": "bought" },
+    "Screw 2": { "name": "Screw 4 × 35", "kind": "bought" },
+    "Screw 3": { "name": "Screw 4 × 35", "kind": "bought" },
+    "Screw 4": { "name": "Screw 4 × 35", "kind": "bought" },
+    "Screw 5": { "name": "Screw 4 × 35", "kind": "bought" },
+    "Screw 6": { "name": "Screw 4 × 35", "kind": "bought" }
+  },
+  "supplies": [{ "name": "Screwdriver" }],
+  "steps": [
+    {
+      "title": "Set the sides and the rail down",
+      "text": "Stand the left side on the floor. Put the rail against it, near the back, then the right side.",
+      "show": ["Left side", "Rail", "Right side"],
+      "moves": [
+        { "what": "Left side", "from": [-90, 0, 0] },
+        { "what": "Rail", "from": [0, -150, 0] },
+        { "what": "Right side", "from": [110, 0, 0] }
+      ]
+    },
+    {
+      "title": "Screw the rail to the sides",
+      "text": "Turn one screw through each side into the rail.",
+      "view": { "turn": 8, "tilt": 18 },
+      "moves": [
+        { "what": "Screw 1", "path": [[-60, 0, -25.8], [-60, 0, 0], [0, 0, 0]], "end": "screw" },
+        { "what": "Screw 2", "path": [[60, 0, -25.8], [60, 0, 0], [0, 0, 0]], "end": "screw" }
+      ]
+    },
+    {
+      "title": "Set the top on the sides",
+      "view": { "turn": 35, "tilt": 24 },
+      "text": "Put the top on. The four holes lie over the sides.",
+      "moves": [{ "what": "Top", "legs": [{ "by": [0, 0, 270] }, { "by": [-380, 0, 0] }, { "by": [0, 0, -68] }] }]
+    },
+    {
+      "title": "Screw the top on",
+      "text": "Put the four screws into the holes. Turn them in until their heads are flush.",
+      "moves": [
+        {
+          "what": "Screw 3",
+          "from": [0, 0, 25],
+          "end": "screw",
+          "again": ["Screw 4", "Screw 5", "Screw 6"]
+        }
+      ]
+    }
+  ]
+}

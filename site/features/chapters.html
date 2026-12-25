@@ -1,0 +1,92 @@
+<!-- title: Chapters in 3D assembly instructions -->
+<!-- description: Divide a long guide into chapters with their own parts. Prepare the model, write guide.json and correct common problems. -->
+  <bk-page-section heading="Chapters" level="1" description="A chapter is a section of a long guide, with its own parts and its own step numbers.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="examples/toy-harbour/guide.json" step="0"></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use chapters">
+    <div class="text">
+      <p>Use chapters for a guide of about 25 steps or more, or for a product with things that you build on their own.</p>
+      <p>The reader sees a list of the chapters and can stop at the end of one. The player continues there the next time.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model">
+    <div class="text"><ul>
+      <li>Model each part in its final position, as for every guide.</li>
+      <li>For a thing that you build on its own, such as a boat, give each of its parts its own object.</li>
+      <li>Put these parts in a group in <code>guide.json</code>. The model needs no group.</li>
+    </ul></div>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write chapters">
+    <div class="text"><ol>
+      <li>Write <code>chapter</code> on the first step of each chapter. The first step of the guide must have one.</li>
+      <li>For a thing that you build on its own, write its group in <code>makes</code>. Then move the group to its place in a later step of the chapter.</li>
+    </ol></div>
+    <!-- json: examples/toy-harbour groups.boat steps.3 -->
+    <bk-cluster><bk-button icon="download" href="examples/toy-harbour/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <h3>A chapter, in <code>chapter</code> of a step</h3>
+    <bk-table class="options" label="Options for a chapter" surface><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>chapter</code></th><td>The title of the chapter, if you need no other option.</td><td><bk-code variant="plain" data-language="json">"chapter": "The quay"</bk-code></td></tr>
+        <tr><th scope="row"><code>title</code></th><td>What the reader builds. Name the thing, not the work.</td><td><bk-code variant="plain" data-language="json">"chapter": { "title": "The boat" }</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="More options for a chapter">
+        <bk-table class="options" label="More options for a chapter" flush><table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>text</code></th><td>A sentence on the first page of the chapter.</td><td><bk-code variant="plain" data-language="json">"text": "It grows upward."</bk-code></td></tr>
+            <tr><th scope="row"><code>makes</code></th><td>A group that you build on its own.</td><td><bk-code variant="plain" data-language="json">"makes": "boat"</bk-code></td></tr>
+            <tr><th scope="row"><code>for, not</code></th><td>The sizes or ways that have the chapter.</td><td><bk-code variant="plain" data-language="json">"for": ["crane"]</bk-code></td></tr>
+          </tbody>
+        </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Options of the commands">
+        <bk-table class="options flags" label="Options of the commands" flush><table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>--chapter</code></th><td><code>look</code>, <code>sheet</code>, <code>film</code> and <code>markdown</code> take only this chapter.</td><td><bk-code variant="plain">--chapter 2</bk-code></td></tr>
+            <tr><th scope="row"><code>#chapter-</code></th><td>An address that opens a step, where the player has <code>hash</code>.</td><td><bk-code variant="plain">#chapter-2-step-3</bk-code></td></tr>
+          </tbody>
+        </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="The first step has no chapter">
+        <bk-code wrap>steps.0.chapter: a chapter begins later, so the first step has to begin one too</bk-code>
+        <p>Add <code>chapter</code> to the first step.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The group of makes is not there">
+        <bk-code wrap>steps.3.chapter.makes: "boats" is no group</bk-code>
+        <p>Write the name of a group from <code>groups</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The group is never put in its place">
+        <bk-code wrap>! steps.3.chapter: no step moves "boat" to its place: it is alone to the end of the chapter, and after that it is there at once; move the group where it is put in</bk-code>
+        <p>Add a movement of the group in a later step.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A chapter is too long">
+        <bk-code wrap>! steps.0.chapter: 33 steps are much for one chapter; begin another one on the way</bk-code>
+        <p>Begin another chapter. A chapter of 5 to 20 steps is good.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A long guide has no chapters">
+        <bk-code wrap>! 55 steps are much in one row; give the first step of each part of the work a chapter</bk-code>
+        <p>Add <code>chapter</code> to the first step of each part of the work.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The command does not know the chapter">
+        <bk-code wrap>--chapter is a number from 1 to 4</bk-code>
+        <p>Count the chapters from 1.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

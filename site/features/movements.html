@@ -1,0 +1,127 @@
+<!-- title: Movements in 3D assembly instructions -->
+<!-- description: Show how each part gets to its place: straight, in stages, with a turn or a click. Prepare the model and write the movements in guide.json. -->
+  <bk-page-section heading="Movements" level="1" description="A movement shows how a part gets to its place.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="site/demos/moves/guide.json" step="2" hash></assembly-guide></div>
+    <bk-cluster><bk-button size="sm" href="#step-2">2 Straight</bk-button><bk-button size="sm" href="#step-3">3 Stages</bk-button><bk-button size="sm" href="#step-4">4 Turn</bk-button><bk-button size="sm" href="#step-5">5 Click</bk-button><bk-button size="sm" href="#step-6">6 Two at once</bk-button></bk-cluster>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use movements">
+    <div class="text">
+      <p>Give each part a movement in the step where it comes. A part without a movement is just there, and the reader does not know from where.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model" description="Model each part where it is in the complete product. Do not model the way.">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <ol>
+          <li>Make each part a separate object. A movement ends at the position of this object.</li>
+          <li>Read the directions from the picture. All numbers are millimetres.</li>
+          <li>For a turn, you need a point on the axis. Run the command <code>parts</code> and take it from the corners of the part.</li>
+        </ol>
+      </div>
+      <figure class="axes"><!-- drawing: axes --></figure>
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write a movement">
+    <div class="text"><p>Most movements are one straight way. Write the part in <code>what</code> and its start in <code>from</code>. Here the divider starts 55 mm above its place.</p></div>
+    <!-- json: moves steps.1 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/moves/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="In stages">
+        <div class="text"><p>Write <code>legs</code> when the hand changes direction. Each stage says how far the part goes. The last stage ends in the final position. See step 3 of the player above.</p></div>
+        <!-- json: moves steps.2 -->
+      </bk-accordion-item>
+      <bk-accordion-item heading="A turn">
+        <div class="text"><p>Write <code>turn</code> in a stage. The player shows a curved arrow and the angle. See step 4 of the player above.</p></div>
+        <!-- json: moves steps.3 -->
+      </bk-accordion-item>
+      <bk-accordion-item heading="A click at the end">
+        <div class="text"><p>Write <code>"end": "click"</code> where a part snaps in. The part stops before its place, then it snaps in. See step 5 of the player above.</p></div>
+        <!-- json: moves steps.4 -->
+      </bk-accordion-item>
+      <bk-accordion-item heading="Two parts at the same time">
+        <div class="text"><p>Write <code>with</code> when the reader moves two parts together, one in each hand. See step 6 of the player above.</p></div>
+        <!-- json: moves steps.5 -->
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <bk-table class="options" label="Options for a movement" surface data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>what</code></th><td>The part or the group that moves.</td><td><bk-code variant="plain" data-language="json">"what": "divider"</bk-code></td></tr>
+        <tr><th scope="row"><code>from</code></th><td>Where the part starts, counted from its final position.</td><td><bk-code variant="plain" data-language="json">"from": [0, 0, 55]</bk-code></td></tr>
+        <tr><th scope="row"><code>end</code></th><td>What the reader notices when the part is in place: <code>click</code>, <code>screw</code>, <code>glue</code> or a text of your own.</td><td><bk-code variant="plain" data-language="json">"end": "Flush"</bk-code></td></tr>
+        <tr><th scope="row"><code>view</code></th><td>The direction from which the reader sees the movement.</td><td><bk-code variant="plain" data-language="json">"view": { "turn": 30, "tilt": 25 }</bk-code></td></tr>
+        <tr><th scope="row"><code>seconds</code></th><td>The duration. Without this option the player calculates it from the distance.</td><td><bk-code variant="plain" data-language="json">"seconds": 2</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="Stages, paths and more parts">
+    <bk-table class="options" label="Options in place of from" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>legs</code></th><td>Stages, one after the other.</td><td><bk-code variant="plain" data-language="json">"legs": [{ "by": [0, 0, -40] }]</bk-code></td></tr>
+        <tr><th scope="row"><code>path</code></th><td>All positions of one flowing movement around corners.</td><td><bk-code variant="plain" data-language="json">"path": [[0, -40, 9], [0, 0, 9], [0, 0, 0]]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-table class="options" label="Options for more parts" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>with</code></th><td>Parts that move at the same time.</td><td><bk-code variant="plain" data-language="json">"with": [{ "what": "lid", "from": [0, 0, 9] }]</bk-code></td></tr>
+        <tr><th scope="row"><code>again</code></th><td>Equal parts, one after the other.</td><td><bk-code variant="plain" data-language="json">"again": ["knob"]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Options for a stage">
+    <bk-table class="options" label="Options for a stage" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>by</code></th><td>The distance of this stage.</td><td><bk-code variant="plain" data-language="json">"by": [0, 14, 0]</bk-code></td></tr>
+        <tr><th scope="row"><code>turn</code></th><td>A turn around an axis, in degrees. <code>at</code> is a point on the axis.</td><td><bk-code variant="plain" data-language="json">"turn": { "axis": [0, 1, 0], "degrees": -90 }</bk-code></td></tr>
+        <tr><th scope="row"><code>do</code></th><td>The word that the player shows: <code>insert</code>, <code>push</code>, <code>pull</code>, <code>press</code>, <code>turn</code> or a text.</td><td><bk-code variant="plain" data-language="json">"do": "push"</bk-code></td></tr>
+        <tr><th scope="row"><code>view</code></th><td>A different view from this stage on.</td><td><bk-code variant="plain" data-language="json">"view": { "turn": 30, "tilt": 25 }</bk-code></td></tr>
+        <tr><th scope="row"><code>seconds</code></th><td>The duration of this stage.</td><td><bk-code variant="plain" data-language="json">"seconds": 2</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="A movement has two ways">
+        <bk-code wrap>steps.1.moves.0: a movement has what and exactly one of from, legs, path and bend; or a wire alone</bk-code>
+        <p>Keep one of <code>from</code>, <code>legs</code>, <code>path</code> and <code>bend</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The name in “what” is not correct">
+        <bk-code wrap>steps.1.moves.0.what: "wall" is neither a part nor a group</bk-code>
+        <p>Use the name of a part or a group.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A turn has no axis">
+        <bk-code wrap>steps.3.moves.0.legs.1.turn.axis: [0, 0, 0] is no direction: an axis needs a length</bk-code>
+        <p>Write the direction of the axis, such as <code>[0, 1, 0]</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The word at the end is not the word of the player">
+        <bk-code wrap>! steps.4.moves.0.end: "Click" is shown as a text of your own; the player's word is "click", in the reader's language and with what happens then</bk-code>
+        <p>Write <code>click</code>, <code>glue</code> and <code>screw</code> in small letters.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The reader does not see the part">
+        <bk-code wrap>! steps.1.moves.0: "divider" moves but is not in show</bk-code>
+        <p>Add the part to <code>show</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A part jumps">
+        <bk-code wrap>! steps.5.moves.0: "knob" was seen at [0, 0, 0] and jumps to [0, 0, 9]; start there, or put it there with set</bk-code>
+        <p>The part is in its place from an earlier step. Remove this movement, or start it at <code>[0, 0, 0]</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A part has no movement">
+        <bk-code wrap>! steps.2: "lid" is there without having come; lay it beside with set, or let a first movement bring it, and name it in the text</bk-code>
+        <p>Add a movement for this part.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

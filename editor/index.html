@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide editor</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="editor.css" data-bk-tokens>
+  <script>
+    try { const theme = localStorage.getItem("assembly-guide-theme"); if (theme) document.documentElement.dataset.theme = theme; } catch {}
+  </script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <guide-editor></guide-editor>
+  <noscript>The guide editor needs JavaScript.</noscript>
+</body>
+</html>

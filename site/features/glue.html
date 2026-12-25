@@ -1,0 +1,103 @@
+<!-- title: Glue in 3D assembly instructions -->
+<!-- description: Show where the glue goes before the part. Prepare the model, write the glue in guide.json, and correct common problems. -->
+  <bk-page-section heading="Glue" level="1" description="The player shows where the glue goes, and then the part that goes on it.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="site/demos/glue/guide.json" step="2"></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use glue">
+    <div class="text">
+      <p>Use it where the reader glues two parts: a badge in its seat, a block on a board, a rail along an edge.</p>
+      <p>The player shows a film on the whole face, drops, or a line.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model" description="Model the parts in their final positions. Do not model the glue.">
+    <div class="text">
+      <ul>
+        <li>Make each part a separate object in the model file.</li>
+        <li>For a film on the whole face, make the two faces flat. They touch, or the gap is at most 0.4 mm.</li>
+        <li>Drops and lines need a position on the face that gets the glue.</li>
+      </ul>
+    </div>
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <h3>Find the positions for drops</h3>
+        <ol>
+          <li>Run the command <code>parts</code> with the folder of your guide. It shows two opposite corners of each part, in millimetres: to the right, to the back and up.</li>
+          <li>The height of the face is the top of the board: 10.</li>
+          <li>Take the corners of the pen block. Move each one 5 mm to the inside.</li>
+          <li>Write the four positions as <code>at</code>.</li>
+        </ol>
+      </div>
+      <figure class="drawing"><!-- drawing: glue --></figure>
+    </bk-grid>
+    <bk-code variant="terminal">$ assembly-guide parts guide
+part   board  [-65, -42.5, 0] to [65, 42.5, 10]  size [130, 85, 10]
+part   block  [26, -4, 10] to [56, 30, 34]  size [30, 34, 24]</bk-code>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write the glue">
+    <div class="text"><ol>
+      <li>Write the glue in the list <code>supplies</code>.</li>
+      <li>Write <code>"end": "glue"</code> in the movement of the part.</li>
+      <li>For drops or a line, add <code>glue</code>. Say the same in the text of the step.</li>
+    </ol></div>
+    <!-- json: glue supplies steps.2 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/glue/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <bk-table class="options" label="Options for glue" surface data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>end</code></th><td>The movement ends with glue. Without <code>glue</code>, the glue covers the whole face on which the part lies.</td><td><bk-code variant="plain" data-language="json">"end": "glue"</bk-code></td></tr>
+        <tr><th scope="row"><code>at</code></th><td>Drops of glue, one at each position.</td><td><bk-code variant="plain" data-language="json">"glue": { "at": [[31, 1, 10]] }</bk-code></td></tr>
+        <tr><th scope="row"><code>line</code></th><td>One line of glue through these positions, from the first to the last.</td><td><bk-code variant="plain" data-language="json">"glue": { "line": [[0, 0, 10], [9, 0, 10]] }</bk-code></td></tr>
+        <tr><th scope="row"><code>hold</code></th><td>The time that the reader holds the part, in seconds. The player shows “Hold for 30 s”.</td><td><bk-code variant="plain" data-language="json">"glue": { "hold": 30 }</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="More options for glue">
+    <bk-table class="options" label="More options for glue" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>on</code></th><td>The part that gets the glue. Without this option it is the part onto which the movement goes. Name the moving part to put the glue on it.</td><td><bk-code variant="plain" data-language="json">"glue": { "on": "badge" }</bk-code></td></tr>
+        <tr><th scope="row"><code>view</code></th><td>The direction from which the reader sees the movement. Write it if a different part hides the glue.</td><td><bk-code variant="plain" data-language="json">"view": { "turn": 25, "tilt": 45 }</bk-code></td></tr>
+        <tr><th scope="row"><code>again</code></th><td>More equal parts, one after the other. The glue goes on for all of them first.</td><td><bk-code variant="plain" data-language="json">"again": ["block"]</bk-code></td></tr>
+        <tr><th scope="row"><code>with</code></th><td>More parts that move at the same time. The glue goes on for all of them first.</td><td><bk-code variant="plain" data-language="json">"with": [{ "what": "rail", "from": [0, 0, 9] }]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="The list of supplies is missing">
+        <bk-code wrap>! a step needs glue, but supplies is empty</bk-code>
+        <p>Add the glue to <code>supplies</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A movement has glue, but does not end with it">
+        <bk-code wrap>steps.2.moves.0.glue: a movement with glue ends with it: "end": "glue"</bk-code>
+        <p>Write <code>"end": "glue"</code> in this movement.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A movement has drops and a line">
+        <bk-code wrap>steps.3.moves.0.glue: glue has at for drops or line for a line, not both</bk-code>
+        <p>Remove <code>at</code> or <code>line</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The part under “on” does not exist">
+        <bk-code wrap>steps.2.moves.0.glue.on: "base" is neither a part nor a group</bk-code>
+        <p>Write the name of a part or a group.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A position is not on the part">
+        <bk-code wrap>! steps.2.moves.0: the player cannot show where the glue goes: the glue at [31, 1, 30] is 20 away from "board"</bk-code>
+        <p>Write the position on the face that gets the glue. Compare it with the numbers from <code>assembly-guide parts</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The player finds no face">
+        <bk-code wrap>! steps.1.moves.0: the player cannot show where the glue goes: no flat face of "badge" lies on another part; say where with glue.at or glue.line</bk-code>
+        <p>Make sure that the two faces are flat and touch in the model. If they do not, write <code>at</code> or <code>line</code>.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

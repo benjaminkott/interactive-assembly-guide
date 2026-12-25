@@ -1,0 +1,42 @@
+<!-- title: Make 3D assembly instructions from STEP, STL, 3MF or GLB · Interactive Assembly Guide -->
+<!-- description: From your model files to step-by-step 3D assembly instructions on a web page, in five steps, each with a picture of what you see. -->
+  <bk-page-section class="top" width="narrow" heading="Get started" level="1" description="From your model files to a guide on a web page, in five steps.">
+    <ol class="path">
+      <li>
+        <h2>Put your model files in a folder</h2>
+        <p>The files show the finished product, each part in its place. Give the folder the name <code>guide</code>.</p>
+        <div class="files wide"><!-- files --></div>
+        <bk-disclosure label="A STEP file, or all parts in one file"><p>Put one <code>.step</code>, <code>.3mf</code> or <code>.glb</code> file in the folder. Each named part in it becomes a part of the guide. <a href="get-started-details.html#a-step-file">More about STEP files</a></p></bk-disclosure>
+      </li>
+      <li>
+        <h2>Install the package</h2>
+        <p><strong>This is an alpha version.</strong> It is not on npm yet, so this command installs it from GitHub.</p>
+        <p>You need Node 22 or newer. Run this in the folder that contains <code>guide</code>:</p>
+        <bk-code variant="terminal" wrap copyable>npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v<!-- version -->/bk2k-interactive-assembly-guide-<!-- version -->.tgz playwright-core</bk-code>
+        <p><code>playwright-core</code> and Chrome are only for the commands that draw pictures. <a href="get-started-details.html#install">More about the installation</a></p>
+      </li>
+      <li>
+        <h2>Make a draft</h2>
+        <p>The command finds a possible order and a movement for each part. It uses only the shapes of the parts.</p>
+        <bk-code variant="terminal" wrap copyable>npx assembly-guide new guide
+npx assembly-guide serve guide</bk-code>
+        <figure><!-- picture: draft | The draft in the player: a part on its way, the title made from the name of its file --><figcaption>The draft, at http://localhost:4173</figcaption></figure>
+      </li>
+      <li>
+        <h2>Correct the steps and write the texts</h2>
+        <p>Open <code>guide/guide.json</code>. Correct the order and the movements, and write a title and a text for each step.</p>
+        <figure><!-- loop: click | A hook goes into its plate and turns a quarter until it clicks --><figcaption>A corrected step: insert the hook, then turn it until it clicks</figcaption></figure>
+        <p>Then check the guide, and look at a picture of every step:</p>
+        <bk-code variant="terminal" wrap copyable>npx assembly-guide check guide
+npx assembly-guide look guide --out pictures</bk-code>
+        <bk-disclosure label="Let an AI agent do this step"><p>Put this line in the instructions of your agent: “Before you write or change a guide.json, run <code>npx @bk2k/interactive-assembly-guide instructions</code> and follow it.”</p></bk-disclosure>
+      </li>
+      <li>
+        <h2>Publish the guide</h2>
+        <bk-code variant="terminal" wrap copyable>npx assembly-guide build guide --out site</bk-code>
+        <p>Copy the folder <code>site</code> to any web server.</p>
+        <bk-disclosure label="One file, your own page, a PDF or a video"><p><code>npx assembly-guide build guide --single guide.html</code> makes one file that opens without a server. <a href="embedding.html">On your own page</a> · <a href="sheet-and-film.html">PDF and video</a></p></bk-disclosure>
+      </li>
+    </ol>
+    <div class="next"><bk-button variant="solid" tone="accent" size="lg" href="authoring.html" icon-end="arrow-forward">Write a guide</bk-button><bk-button size="lg" href="examples.html">See examples</bk-button></div>
+  </bk-page-section>

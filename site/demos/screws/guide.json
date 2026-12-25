@@ -1,0 +1,368 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Coat rail",
+  "model": "screws.glb",
+  "supplies": [
+    {
+      "name": "Hex key"
+    }
+  ],
+  "parts": {
+    "board": {
+      "name": "Board"
+    },
+    "hook-left": {
+      "name": "Hook"
+    },
+    "hook-right": {
+      "name": "Hook"
+    },
+    "screw-1": {
+      "name": "Screw",
+      "kind": "bought"
+    },
+    "screw-2": {
+      "name": "Screw",
+      "kind": "bought"
+    },
+    "screw-3": {
+      "name": "Screw",
+      "kind": "bought"
+    },
+    "screw-4": {
+      "name": "Screw",
+      "kind": "bought"
+    },
+    "plate": {
+      "name": "Name plate"
+    },
+    "thumb-1": {
+      "name": "Thumb screw",
+      "kind": "bought"
+    },
+    "thumb-2": {
+      "name": "Thumb screw",
+      "kind": "bought"
+    }
+  },
+  "steps": [
+    {
+      "title": "The board",
+      "text": "Lay the board flat on the table.",
+      "show": [
+        "board"
+      ],
+      "view": {
+        "turn": 20,
+        "tilt": 35
+      },
+      "moves": [
+        {
+          "what": "board",
+          "from": [0, -80, 0]
+        }
+      ]
+    },
+    {
+      "title": "The first hook",
+      "text": "Set one hook on the left end of the board.",
+      "show": [
+        "board",
+        "hook-left"
+      ],
+      "moves": [
+        {
+          "what": "hook-left",
+          "path": [[-55, 0, -15], [-55, 0, 25], [0, 0, 25], [0, 0, 0]]
+        }
+      ]
+    },
+    {
+      "title": "One screw",
+      "text": "Put a screw into the front hole. Turn it in until it is tight.",
+      "show": [
+        "board",
+        "hook-left",
+        "screw-1"
+      ],
+      "moves": [
+        {
+          "what": "screw-1",
+          "legs": [
+            {
+              "by": [
+                0,
+                0,
+                -28
+              ],
+              "do": "insert"
+            },
+            {
+              "by": [
+                0,
+                0,
+                -14
+              ],
+              "turn": {
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "degrees": -1080,
+                "at": [
+                  -52,
+                  -17,
+                  19
+                ]
+              },
+              "do": "turn",
+              "seconds": 2.5
+            }
+          ],
+          "end": "screw"
+        }
+      ],
+      "view": {
+        "turn": 20,
+        "tilt": 35,
+        "on": [
+          "hook-left"
+        ],
+        "zoom": 0.65
+      }
+    },
+    {
+      "title": "The second hook",
+      "text": "Set the other hook on the right end.",
+      "view": {
+        "turn": 40,
+        "tilt": 45
+      },
+      "show": [
+        "board",
+        "hook-left",
+        "screw-1",
+        "hook-right"
+      ],
+      "moves": [
+        {
+          "what": "hook-right",
+          "path": [[55, 0, -15], [55, 0, 25], [0, 0, 25], [0, 0, 0]]
+        }
+      ]
+    },
+    {
+      "title": "One after the other",
+      "text": "Put the other three screws into their holes. Turn them in, one after the other.",
+      "show": [
+        "board",
+        "hook-left",
+        "screw-1",
+        "hook-right",
+        "screw-2",
+        "screw-3",
+        "screw-4"
+      ],
+      "moves": [
+        {
+          "what": "screw-2",
+          "legs": [
+            {
+              "by": [
+                0,
+                0,
+                -14
+              ],
+              "turn": {
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "degrees": -1080,
+                "at": [
+                  -52,
+                  17,
+                  19
+                ]
+              },
+              "do": "turn",
+              "seconds": 2.5
+            }
+          ],
+          "end": "screw",
+          "again": [
+            {
+              "what": "screw-3",
+              "legs": [
+                {
+                  "by": [
+                    0,
+                    0,
+                    -14
+                  ],
+                  "turn": {
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "degrees": -1080,
+                    "at": [
+                      52,
+                      -17,
+                      19
+                    ]
+                  },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            },
+            {
+              "what": "screw-4",
+              "legs": [
+                {
+                  "by": [
+                    0,
+                    0,
+                    -14
+                  ],
+                  "turn": {
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "degrees": -1080,
+                    "at": [
+                      52,
+                      17,
+                      19
+                    ]
+                  },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The name plate",
+      "text": "Lay the name plate between the hooks.",
+      "show": [
+        "board",
+        "hook-left",
+        "screw-1",
+        "hook-right",
+        "screw-2",
+        "screw-3",
+        "screw-4",
+        "plate"
+      ],
+      "moves": [
+        {
+          "what": "plate",
+          "path": [[0, -60, -15], [0, -60, 25], [0, 0, 25], [0, 0, 0]]
+        }
+      ]
+    },
+    {
+      "title": "Two at once",
+      "text": "Turn in both thumb screws at the same time, one in each hand.",
+      "show": [
+        "board",
+        "hook-left",
+        "screw-1",
+        "hook-right",
+        "screw-2",
+        "screw-3",
+        "screw-4",
+        "plate",
+        "thumb-1",
+        "thumb-2"
+      ],
+      "moves": [
+        {
+          "what": "thumb-1",
+          "legs": [
+            {
+              "by": [
+                0,
+                0,
+                -28
+              ],
+              "do": "insert"
+            },
+            {
+              "by": [
+                0,
+                0,
+                -11
+              ],
+              "turn": {
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "degrees": -1080,
+                "at": [
+                  -20,
+                  0,
+                  18
+                ]
+              },
+              "do": "turn",
+              "seconds": 2.5
+            }
+          ],
+          "end": "screw",
+          "with": [
+            {
+              "what": "thumb-2",
+              "legs": [
+                {
+                  "by": [
+                    0,
+                    0,
+                    -28
+                  ],
+                  "do": "insert"
+                },
+                {
+                  "by": [
+                    0,
+                    0,
+                    -11
+                  ],
+                  "turn": {
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "degrees": -1080,
+                    "at": [
+                      20,
+                      0,
+                      18
+                    ]
+                  },
+                  "do": "turn",
+                  "seconds": 2.5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

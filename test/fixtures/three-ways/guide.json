@@ -1,0 +1,100 @@
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Three ways to glue",
+  "supplies": [
+    {
+      "name": "Glue"
+    }
+  ],
+  "parts": {
+    "board": {
+      "name": "Board",
+      "box": [[-88, -32, 0], [88, 32, 8]],
+      "color": "#c79a66"
+    },
+    "tile-0": {
+      "name": "Tile",
+      "box": [[-76, -20, 8], [-36, 20, 14]],
+      "color": "#3f7f8c"
+    },
+    "tile-1": {
+      "name": "Tile",
+      "box": [[-20, -20, 8], [20, 20, 14]],
+      "color": "#d08a3e"
+    },
+    "tile-2": {
+      "name": "Tile",
+      "box": [[36, -20, 8], [76, 20, 14]],
+      "color": "#7a5c99"
+    }
+  },
+  "steps": [
+    {
+      "title": "Glue all over",
+      "text": "Spread a thin film of glue over the whole seat and press the tile in.",
+      "show": [
+        "board",
+        "tile-0"
+      ],
+      "view": {
+        "turn": 18,
+        "tilt": 42
+      },
+      "moves": [
+        {
+          "what": "tile-0",
+          "from": [0, 0, 45],
+          "end": "glue"
+        }
+      ]
+    },
+    {
+      "title": "Glue in drops",
+      "text": "Put four small drops of glue into the seat and press the tile in.",
+      "show": [
+        "board",
+        "tile-0",
+        "tile-1"
+      ],
+      "view": {
+        "turn": 18,
+        "tilt": 42
+      },
+      "moves": [
+        {
+          "what": "tile-1",
+          "from": [0, 0, 45],
+          "end": "glue",
+          "glue": {
+            "at": [[-11, -11, 8], [11, -11, 8], [11, 11, 8], [-11, 11, 8]]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Glue in a line",
+      "text": "Draw a line of glue round the seat and press the tile in.",
+      "show": [
+        "board",
+        "tile-0",
+        "tile-1",
+        "tile-2"
+      ],
+      "view": {
+        "turn": 18,
+        "tilt": 42
+      },
+      "moves": [
+        {
+          "what": "tile-2",
+          "from": [0, 0, 45],
+          "end": "glue",
+          "glue": {
+            "line": [[44, -12, 8], [68, -12, 8], [68, 12, 8], [44, 12, 8]]
+          }
+        }
+      ]
+    }
+  ]
+}

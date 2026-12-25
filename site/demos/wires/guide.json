@@ -1,0 +1,67 @@
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Cabinet light",
+  "intro": "Connect the lamp, the switch and the power supply to the controller.",
+  "model": "wires.glb",
+  "parts": {
+    "controller": {
+      "name": "Controller",
+      "kind": "context",
+      "pins": [{ "names": ["LED+", "LED-", "SW1", "SW2"], "at": [-20, 14, 11.5], "by": [0, -5.08, 0] }]
+    },
+    "lamp": {
+      "name": "Lamp",
+      "kind": "context",
+      "pins": [{ "names": ["+", "-"], "at": [33, 14, 5.5], "by": [0, -5.08, 0] }]
+    },
+    "switch": {
+      "name": "Switch",
+      "kind": "context",
+      "pins": [{ "names": ["1", "2"], "at": [-4, -14, 3], "by": [10, 0, 0], "out": [0, 1, 0], "kind": "bare" }]
+    },
+    "power-plug": {
+      "name": "Power supply",
+      "kind": "bought",
+      "pins": [{ "names": ["cable"], "at": [-66, 7, 5], "out": [-1, 0, 0], "kind": "fixed" }]
+    },
+    "panel": { "kind": "context" },
+    "controller-pins": { "kind": "context" },
+    "lamp-cover": { "kind": "context" },
+    "lamp-pins": { "kind": "context" },
+    "switch-screws": { "kind": "context" },
+    "switch-rocker": { "kind": "context" }
+  },
+  "groups": {
+    "cabinet": {
+      "name": "Cabinet",
+      "parts": ["panel", "controller", "controller-pins", "lamp", "lamp-cover", "lamp-pins", "switch", "switch-screws", "switch-rocker"]
+    }
+  },
+  "wires": [{ "from": "power-plug.cable", "to": [-125, -25, 0], "color": "black", "thick": 3 }],
+  "steps": [
+    {
+      "title": "Connect the lamp",
+      "text": "Connect LED+ to + with the red wire. Connect LED- to - with the black wire.",
+      "show": ["cabinet"],
+      "moves": [
+        { "wire": { "from": "controller.LED+", "to": "lamp.+", "color": "red" } },
+        { "wire": { "from": "controller.LED-", "to": "lamp.-", "color": "black" } }
+      ]
+    },
+    {
+      "title": "Connect the switch",
+      "text": "Push one end of each wire onto the controller. Put the other end under the screw of the switch.",
+      "moves": [
+        { "wire": { "from": "controller.SW1", "to": "switch.1", "color": "yellow" }, "view": { "turn": 25, "tilt": 45, "on": ["controller", "switch"] } },
+        { "wire": { "from": "controller.SW2", "to": "switch.2", "color": "blue" }, "view": { "turn": 25, "tilt": 45, "on": ["controller", "switch"] } }
+      ]
+    },
+    {
+      "title": "Connect the power supply",
+      "text": "Push the plug into the controller.",
+      "view": { "turn": -35, "tilt": 35 },
+      "moves": [{ "what": "power-plug", "from": [-30, 0, 0] }]
+    }
+  ]
+}

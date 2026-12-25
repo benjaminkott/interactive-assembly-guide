@@ -1,0 +1,258 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BoxGeometry, CylinderGeometry } from "three";
+import { bodiesOf } from "../dist/bodies.js";
+import { draft, written } from "../dist/draft.js";
+import { parseGuide } from "../dist/format.js";
+import { remarks } from "../dist/remarks.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), "guide-draft-"));
+const run = (...args) => spawnSync(process.execPath, [join(root, "dist/cli.js"), ...args], { encoding: "utf8" });
+after(() => rmSync(dir, { recursive: true }));
+const soup = (g) => [...g.toNonIndexed().getAttribute("position").array];
+const block = (a, b) =>
+  soup(
+    new BoxGeometry(b[0] - a[0], b[1] - a[1], b[2] - a[2]).translate(
+      (a[0] + b[0]) / 2,
+      (a[1] + b[1]) / 2,
+      (a[2] + b[2]) / 2,
+    ),
+  );
+const rod = (r, x, y, from, to) =>
+  soup(new CylinderGeometry(r, r, to - from, 24).rotateX(Math.PI / 2).translate(x, y, (from + to) / 2));
+const body = (id, ...pieces) => ({ id, parts: [id], points: Float32Array.from(pieces.flat()) });
+const made = (...bodies) => {
+  const d = draft(bodies, { title: "Test", files: Object.fromEntries(bodies.map((b) => [b.id, `${b.id}.stl`])) });
+  assert.deepEqual(remarks(parseGuide(d.guide), new Set(bodies.map((b) => b.id))), []);
+  return d;
+};
+/** A move's parts, each with its way: a name alone in again goes the way of the first. */
+const all = (m) => [
+  m,
+  ...(m.with ?? []),
+  ...(m.again ?? []).map((t) => (typeof t === "string" ? { ...m, what: t } : t)),
+];
+const moves = (d) =>
+  d.guide.steps.map((s) =>
+    s.moves.flatMap(all).map((t) => ({
+      what: t.what,
+      from: t.from ?? t.legs.reduce((a, l) => a.map((x, k) => x - l.by[k]), [0, 0, 0]),
+      legs: t.legs,
+    })),
+  );
+const stepOf = (d, id) => moves(d).findIndex((s) => s.some((m) => m.what === id));
+const way = (d, id) =>
+  moves(d)
+    .flat()
+    .find((m) => m.what === id);
+/** A box open at the top, 100 wide: ground and four walls. */
+const box = body(
+  "Box",
+  block([0, 0, 0], [100, 100, 5]),
+  block([0, 0, 5], [5, 100, 60]),
+  block([95, 0, 5], [100, 100, 60]),
+  block([5, 0, 5], [95, 5, 60]),
+  block([5, 95, 5], [95, 100, 60]),
+);
+
+test("nothing is closed before what goes inside is in", () => {
+  const d = made(body("Lid", block([0, 0, 60], [100, 100, 65])), body("Thing", block([20, 20, 5], [70, 70, 50])), box);
+  assert.match(d.notes[0], /beginning with "Box"/);
+  assert.ok(stepOf(d, "Thing") < stepOf(d, "Lid"));
+  const [x, y, z] = way(d, "Thing").from;
+  assert.deepEqual([x, y], [0, 0]);
+  assert.ok(z > 55, `it starts above the walls, not at ${z}`);
+  assert.ok(d.notes.every((n) => !n.startsWith("!")));
+});
+test("equal pins go in one after the other in one step, along themselves, before what covers them", () => {
+  const holes = [
+    [20, 20],
+    [80, 20],
+    [20, 80],
+    [80, 80],
+  ];
+  const d = made(
+    body("Board", block([0, 0, 0], [100, 100, 20])),
+    ...holes.map(([x, y], i) => body(`dowel-${i + 1}`, rod(4, x, y, 5, 35))),
+    body("Top", block([0, 0, 20], [100, 100, 36])),
+  );
+  const step = moves(d)[stepOf(d, "dowel-1")];
+  const own = d.guide.steps[stepOf(d, "dowel-1")];
+  // The board is set down first, and stays where it is when the parts come together at the end.
+  assert.deepEqual(
+    step.map((m) => m.what),
+    ["Board", "dowel-1", "dowel-2", "dowel-3", "dowel-4"],
+  );
+  assert.equal(own.moves[1].again.length, 3);
+  assert.match(own.text, /^Take the board\. Push in 4 × dowel from above\./);
+  assert.deepEqual(d.guide.parts.Board.explode, [0, 0, 0]);
+  // It is pushed in along the floor, the dowels come from above.
+  assert.ok(step[0].from[1] < 0 && !step[0].from[0] && !step[0].from[2]);
+  for (const m of step.slice(1)) {
+    assert.ok(m.from[2] > 0 && !m.from[0] && !m.from[1]);
+  }
+  assert.ok(stepOf(d, "dowel-1") < stepOf(d, "Top"));
+  assert.match(d.guide.steps[stepOf(d, "dowel-1")].title, /^Push in 4 × dowel$/);
+  assert.equal(d.guide.parts["dowel-3"].name, "Dowel");
+  assert.equal(d.guide.parts["dowel-3"].kind, "bought");
+});
+test("a screw is known by its shape too, comes with its tip first after what it holds, and is turned clockwise", () => {
+  const screw = body("Teil 7", rod(3, 50, 50, 5, 40), rod(6, 50, 50, 40, 44));
+  const d = made(
+    body("Block", block([0, 0, 0], [100, 100, 30])),
+    body("Plate", block([10, 10, 30], [90, 90, 40])),
+    screw,
+  );
+  const m = way(d, "Teil 7");
+  assert.ok(d.notes.some((n) => n === "taken for screws by their shape: Teil 7"));
+  assert.equal(stepOf(d, "Teil 7"), 1);
+  assert.ok(m.from[2] > 30);
+  const [, turn] = m.legs;
+  assert.deepEqual(turn.turn.axis, [0, 0, 1]);
+  assert.ok(turn.turn.degrees < 0);
+  assert.ok(turn.by[2] < 0);
+  assert.equal(d.guide.steps[1].moves[0].end, "screw");
+});
+test("a head keeps a screw from coming from below", () => {
+  const d = made(
+    body("Block", block([0, 0, 0], [100, 100, 30])),
+    body(
+      "Cover",
+      block([0, 0, 50], [100, 100, 60]),
+      block([0, 0, 30], [5, 100, 50]),
+      block([95, 0, 30], [100, 100, 50]),
+    ),
+    body("Screw", rod(3, 50, 50, 0, 30), rod(6, 50, 50, 30, 34)),
+  );
+  assert.ok(stepOf(d, "Screw") < stepOf(d, "Cover"));
+  assert.ok(way(d, "Screw").from[2] > 0);
+});
+test("a part that cannot get out is said to be so, in the guide and beside it", () => {
+  const shell = body(
+    "Shell",
+    block([0, 0, 0], [60, 60, 5]),
+    block([0, 0, 55], [60, 60, 60]),
+    block([0, 0, 5], [5, 60, 55]),
+    block([55, 0, 5], [60, 60, 55]),
+    block([5, 0, 5], [55, 5, 55]),
+    block([5, 55, 5], [55, 60, 55]),
+  );
+  const d = made(shell, body("Ball", block([20, 20, 20], [40, 40, 40])));
+  assert.ok(d.notes.some((n) => n === '! no way out was found for "Ball": it is shown going through "Shell"'));
+  assert.equal(d.guide.steps[0].notes[0].kind, "warning");
+});
+test("parts that hold each other are put together first and go in as one", () => {
+  // A pin through a slide inside a channel: the slide alone cannot leave past the pin's ends, both together can.
+  const channel = body(
+    "Channel",
+    block([0, 0, 0], [200, 80, 10]),
+    block([0, 0, 10], [200, 10, 60]),
+    block([0, 70, 10], [200, 80, 60]),
+    block([0, 0, 60], [200, 80, 70]),
+    block([190, 10, 10], [200, 70, 60]),
+  );
+  const slide = body(
+    "Slide",
+    block([20, 20, 12], [60, 60, 30]),
+    block([20, 20, 40], [60, 60, 58]),
+    block([20, 20, 30], [30, 60, 40]),
+    block([50, 20, 30], [60, 60, 40]),
+  );
+  const key = body("Key", block([32, 11, 30], [48, 69, 40]));
+  const d = made(channel, slide, key);
+  const groups = Object.entries(d.guide.groups ?? {});
+  assert.equal(groups.length, 1);
+  assert.deepEqual([...groups[0][1].parts].sort(), ["Key", "Slide"]);
+  assert.deepEqual([...d.guide.steps[0].show].sort(), ["Key", "Slide"]);
+  assert.ok(way(d, groups[0][0]).from[0] < 0);
+});
+test("the pieces of a bought thing that do not come apart stay one", () => {
+  const piece = (id, ...p) => ({ ...body(id, ...p), of: "motor-set" });
+  const d = draft(
+    [
+      body("Base", block([0, 0, -20], [90, 90, 0])),
+      piece(
+        "case",
+        block([0, 0, 0], [60, 60, 5]),
+        block([0, 0, 55], [60, 60, 60]),
+        block([0, 0, 5], [5, 60, 55]),
+        block([55, 0, 5], [60, 60, 55]),
+        block([5, 0, 5], [55, 5, 55]),
+        block([5, 55, 5], [55, 60, 55]),
+      ),
+      piece("rotor", block([20, 20, 20], [40, 40, 40])),
+    ],
+    { title: "x", model: "x.glb", files: {} },
+  );
+  assert.deepEqual(d.guide.groups["motor-set"].parts, ["case", "rotor"]);
+  assert.ok(d.notes.includes("kept whole, as its pieces do not come apart: Motor"));
+  assert.equal(d.guide.steps.length, 1);
+});
+test("too little and too much is refused with a reason", () => {
+  assert.throws(() => draft([box], { title: "x", files: {} }), /only one part/);
+  assert.throws(
+    () =>
+      draft(
+        Array.from({ length: 1501 }, (_, i) => ({ ...box, id: `b${i}` })),
+        { title: "x", files: {} },
+      ),
+    /1501 parts are too many/,
+  );
+});
+test("the side table: twins in one step, dowels before what covers them, the top last, no part through another", async () => {
+  const bodies = await bodiesOf("side-table.glb", readFileSync(join(root, "examples/side-table/side-table.glb")));
+  const d = draft(bodies, { title: "t", model: "side-table.glb", files: {} });
+  assert.ok(
+    d.notes.every((n) => !n.startsWith("!")),
+    d.notes.join("\n"),
+  );
+  const at = (id) => d.guide.steps.findIndex((s) => s.moves.some((m) => all(m).some((t) => t.what === id)));
+  const n = d.guide.steps.length;
+  assert.equal(at("top"), n - 1);
+  assert.ok(n <= 32, String(n));
+  for (const side of ["front-left", "back-left", "front-right", "back-right"]) {
+    assert.ok(at(`dowel-top-${side}`) < at("top"));
+    assert.ok(at(`dowel-top-${side}`) >= 0);
+  }
+  assert.equal(at("leg-front-left"), at("leg-back-left"));
+  for (const s of d.guide.steps) {
+    for (const m of s.moves) {
+      if (/screw/.test(m.what)) {
+        assert.equal(m.end, "screw");
+      }
+    }
+  }
+});
+test("new writes the draft; --plain writes the parts alone, as before", () => {
+  for (const plain of [false, true]) {
+    const folder = join(dir, String(plain));
+    cpSync(join(root, "examples/shelf-hook"), folder, { recursive: true });
+    rmSync(join(folder, "guide.json"));
+    const r = run("new", folder, ...(plain ? ["--plain"] : []));
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(run("check", folder).status, 0);
+    const g = JSON.parse(readFileSync(join(folder, "guide.json"), "utf8"));
+    if (plain) {
+      assert.deepEqual(g.steps, [{ title: "All parts", show: ["hook", "plate", "screw-bottom", "screw-top"] }]);
+    } else {
+      assert.equal(g.steps.length, 2);
+      assert.match(r.stdout, /! no way out was found for "Hook"/);
+      // Nothing says that it lies on a table: this one hangs on a wall.
+      assert.equal(g.steps[0].title, "Turn in 2 × screw");
+      assert.equal(g.steps[0].text, "Take the plate. Turn in 2 × screw from the front.");
+      assert.equal(g.steps[1].title, "Add the hook");
+    }
+  }
+});
+test("the file is laid out for reading and says the same", () => {
+  const g = made(box, body("Lid", block([0, 0, 60], [100, 100, 65]))).guide;
+  const text = written(g);
+  assert.deepEqual(JSON.parse(text), JSON.parse(JSON.stringify(g)));
+  assert.ok(text.split("\n").every((l) => l.length < 260));
+});

@@ -1,0 +1,165 @@
+<!-- title: Wires in 3D assembly instructions -->
+<!-- description: Show which wire connects which pins. Prepare the model, write the wires in guide.json, and correct common problems. -->
+  <bk-page-section heading="Wires" level="1" description="A wire connects two pins. The player shows both pins with their names, then the wire.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="site/demos/wires/guide.json" step="1"></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use wires">
+    <div class="text">
+      <p>Use wires when the reader must connect electrical parts: a lamp and its controller, a switch, a sensor or a motor.</p>
+      <p>The reader sees one wire at a time. The overview of the guide and the printed sheet also contain a table of all wires.</p>
+      <p><strong>The player does not know if the circuit is correct.</strong> Build it yourself before you publish the guide.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model" description="Model the parts and their pins. Do not model the wires.">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <h3>What the model file contains</h3>
+        <ul>
+          <li>The parts that you connect, each in its final position.</li>
+          <li>The pins, holes or screws on these parts. The reader must see them.</li>
+          <li>A plug with its own housing, such as a USB plug. It is a part.</li>
+        </ul>
+      </div>
+      <div class="text">
+        <h3>What the player draws</h3>
+        <ul>
+          <li>The wire, in the colour that you write.</li>
+          <li>A small black plug at each end that goes to a pin or into a hole.</li>
+          <li>The names of the pins. You write these names in <code>guide.json</code>.</li>
+        </ul>
+      </div>
+    </bk-grid>
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <h3>Find the position of a pin</h3>
+        <ol>
+          <li>In your model, make the metal pins a separate object. In this example its name is <code>controller-pins</code>.</li>
+          <li>Run the command <code>parts</code> with the folder of your guide. It shows two opposite corners of each part, in millimetres: to the right, to the back and up.</li>
+          <li>Calculate the middle of the first pin, at the height where the plug stops. Write it as <code>at</code>: <code>[-20, 14, 11.5]</code>.</li>
+          <li>Write the distance from each pin to the next as <code>by</code>: <code>[0, -5.08, 0]</code>.</li>
+          <li>Write the direction in which you pull a plug off as <code>out</code>. If it is up, as here, you do not need <code>out</code>.</li>
+        </ol>
+      </div>
+      <figure class="drawing"><!-- drawing: pins --></figure>
+    </bk-grid>
+    <bk-code variant="terminal">$ assembly-guide parts guide
+part   controller-pins  [-20.4, -1.64, 11.5] to [-19.6, 14.4, 17.5]  size [0.8, 16.04, 6]</bk-code>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write the wires">
+    <div class="text"><ol>
+      <li>Write the pins of each part in <code>parts</code>. The kind <code>context</code> is for a part that is there from the start.</li>
+      <li>Write one movement for each wire in <code>moves</code>. The wires go on in this order.</li>
+    </ol></div>
+    <!-- json: wires parts.controller parts.lamp steps.0 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/wires/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="A plug with its own wire">
+        <div class="text"><ol>
+          <li>Model the plug, but not its wire. The plug is a part and has a movement.</li>
+          <li>Give the plug a pin of the kind <code>fixed</code> where the wire comes out.</li>
+          <li>Write the wire in the list <code>wires</code> of the guide, not in a step. It follows the plug.</li>
+        </ol></div>
+        <!-- json: wires parts.power-plug wires steps.2 -->
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <h3>Pins, in <code>pins</code> of a part</h3>
+    <bk-table class="options" label="Options for pins" surface><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>names</code></th><td>The names of the pins, in their order. Write what is printed on the part.</td><td><bk-code variant="plain" data-language="json">"names": ["LED+", "LED-", "SW1", "SW2"]</bk-code></td></tr>
+        <tr><th scope="row"><code>at</code></th><td>The position of the first pin when the product is complete. For a hole, write the middle of the hole.</td><td><bk-code variant="plain" data-language="json">"at": [-20, 14, 11.5]</bk-code></td></tr>
+        <tr><th scope="row"><code>by</code></th><td>The distance from one pin to the next. A row with one pin does not need it.</td><td><bk-code variant="plain" data-language="json">"by": [0, -5.08, 0]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <h3>A wire, in <code>wire</code> of a movement</h3>
+    <bk-table class="options" label="Options for a wire" surface><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>from, to</code></th><td>The two pins: the part, a dot and the name of the pin. The end at <code>from</code> goes on first.</td><td><bk-code variant="plain" data-language="json">"from": "controller.LED+", "to": "lamp.+"</bk-code></td></tr>
+        <tr><th scope="row"><code>color</code></th><td>One of ten colours: black, brown, red, orange, yellow, green, blue, violet, grey, white.</td><td><bk-code variant="plain" data-language="json">"color": "red"</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="More options for pins">
+        <bk-table class="options" label="More options for pins" flush><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>names</code></th><td>If a name occurs twice, add a number to the second one. The reader sees only <code>GND</code>.</td><td><bk-code variant="plain" data-language="json">"names": ["GND", "OUT", "GND#2"]</bk-code></td></tr>
+        <tr><th scope="row"><code>out</code></th><td>The direction in which a plug comes off. Without this option it is up. In this example it is to the back.</td><td><bk-code variant="plain" data-language="json">"out": [0, 1, 0]</bk-code></td></tr>
+        <tr><th scope="row"><code>kind</code></th><td>A metal pin. The plug goes over it. You do not have to write this value.</td><td><bk-code variant="plain" data-language="json">"kind": "pin"</bk-code></td></tr>
+        <tr><th scope="row"><code>kind</code></th><td>A hole. The metal end of the plug goes into it.</td><td><bk-code variant="plain" data-language="json">"kind": "socket"</bk-code></td></tr>
+        <tr><th scope="row"><code>kind</code></th><td>A screw terminal or a solder pad. The wire has no plug here. See step 2 of the player above.</td><td><bk-code variant="plain" data-language="json">"kind": "bare"</bk-code></td></tr>
+        <tr><th scope="row"><code>kind</code></th><td>The wire is always attached to this part, as on a USB plug. See step 3 of the player above.</td><td><bk-code variant="plain" data-language="json">"kind": "fixed"</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="More options for a wire">
+        <bk-table class="options" label="More options for a wire" flush><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>from, to</code></th><td>A position in place of a pin, for a wire that goes out of the picture.</td><td><bk-code variant="plain" data-language="json">"to": [-125, -25, 0]</bk-code></td></tr>
+        <tr><th scope="row"><code>name</code></th><td>The name of the wire in the list of parts. Without this option it is “Jumper wire”.</td><td><bk-code variant="plain" data-language="json">"name": "Lamp wire"</bk-code></td></tr>
+        <tr><th scope="row"><code>length</code></th><td>The length of the wire with its plugs, in millimetres. A longer wire makes a larger bow. It has no effect together with <code>via</code>.</td><td><bk-code variant="plain" data-language="json">"length": 120</bk-code></td></tr>
+        <tr><th scope="row"><code>thick</code></th><td>The thickness of the wire in millimetres. Without this option it is 1.4.</td><td><bk-code variant="plain" data-language="json">"thick": 3</bk-code></td></tr>
+        <tr><th scope="row"><code>via</code></th><td>Positions that the wire goes through, such as a clip. Without this option the player finds a way around the parts.</td><td><bk-code variant="plain" data-language="json">"via": [[5, 30, 4], [20, 30, 4]]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Options for the movement of a wire">
+        <bk-table class="options" label="Options beside a wire" flush><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>with</code></th><td>More wires that go on at the same time, such as the wires of one flat cable. Without this option they go on one after the other.</td><td><bk-code variant="plain" data-language="json">"with": [{ "wire": { … } }]</bk-code></td></tr>
+        <tr><th scope="row"><code>view</code></th><td>The direction from which the reader sees the wire: degrees around the product and above it. Write it if a different wire hides the pins.</td><td><bk-code variant="plain" data-language="json">"view": { "turn": 25, "tilt": 45 }</bk-code></td></tr>
+        <tr><th scope="row"><code>for, not</code></th><td>For a guide with more than one size. <code>for</code> names the sizes that have this movement, <code>not</code> the sizes that do not have it.</td><td><bk-code variant="plain" data-language="json">"for": ["large"]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="The name of a pin is not correct">
+        <bk-code wrap>steps.0.moves.0.wire.from: "controller.LED" is no pin; "controller" has LED+, LED-, SW1, SW2</bk-code>
+        <p>Use one of the names at the end of the message.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The name of the part is missing">
+        <bk-code wrap>steps.0.moves.0.wire.from: "LED+" is no pin; write it as part.pin</bk-code>
+        <p>Write the part, a dot and the pin: <code>controller.LED+</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Two pins of one part have the same name">
+        <bk-code wrap>parts.controller.pins: two are called "GND"; write the second one "GND#2", the reader sees "GND"</bk-code>
+        <p>Add <code>#2</code> to the second name.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The distance between the pins is missing">
+        <bk-code wrap>parts.lamp.pins.0: several pins need by, the way from one to the next</bk-code>
+        <p>Add <code>by</code> to this row of pins.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Two wires go to one pin">
+        <bk-code wrap>! steps.0.moves.1.wire: lamp.+ has a wire already, from steps.0.moves.0.wire; one plug fits on a pin</bk-code>
+        <p>A pin holds only one plug. Connect one of the wires to a different pin.</p>
+        <p>A screw terminal can hold two wires. If the message names a screw terminal, write <code>"kind": "bare"</code> for it. Do not write this for a pin.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The wire is too short">
+        <bk-code wrap>! steps.0.moves.0.wire: the wire is 40 long, its way at least 81.3</bk-code>
+        <p>Write a larger <code>length</code>, or remove <code>length</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The reader does not see the wire">
+        <bk-code wrap>! steps.0.moves.0: a wire goes to lamp.+, but "lamp" is not in the step; the wire is not seen</bk-code>
+        <p>The step does not show one of the two parts. Add this part to <code>show</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The wire ends beside the pin">
+        <bk-code wrap>! steps.0.moves.0.wire: controller.LED+ is 20 mm away from its part, so the wire ends in the air</bk-code>
+        <p>Compare <code>at</code> and <code>by</code> with the numbers from <code>assembly-guide parts</code>. This message comes only if the pin is outside its part. If the pin is at an incorrect position on the part, you see it only in the player.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

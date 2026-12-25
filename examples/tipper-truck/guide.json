@@ -1,0 +1,416 @@
+{
+  "$schema": "../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Tipper Truck",
+  "intro": "Print the tarp in PETG or TPU, everything else in PLA. Have a little superglue and a hair dryer ready. No screws.",
+  "model": "tipper-truck.3mf",
+  "supplies": [{ "name": "Superglue" }, { "name": "Hair dryer" }],
+  "parts": {
+    "Chassis": { "explode": [0, 0, 0] },
+    "Axle, front": { "explode": [60, 0, 0], "name": "Axle" },
+    "Axle, rear": { "explode": [60, 0, 0], "name": "Axle" },
+    "Wheel, front right": { "explode": [45, 0, 0], "name": "Wheel" },
+    "Wheel, front left": { "explode": [-45, 0, 0], "name": "Wheel" },
+    "Wheel, rear right": { "explode": [45, 0, 0], "name": "Wheel" },
+    "Wheel, rear left": { "explode": [-45, 0, 0], "name": "Wheel" },
+    "Cab": { "explode": [0, -20, 45] },
+    "Windscreen": { "explode": [0, -45, 62] },
+    "Side window, right": { "explode": [30, -20, 45], "name": "Side window" },
+    "Side window, left": { "explode": [-30, -20, 45], "name": "Side window" },
+    "Headlights": { "explode": [0, -50, 45] },
+    "Roof band": { "explode": [0, -20, 75] },
+    "Beacon": { "explode": [0, -20, 90] },
+    "Bed": { "explode": [0, 20, 50] },
+    "Tarp": { "explode": [0, 20, 75] },
+    "Tailgate": { "explode": [0, 55, 50] },
+    "Tail lamps": { "explode": [0, 70, 50] },
+    "Tailgate pin": { "explode": [-45, 55, 50] },
+    "Hinge pin": { "explode": [-60, 20, 20] },
+    "Example pebble": { "explode": [0, 20, 90], "name": "Your pebble", "kind": "context" },
+    "Your sand": { "box": [[-26, -2, 54], [26, 68, 62]], "color": "#d9b26f", "kind": "context" }
+  },
+  "groups": {
+    "front glass": { "name": "Glass", "parts": ["Windscreen", "Side window, right", "Side window, left"] },
+    "cab": { "name": "Cab", "parts": ["Cab", "front glass", "Headlights", "Roof band", "Beacon"] },
+    "tailgate": { "name": "Tailgate", "parts": ["Tailgate", "Tail lamps"] },
+    "bed": { "name": "Bed", "parts": ["Bed", "Tarp", "tailgate", "Tailgate pin"] },
+    "load": { "name": "Load", "parts": ["Your sand", "Example pebble"] },
+    "loaded bed": { "name": "Bed", "parts": ["bed", "load"] },
+    "chassis with wheels": {
+      "name": "Chassis",
+      "parts": [
+        "Chassis",
+        "Axle, front",
+        "Axle, rear",
+        "Wheel, front right",
+        "Wheel, front left",
+        "Wheel, rear right",
+        "Wheel, rear left"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "title": "Axles into the chassis",
+      "text": "Take the chassis, the long dark body that carries the whole truck, and lay it on its back. Push each axle through it from the right until it looks out the same on both sides.",
+      "show": ["Chassis", "Axle, front", "Axle, rear"],
+      "view": { "turn": 40, "tilt": 24 },
+      "moves": [
+        {
+          "what": "Axle, front",
+          "path": [{ "move": [-80, 0, 30], "do": "lift" }, { "move": [-80, 0, 0], "do": "insert" }, [0, 0, 0]],
+          "again": [
+            {
+              "what": "Axle, rear",
+              "path": [{ "move": [-80, 0, 30], "do": "lift" }, { "move": [-80, 0, 0], "do": "insert" }, [0, 0, 0]]
+            }
+          ]
+        }
+      ],
+      "set": { "chassis with wheels": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [0, 0, 24.7] } } }
+    },
+    {
+      "title": "Wheels onto the axles",
+      "text": "Press a wheel onto each end of the front axle, both at once, until they click. Do the same at the back. Then turn the chassis over, so that it stands on its wheels.",
+      "notes": ["No glue here: the axles have to turn."],
+      "show": ["chassis with wheels"],
+      "moves": [
+        {
+          "what": "Wheel, front left",
+          "path": [
+            {
+              "move": [-50, 0, 27.4],
+              "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-25, -50, 16] },
+              "do": "lift"
+            },
+            { "move": [-32, 0, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "click",
+          "with": [
+            {
+              "what": "Wheel, front right",
+              "path": [
+                {
+                  "move": [50, 0, 27.4],
+                  "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [25, -50, 16] },
+                  "do": "lift"
+                },
+                { "move": [32, 0, 0], "do": "press" },
+                [0, 0, 0]
+              ]
+            }
+          ]
+        },
+        {
+          "what": "Wheel, rear left",
+          "path": [
+            {
+              "move": [-50, 0, 27.4],
+              "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-25, 45, 16] },
+              "do": "lift"
+            },
+            { "move": [-32, 0, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "click",
+          "with": [
+            {
+              "what": "Wheel, rear right",
+              "path": [
+                {
+                  "move": [50, 0, 27.4],
+                  "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [25, 45, 16] },
+                  "do": "lift"
+                },
+                { "move": [32, 0, 0], "do": "press" },
+                [0, 0, 0]
+              ]
+            }
+          ]
+        },
+        {
+          "what": "chassis with wheels",
+          "path": [
+            { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [0, 0, 24.7] } },
+            { "move": [0, 0, 36], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [0, 0, 24.7] } },
+            [0, 0, 0]
+          ],
+          "seconds": 2.4
+        }
+      ],
+      "view": { "turn": 40, "tilt": 24, "zoom": 1.3 }
+    },
+    {
+      "title": "Band and beacon on the cab",
+      "text": "Take the cab and set it down. Warm the flat band with a hair dryer until it is soft. Lay its middle on the roof, bend both ends down and let it cool. Take it off, put six small drops of glue on the cab and press it on again. Then glue the beacon on with four drops.",
+      "notes": [
+        { "kind": "warning", "text": "Do not bend the band cold: it breaks." },
+        "Warm the band alone, away from the cab."
+      ],
+      "show": ["Cab", "Roof band", "Beacon"],
+      "view": { "turn": 28, "tilt": 28, "zoom": 1.2 },
+      "moves": [
+        { "what": "Cab", "from": [0, 80, 0] },
+        {
+          "what": "Roof band",
+          "bend": {
+            "line": [[-28, -36, 63], [-28, -36, 80], [28, -36, 80], [28, -36, 63]],
+            "round": 1.4,
+            "from": [
+              { "line": [[-44.4, -36, 80], [44.4, -36, 80]], "move": [0, -68, -40], "do": "lift" },
+              { "line": [[-44.4, -36, 80], [44.4, -36, 80]], "move": [0, 0, 30], "do": "insert" },
+              { "line": [[-44.4, -36, 80], [44.4, -36, 80]], "seconds": 2.2 }
+            ]
+          },
+          "end": "Let it cool"
+        },
+        { "what": "Roof band", "path": [[0, 0, 0], [0, 0, 30], [0, -68, 30], [0, -68, -23]] },
+        {
+          "what": "Roof band",
+          "path": [[0, -68, -23], [0, -68, 30], [0, 0, 30], [0, 0, 0]],
+          "end": "glue",
+          "glue": {
+            "at": [[-28, -36, 68], [-18, -36, 80], [-7, -36, 80], [7, -36, 80], [18, -36, 80], [28, -36, 68]]
+          }
+        },
+        {
+          "what": "Beacon",
+          "end": "glue",
+          "glue": { "at": [[-3.5, -52, 80], [3.5, -52, 80], [0, -55.5, 80], [0, -48.5, 80]] },
+          "view": { "turn": 28, "tilt": 38, "on": ["Cab"] },
+          "path": [[50, 0, -40], [50, 0, 25], [0, 0, 25], [0, 0, 0]]
+        }
+      ]
+    },
+    {
+      "title": "Windows and headlights",
+      "text": "Lay each piece on its face. Spread a thin film of glue over its back and press it onto the cab.",
+      "show": ["cab"],
+      "view": { "turn": 32, "tilt": 20, "zoom": 1.25 },
+      "moves": [
+        {
+          "what": "Windscreen",
+          "path": [
+            {
+              "move": [0, -58, -29.6],
+              "turn": { "axis": [1, 0, 0], "degrees": 123.69, "at": [0, -68, 71] },
+              "do": "lift"
+            },
+            { "move": [0, -26, 17], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue",
+          "glue": { "on": "Windscreen" }
+        },
+        {
+          "what": "Side window, right",
+          "path": [
+            {
+              "move": [30, 0, -26.1],
+              "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [28, -49, 67.5] },
+              "do": "lift"
+            },
+            { "move": [28, 0, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue",
+          "glue": { "on": "Side window, right" },
+          "with": [
+            {
+              "what": "Side window, left",
+              "path": [
+                {
+                  "move": [-30, 0, -26.1],
+                  "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-28, -49, 67.5] },
+                  "do": "lift"
+                },
+                { "move": [-28, 0, 0], "do": "press" },
+                [0, 0, 0]
+              ]
+            }
+          ]
+        },
+        {
+          "what": "Headlights",
+          "path": [
+            { "move": [0, -24, -8], "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [0, -74, 50] }, "do": "lift" },
+            { "move": [0, -26, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue",
+          "glue": { "on": "Headlights" }
+        }
+      ]
+    },
+    {
+      "title": "Set the bed down",
+      "text": "Take the bed, the open tray, and set it down with its open end towards the back. The tarp goes into it next.",
+      "show": ["Bed"],
+      "view": { "turn": 38, "tilt": 32 },
+      "moves": [{ "what": "Bed", "from": [0, -90, 0] }]
+    },
+    {
+      "title": "Tarp into the bed",
+      "text": "Hold the tarp behind the bed, the smooth side down and the handle at the back. Feed it into the grooves on both sides and push: its front end bends round the corner and goes down behind the front wall. Stop when the handle is a finger's width from the back end.",
+      "notes": ["Push it to and fro a few times until it runs easily. In PLA its thin webs would break."],
+      "show": ["Bed", "Tarp"],
+      "view": { "turn": 38, "tilt": 32 },
+      "through": ["Bed"],
+      "moves": [
+        {
+          "what": "Tarp",
+          "bend": {
+            "line": [[0, 50, 49.5], [0, -18.3, 49.5], [0, -18.3, 71.5], [0, 69.5, 71.5]],
+            "round": 7.5,
+            "from": [
+              { "slide": 105, "move": [0, 12, -31.1], "do": "lift" },
+              { "slide": 105, "do": "push", "seconds": 3.2 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Hang the tailgate in",
+      "text": "Lift the tailgate between the back ends of the walls and push its pin through from the left until it clicks. Let the tailgate swing shut. Then glue the lamps onto it.",
+      "notes": ["The tailgate has to swing: no glue on the pin."],
+      "show": ["bed"],
+      "view": { "turn": -40, "tilt": 24, "zoom": 1.2 },
+      "moves": [
+        {
+          "what": "Tailgate",
+          "path": [
+            {
+              "move": [0, 25, -33.3],
+              "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [0, 73, 76.2] },
+              "do": "lift"
+            },
+            { "move": [0, 34, 0], "turn": { "axis": [1, 0, 0], "degrees": 40, "at": [0, 73, 76.2] }, "do": "insert" },
+            { "turn": { "axis": [1, 0, 0], "degrees": 40, "at": [0, 73, 76.2] } }
+          ]
+        },
+        {
+          "what": "Tailgate pin",
+          "path": [{ "move": [-75, 0, -32.4], "do": "lift" }, { "move": [-75, 0, 0], "do": "push" }, [0, 0, 0]],
+          "end": "click",
+          "view": { "turn": -55, "tilt": 20 }
+        },
+        {
+          "what": "Tailgate",
+          "from": { "turn": { "axis": [1, 0, 0], "degrees": 40, "at": [0, 73, 76.2] } },
+          "view": { "turn": -70, "tilt": 14 }
+        },
+        {
+          "what": "Tail lamps",
+          "path": [
+            { "move": [0, 66, -19], "turn": { "axis": [1, 0, 0], "degrees": -90, "at": [0, 75.5, 61] }, "do": "lift" },
+            { "move": [0, 40, 0], "do": "press" },
+            [0, 0, 0]
+          ],
+          "end": "glue",
+          "glue": { "on": "Tail lamps" },
+          "view": { "turn": 150, "tilt": 18 }
+        }
+      ]
+    },
+    {
+      "title": "Cab onto the chassis",
+      "text": "Set the cab down on the two pegs, about 8 mm too far back. Then push it to the front until it clicks.",
+      "notes": ["No glue: with the bed tipped up, the cab comes off again the other way round."],
+      "show": ["chassis with wheels", "cab"],
+      "view": { "turn": 62, "tilt": 14 },
+      "moves": [
+        {
+          "what": "cab",
+          "path": [
+            { "move": [85, 8, -40] },
+            [85, 8, 36],
+            { "move": [0, 8, 36], "do": "insert" },
+            { "move": [0, 8, 0], "do": "push" },
+            [0, 0, 0]
+          ],
+          "end": "click"
+        }
+      ]
+    },
+    {
+      "title": "Bed onto the chassis",
+      "text": "Set the bed down so that its eye sits between the two lugs at the back and its front rests on the two arms. It only lies there for now: the next step fastens it.",
+      "show": ["chassis with wheels", "cab", "bed"],
+      "view": { "turn": -55, "tilt": 14 },
+      "moves": [{ "what": "bed", "path": [[-95, 0, -40.4], [-95, 0, 45], [0, 0, 45], [0, 0, 0]] }]
+    },
+    {
+      "title": "Fasten the bed with the hinge pin",
+      "text": "Take the short pin. Push it from the left through the first lug, the eye of the bed and the second lug until it clicks. It holds the bed on the truck, and the bed tips round it.",
+      "notes": ["No glue: the bed has to tip."],
+      "show": ["chassis with wheels", "cab", "bed", "Hinge pin"],
+      "view": { "turn": -60, "tilt": 10, "on": ["Hinge pin", "Wheel, rear left"] },
+      "through": ["Chassis", "Bed"],
+      "moves": [
+        {
+          "what": "Hinge pin",
+          "path": [{ "move": [-85, 0, -40.8], "do": "lift" }, { "move": [-85, 0, 0], "do": "push" }, [0, 0, 0]],
+          "seconds": 3.4,
+          "end": "click"
+        }
+      ]
+    },
+    {
+      "title": "Load and cover",
+      "text": "Push the tarp to the front by its handle: it runs down behind the front wall and under the floor. Pour your load in, no higher than the grooves. Then pull the tarp back over it.",
+      "show": ["chassis with wheels", "cab", "bed", "load", "Hinge pin"],
+      "view": { "turn": 38, "tilt": 34 },
+      "moves": [
+        {
+          "what": "Tarp",
+          "bend": {
+            "line": [[0, 50, 49.5], [0, -18.3, 49.5], [0, -18.3, 71.5], [0, 69.5, 71.5]],
+            "round": 7.5,
+            "from": [
+              { "slide": 0, "do": "Open", "seconds": 2.4 },
+              { "slide": -74, "do": "Pour in", "seconds": 1.6 },
+              { "slide": -74, "do": "Cover", "seconds": 2.4 }
+            ]
+          },
+          "with": [
+            {
+              "what": "load",
+              "legs": [
+                { "by": [0, 0, 0], "seconds": 2.4 },
+                { "by": [0, 0, -80], "seconds": 1.6 },
+                { "by": [0, 0, 0], "seconds": 2.4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tip it out",
+      "text": "Leave the tarp shut and lift the front of the bed. The tailgate swings open by itself and the load can slide out under the tarp. Then let the bed down again.",
+      "show": ["chassis with wheels", "cab", "loaded bed", "Hinge pin"],
+      "view": { "turn": 115, "tilt": 16 },
+      "moves": [
+        {
+          "what": "loaded bed",
+          "legs": [
+            { "turn": { "axis": [1, 0, 0], "degrees": -40, "at": [0, 66, 44.6] }, "do": "lift", "seconds": 2.2 },
+            { "turn": { "axis": [1, 0, 0], "degrees": 40, "at": [0, 66, 44.6] }, "do": "Lower", "seconds": 1.8 }
+          ],
+          "with": [
+            {
+              "what": "tailgate",
+              "legs": [
+                { "turn": { "axis": [1, 0, 0], "degrees": 50, "at": [0, 73, 76.2] } },
+                { "turn": { "axis": [1, 0, 0], "degrees": -50, "at": [0, 73, 76.2] } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

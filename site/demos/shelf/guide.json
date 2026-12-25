@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Wall shelf",
+  "model": "shelf.glb",
+  "parts": { "plate": { "name": "Plate", "kind": "context" }, "shelf": { "name": "Shelf" } },
+  "steps": [
+    {
+      "title": "Hang the shelf on",
+      "text": "The plate is on the wall. Push the shelf over both studs, then down until it clicks.",
+      "show": ["plate", "shelf"],
+      "view": { "turn": 28, "tilt": 16 },
+      "moves": [
+        {
+          "what": "shelf",
+          "legs": [
+            { "by": [0, 60, 0], "do": "insert" },
+            { "by": [0, 0, -13], "do": "push" }
+          ],
+          "end": "click"
+        }
+      ]
+    }
+  ]
+}

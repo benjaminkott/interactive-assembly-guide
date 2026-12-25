@@ -1,0 +1,442 @@
+#!/usr/bin/env node
+import { createServer, type Server } from "node:http";
+import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { zipSync } from "fflate";
+import { isZip, objectNames, readJson, unnamedObjects } from "./archive.js";
+import { bambuGuide, plain3mf } from "./bambu.js";
+import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, say, type Guide } from "./format.js";
+import { problemsOf, type Problem } from "./resolve.js";
+import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf } from "./choices.js";
+import { look, measure } from "./look.js";
+import { begin, convert } from "./new.js";
+import { film, markdown, sheet } from "./publish.js";
+import { dry, remarks, unnamed } from "./remarks.js";
+import { loadParts } from "./load.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const USAGE = `assembly-guide <command> <folder with guide.json>
+
+To write a guide:
+  instructions                    how to write one, for agents and people; read it first
+  schema                          the format as a JSON schema, every key described
+  new    <folder>                 a first guide.json from the model files in the folder: the parts,
+                                  an order that can be built, a way in for each part; --plain lists
+                                  the parts only. A STEP file is turned into a GLB first
+  step   <file.step> --out <glb>  a STEP assembly as a GLB with every part named; --up y if it lies on its back
+  parts  <folder>                 every part and group with its place and size
+  check  <folder>                 names what is missing or cannot be right
+  look   <folder> --out <dir>     a sheet of pictures for every step; --step <n> for one,
+                                  0 for the first page, end for the last
+
+To show it:
+  serve  <folder> [--port 4173]   shows it on this computer; reload the page after a change
+  build  <folder> --out <dir>     a folder for any web server
+  build  <folder> --single <file> one .html that opens without a server
+  pack   <folder> --out <file>    one file for <assembly-guide src="…">
+
+A guide for several sizes: --variant <name> picks one, else it is the first.
+A guide with choices: --choose <way,way> picks them for look and film, else it is the first way of each.
+A guide with chapters: --chapter <n> takes one of them, for look, sheet, film and markdown; --step then counts in it.
+
+To give it along where no player runs; --lang <language> picks the texts:
+  sheet  <folder> --out <file>    .pdf to print, or .html; --link <address> puts a QR code to it on it
+  film   <folder> --out <file>    .mp4 or .webm; --size 1280x720, --step <n> for one
+  markdown <folder> --out <file>  .md with a picture for each step beside it; --no-pictures
+  bambu  <folder> --into <print.3mf> --out <file>
+                                  the print file with the guide in it, for Bambu Studio's Overview
+`;
+
+/** The guide in a folder, with every problem found, not only the first. The files of all its sizes are looked at with `every`, else those of one. */
+function open(
+  folder: string,
+  variant?: string,
+  every = false,
+): { guide: Guide; files: Record<string, Uint8Array>; names: Set<string>; said: Problem[] } {
+  const path = join(folder, "guide.json");
+  if (!existsSync(path)) {
+    throw new GuideError([`${path} does not exist`]);
+  }
+  const text = readFileSync(path);
+  const data = readJson(text);
+  const read = new Map<string, string[] | null>();
+  const objects = (file: string) => {
+    if (!read.has(file)) {
+      read.set(file, existsSync(join(folder, file)) ? objectNames(readFileSync(join(folder, file))) : null);
+    }
+    return read.get(file)!;
+  };
+  const first = (data as { variants?: string[] } | null)?.variants?.[0];
+  const one = variant ?? (every ? undefined : first);
+  const problems = problemsOf(data, { objects, ...(one !== undefined && { variant: one }) });
+  const wrong = problems.filter((p) => p.kind !== "look");
+  if (wrong.length) {
+    throw new GuideError(wrong);
+  }
+  const guide = parseGuide(data, variant);
+  return {
+    guide,
+    files: {
+      "guide.json": text,
+      ...Object.fromEntries(guideFiles(guide).map((f) => [f, readFileSync(join(folder, f))])),
+    },
+    names: partNames(guide, (guide.model && objects(guide.model)) || []),
+    said: problems,
+  };
+}
+
+const escape = (s: string) =>
+  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const page = (guide: Guide, element: string, script: string) => `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(say(guide.title, "en"))}</title>
+<style>html,body,main{height:100%;margin:0}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style><script>addEventListener("step", (e) => { document.documentElement.lang = e.target.language; });</script></head><body>
+<main><h1>${escape(say(guide.title, "en"))}</h1>${element}</main>
+${script}
+</body></html>
+`;
+const hosted = (guide: Guide, variant?: string, ways?: string[]) =>
+  page(
+    guide,
+    `<assembly-guide src="guide/guide.json"${variant ? ` variant="${escape(variant)}"` : ""}${ways?.length ? ` choices="${escape(ways.join())}"` : ""} hash></assembly-guide>`,
+    `<script type="module" src="assembly-guide.js"></script>`,
+  );
+/** The pages of the guide with these ways that a number names, or all of them: "0", "3", "3.2" or "end". A way's steps are all named by the choice's number. In a chapter the numbers are its own; without one they go through all chapters. */
+function pagesOf(
+  guide: Guide,
+  ways: string[],
+  asked: string | undefined,
+  chapter: number | undefined,
+): { page: number; number: string; name: string }[] {
+  const places = placesOf(guide);
+  const { pages, from } = paged(chosen(guide, ways, places), guide, places);
+  const within = places.filter((p) => p.chapter === (chapter === undefined ? p.chapter : chapter - 1));
+  const last = numbered(within).length;
+  const inside = pages.map((p, i) => ({
+    page: i + 1,
+    number: `${p.place.chapter === null ? "" : `${p.place.chapter + 1} · `}${p.place.kind === "start" ? "0" : p.place.kind === "end" ? "end" : numberOf(p)}`,
+    name: addressOf(p),
+    place: p.place,
+    step: from[i]!,
+  }));
+  const own =
+    chapter === undefined
+      ? [
+          { page: 0, number: "0", name: "step-0", place: null, step: -1 },
+          ...inside,
+          { page: pages.length + 1, number: "end", name: "step-end", place: null, step: -1 },
+        ]
+      : inside.filter((p) => p.place.chapter === chapter - 1);
+  const missing = (what: string) =>
+    new GuideError([`${what} is not there with ${ways.join(", ")}: --choose picks other ways`]);
+  if (!own.length) {
+    throw missing(`chapter ${chapter}`);
+  }
+  if (asked === undefined) {
+    return own;
+  }
+  const named = guide.steps.findIndex((step) => step.id === asked);
+  if (named >= 0) {
+    const at = own.filter((p) => p.step === named);
+    if (at.length) {
+      return at;
+    }
+    throw missing(`step ${asked}`);
+  }
+  const nr = /^(\d+)(\.\d+)?$/.exec(asked);
+  const place = nr && Number(nr[1]) ? numbered(within)[Number(nr[1]) - 1] : undefined;
+  const found = place
+    ? own.filter((p) => p.place === place && (!nr![2] || p.number.endsWith(nr![2])))
+    : chapter === undefined
+      ? own.filter((p) => !p.place && p.number === asked)
+      : own.filter((p) => p.place?.kind && p.number.endsWith(` ${asked}`));
+  if (found.length) {
+    return found;
+  }
+  throw place && !nr![2]
+    ? missing(`step ${asked}`)
+    : new GuideError([
+        `--step is a number from 0 to ${last}, or end${guide.steps.some((s) => s.id) ? ", or the id of a step" : ""}`,
+      ]);
+}
+/** A web address that fits into a QR code. */
+const linkable = (s: string) =>
+  URL.canParse(s) && /^https?:$/.test(new URL(s).protocol) && new URL(s).href.length <= 2331;
+const PLAYER = join(HERE, "standalone.js");
+const SCHEMA = join(HERE, "../schema/guide-v1.schema.json");
+const INSTRUCTIONS = join(HERE, "../AUTHORING.md");
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".json": "application/json",
+  ".stl": "model/stl",
+  ".3mf": "model/3mf",
+  ".glb": "model/gltf-binary",
+};
+
+function serve(folder: string, port: number, variant?: string, ways?: string[]): Promise<Server> {
+  open(folder, variant);
+  const root = resolve(folder);
+  const server = createServer((req, res) => {
+    const send = (status: number, type: string, body: string | Uint8Array) => {
+      res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
+      res.end(body);
+    };
+    try {
+      const path = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
+      if (path === "/") {
+        return send(
+          200,
+          TYPES[".html"]!,
+          hosted(parseGuide(readJson(readFileSync(join(root, "guide.json"))), variant), variant, ways),
+        );
+      }
+      if (path === "/assembly-guide.js") {
+        return send(200, TYPES[".js"]!, readFileSync(PLAYER));
+      }
+      const file = resolve(root, `.${path.replace(/^\/guide\//, "/")}`);
+      if (
+        !path.startsWith("/guide/") ||
+        !file.startsWith(root + sep) ||
+        !TYPES[extname(file)] ||
+        !existsSync(file) ||
+        !statSync(file).isFile()
+      ) {
+        return send(404, "text/plain", "not found");
+      }
+      send(200, TYPES[extname(file)]!, readFileSync(file));
+    } catch (e) {
+      send(500, "text/plain", e instanceof Error ? e.message : String(e));
+    }
+  });
+  return new Promise((done, fail) => {
+    server.once("error", fail);
+    server.listen(port, "127.0.0.1", () => done(server));
+  });
+}
+const address = (server: Server) => {
+  const a = server.address();
+  return `http://localhost:${typeof a === "object" && a ? a.port : ""}`;
+};
+async function served<T>(
+  folder: string,
+  variant: string | undefined,
+  work: (url: string) => Promise<T>,
+  ways?: string[],
+): Promise<T> {
+  const server = await serve(folder, 0, variant, ways);
+  try {
+    return await work(address(server));
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+async function main([command, folder, ...rest]: string[]): Promise<void> {
+  const option = (name: string) => {
+    const i = rest.indexOf(name);
+    const v = i < 0 ? undefined : rest[i + 1];
+    if (i >= 0 && !v) {
+      throw new GuideError([`${name} needs a value`]);
+    }
+    return v;
+  };
+  if (command === "schema" || command === "instructions") {
+    return void process.stdout.write(readFileSync(command === "schema" ? SCHEMA : INSTRUCTIONS));
+  }
+  if (
+    !command ||
+    !folder ||
+    !["new", "step", "parts", "look", "check", "serve", "build", "pack", "sheet", "film", "markdown", "bambu"].includes(
+      command,
+    )
+  ) {
+    console.log(USAGE);
+    process.exitCode = !command || /^(help|--help|-h)$/.test(command) ? 0 : 1;
+    return;
+  }
+  const variant = option("--variant");
+  if (command === "serve") {
+    return console.log(address(await serve(folder, Number(option("--port") ?? 4173), variant)));
+  }
+  const up = option("--up");
+  if (up !== undefined && up !== "y" && up !== "z") {
+    throw new GuideError(["--up is y or z"]);
+  }
+  if (command === "new") {
+    return begin(folder, SCHEMA, { plain: rest.includes("--plain"), ...(up && { up }) });
+  }
+  if (command === "step") {
+    const out = option("--out");
+    if (!out || !/\.glb$/i.test(out)) {
+      throw new GuideError(["step needs --out with a file that ends in .glb"]);
+    }
+    return void (await convert(folder, out, up));
+  }
+  if (command === "parts") {
+    const round = (p: number[]) => `[${p.map((x) => Math.round(x * 100) / 100).join(", ")}]`;
+    for (const p of await served(folder, variant, measure)) {
+      console.log(
+        `${p.group ? "group" : "part "}  ${p.name}  ${round(p.from)} to ${round(p.to)}  size ${round(p.to.map((x, i) => x - p.from[i]!))}  ${p.group ? "" : p.color}`,
+      );
+    }
+    return;
+  }
+  const { guide, files, names, said: noted } = open(folder, variant, command === "check");
+  const out = option("--out");
+  const single = option("--single");
+  const named = option("--choose")
+    ?.split(",")
+    .map((name) => name.trim());
+  if (command === "check") {
+    const said = [
+      ...noted,
+      ...remarks(guide, names),
+      ...unnamed(
+        (readJson(files["guide.json"]!) as { variants?: string[] }).variants?.map((v) =>
+          parseGuide(readJson(files["guide.json"]!), v),
+        ) ?? [guide],
+        (f) => unnamedObjects(readFileSync(join(folder, f))),
+      ),
+      ...(await dry(guide, () => loadParts(guide, async (f) => files[f]!, plain3mf))),
+    ];
+    for (const r of said) {
+      console.log(`! ${r}`);
+    }
+    return console.log(
+      `${basename(resolve(folder))}: ${chaptersOf(guide).length ? `${chaptersOf(guide).length} chapters, ` : ""}${numbered(placesOf(guide)).length} steps${guide.choices ? `, ${guide.choices.length} to choose` : ""}, every part and file is there${said.length ? `; ${said.length} to look at` : ""}`,
+    );
+  }
+  const many = chaptersOf(guide).length;
+  const asked = option("--chapter");
+  const chapter = asked === undefined ? undefined : Number(asked);
+  if (chapter !== undefined && !(Number.isInteger(chapter) && chapter >= 1 && chapter <= many)) {
+    throw new GuideError([many ? `--chapter is a number from 1 to ${many}` : "--chapter: the guide has no chapters"]);
+  }
+  if (command === "look") {
+    if (!out) {
+      throw new GuideError(["look needs --out"]);
+    }
+    const ways = picksOf(guide, named);
+    const pages = pagesOf(guide, ways, option("--step"), chapter);
+    return console.log((await served(folder, variant, (url) => look(url, out, pages), ways)).join("\n"));
+  }
+  if (command === "sheet" || command === "film") {
+    const kinds = command === "sheet" ? /\.(pdf|html)$/i : /\.(mp4|webm)$/i;
+    if (!out || !kinds.test(out)) {
+      throw new GuideError([
+        `${command} needs --out with a file that ends in ${command === "sheet" ? ".pdf or .html" : ".mp4 or .webm"}`,
+      ]);
+    }
+    const language = option("--lang") ?? "en";
+    const ways = picksOf(guide, named);
+    const pages = command === "film" ? pagesOf(guide, ways, option("--step"), chapter) : [];
+    const size = /^(\d+)x(\d+)$/.exec(option("--size") ?? "1280x720");
+    if (!size) {
+      throw new GuideError(["--size is written like 1280x720"]);
+    }
+    const link = option("--link");
+    if (link !== undefined && !linkable(link)) {
+      throw new GuideError(["--link is a web address like https://example.com/guide/, at most 2331 characters"]);
+    }
+    mkdirSync(dirname(resolve(out)), { recursive: true });
+    await served(
+      folder,
+      variant,
+      (url) =>
+        command === "sheet"
+          ? sheet(url, out, {
+              language,
+              ...(link !== undefined && { link }),
+              ...(chapter !== undefined && { chapter }),
+            })
+          : film(url, out, {
+              language,
+              width: Number(size[1]),
+              height: Number(size[2]),
+              steps: pages.map(({ page }) => page),
+            }),
+      ways,
+    );
+    return console.log(out);
+  }
+  if (command === "markdown") {
+    if (!out || !/\.md$/i.test(out)) {
+      throw new GuideError(["markdown needs --out with a file that ends in .md"]);
+    }
+    mkdirSync(dirname(resolve(out)), { recursive: true });
+    await served(folder, variant, (url) =>
+      markdown(url, out, {
+        language: option("--lang") ?? "en",
+        pictures: !rest.includes("--no-pictures"),
+        ...(chapter !== undefined && { chapter }),
+      }),
+    );
+    return console.log(out);
+  }
+  if (command === "bambu") {
+    const into = option("--into");
+    if (!into || !out) {
+      throw new GuideError(["bambu needs --into, the .3mf with the plates, and --out"]);
+    }
+    if (!guide.model) {
+      throw new GuideError(['a guide for Bambu Studio needs a "model" with z up']);
+    }
+    const made = bambuGuide(readFileSync(into), guide, files[guide.model]!, option("--lang") ?? "en", files);
+    mkdirSync(dirname(resolve(out)), { recursive: true });
+    writeFileSync(out, made.file);
+    return console.log(
+      `${out}: ${made.steps} steps with ${made.frames} frames, ${made.parts.length} parts${made.flat.length ? `; seen flat in their own step only: ${made.flat.join(", ")}` : ""}${made.left.length ? `\nin no step, so "Unassembled" in Bambu Studio: ${made.left.join(", ")}` : ""}${made.copies.length ? `\nto be printed more than once: ${made.copies.map((c) => `${c.name} (${c.count} in all)`).join(", ")}` : ""}${made.wires ? `\n${made.wires} wires are not in the pictures; the steps that put them on say in words which pin goes to which` : ""}`,
+    );
+  }
+  // What is given away is one variant, a guide of its own.
+  if (guide.variants) {
+    const { variants: _, ...alone } = guideToWrite(readJson(files["guide.json"]!), variant);
+    files["guide.json"] = Buffer.from(`${JSON.stringify(alone, null, 2)}\n`);
+  }
+  const zip = () =>
+    zipSync(Object.fromEntries(Object.entries(files).map(([n, b]) => [n, isZip(b) ? [b, { level: 0 as const }] : b])));
+  const write = (file: string, data: string | Uint8Array) => {
+    mkdirSync(dirname(resolve(file)), { recursive: true });
+    writeFileSync(file, data);
+    console.log(file);
+  };
+  if (command === "pack" && out) {
+    return write(out, zip());
+  }
+  if (command === "build" && single) {
+    return write(
+      single,
+      page(
+        guide,
+        `<script type="application/octet-stream" id="packed">${Buffer.from(zip()).toString("base64")}</script>\n<assembly-guide src="#packed" hash></assembly-guide>`,
+        `<script type="module">${readFileSync(PLAYER, "utf8").replaceAll("</script", "<\\/script")}</script>`,
+      ),
+    );
+  }
+  if (command === "build" && out) {
+    write(join(out, "index.html"), hosted(guide));
+    cpSync(PLAYER, join(out, "assembly-guide.js"));
+    for (const [name, bytes] of Object.entries(files)) {
+      write(join(out, "guide", name), bytes);
+    }
+    return;
+  }
+  throw new GuideError([`${command} needs ${command === "build" ? "--out or --single" : "--out"}`]);
+}
+
+try {
+  await main(process.argv.slice(2));
+} catch (e) {
+  if (!(e instanceof GuideError) && !(e instanceof SyntaxError)) {
+    throw e;
+  }
+  console.error(
+    e.message
+      .split("\n")
+      .map((l) => `✖ ${l}`)
+      .join("\n"),
+  );
+  process.exitCode = 1;
+}

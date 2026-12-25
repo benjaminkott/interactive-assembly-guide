@@ -1,0 +1,122 @@
+<!-- title: Screws in 3D assembly instructions -->
+<!-- description: Turn screws in, one or many. Prepare the screw model, write the movement in guide.json, and correct common problems. -->
+  <bk-page-section heading="Screws" level="1" description="A screw goes to its hole and turns in.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="site/demos/screws/guide.json" step="3" hash></assembly-guide></div>
+    <bk-cluster><bk-button size="sm" href="#step-3">3 One screw</bk-button><bk-button size="sm" href="#step-5">5 One after the other</bk-button><bk-button size="sm" href="#step-7">7 Two at once</bk-button></bk-cluster>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use screws">
+    <div class="text">
+      <p>Use it for screws, bolts and thumb screws.</p>
+      <p>The player does not find the thread or the length of a screw. You write the distance and the turn. The command <code>new</code> can write a first draft of both.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model" description="Model each screw where it is when it is tight.">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <h3>What the model file contains</h3>
+        <ul>
+          <li>Each screw as a separate object. A thread is not necessary.</li>
+          <li>A head that is wider than the shaft.</li>
+          <li>A hole in each part that the screw goes through.</li>
+        </ul>
+      </div>
+      <figure class="drawing"><!-- drawing: screw --></figure>
+    </bk-grid>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="Let the command find the screws">
+        <div class="text"><p>The command <code>new</code> finds a screw by its name, such as <code>screw</code>, <code>bolt</code> or <code>M4 x 20</code>. Without such a name it looks at the shape: a small solid part with a head.</p></div>
+        <bk-code variant="terminal">$ assembly-guide new guide
+  10 parts in 4 steps, beginning with "Board"
+  taken for screws by their name: Screw
+  taken for screws by their shape: Thumb</bk-code>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write a screw">
+    <div class="text"><ol>
+      <li>Write two stages in <code>legs</code>. The first one brings the screw to the hole.</li>
+      <li>In the second one, write <code>by</code> and <code>turn</code> together. <code>by</code> is the length that goes in.</li>
+      <li>Write <code>"end": "screw"</code>.</li>
+    </ol></div>
+    <!-- json: screws steps.2 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/screws/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="Screws one after the other">
+        <div class="text"><p>Write the first screw in <code>what</code> and the others in <code>again</code>. The player counts them. Each screw turns around its own axis, so write <code>legs</code> for each one. See step 5 of the player above.</p></div>
+        <!-- json: screws steps.4 -->
+      </bk-accordion-item>
+      <bk-accordion-item heading="Two screws at the same time">
+        <div class="text"><p>Write <code>with</code> only when the reader turns two screws together, one in each hand. See step 7 of the player above.</p></div>
+        <!-- json: screws steps.6 -->
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <bk-table class="options" label="Options for a screw" surface data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>legs</code></th><td>The two stages: first to the hole, then in.</td><td><bk-code variant="plain" data-language="json">"legs": [{ "by": [0, 0, -28] }]</bk-code></td></tr>
+        <tr><th scope="row"><code>end</code></th><td>The player shows that the screw is tight.</td><td><bk-code variant="plain" data-language="json">"end": "screw"</bk-code></td></tr>
+        <tr><th scope="row"><code>again</code></th><td>More screws, one after the other. Each one needs its own stages.</td><td><bk-code variant="plain" data-language="json">"again": [{ "what": "screw-3", "from": [0, 0, 9] }]</bk-code></td></tr>
+        <tr><th scope="row"><code>with</code></th><td>More screws at the same time.</td><td><bk-code variant="plain" data-language="json">"with": [{ "what": "screw-3", "from": [0, 0, 9] }]</bk-code></td></tr>
+        <tr><th scope="row"><code>view</code></th><td>The direction from which the reader sees the screw.</td><td><bk-code variant="plain" data-language="json">"view": { "turn": 20, "tilt": 35 }</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="Options for a turn">
+    <bk-table class="options" label="Options for a turn" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>axis</code></th><td>The direction of the screw, out of its head.</td><td><bk-code variant="plain" data-language="json">"axis": [0, 0, 1]</bk-code></td></tr>
+        <tr><th scope="row"><code>degrees</code></th><td>The angle. For a right-hand screw it is negative. <code>-1080</code> is three turns, which is enough to see.</td><td><bk-code variant="plain" data-language="json">"degrees": -1080</bk-code></td></tr>
+        <tr><th scope="row"><code>at</code></th><td>A point in the middle of the screw.</td><td><bk-code variant="plain" data-language="json">"at": [-52, -17, 19]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+      <bk-accordion-item heading="Options for a stage">
+    <bk-table class="options" label="Options for a stage of a screw" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>by</code></th><td>The distance of the stage.</td><td><bk-code variant="plain" data-language="json">"by": [0, 0, -14]</bk-code></td></tr>
+        <tr><th scope="row"><code>do</code></th><td>The word that the player shows.</td><td><bk-code variant="plain" data-language="json">"do": "turn"</bk-code></td></tr>
+        <tr><th scope="row"><code>seconds</code></th><td>The duration of the stage.</td><td><bk-code variant="plain" data-language="json">"seconds": 2.5</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="A screw in “again” is only a name">
+        <bk-code wrap>steps.4.moves.0.again: a name alone goes the same way, and a turn or a bend has its own place for each part: give these parts what and legs</bk-code>
+        <p>Write <code>what</code> and <code>legs</code> for each screw.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The reader has too few hands">
+        <bk-code wrap>! steps.4.moves.0: 3 parts come at the same time, and nobody has more than two hands; name equal ones in again, and give different ones a movement each</bk-code>
+        <p>Move equal screws with <code>again</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A screw has no movement">
+        <bk-code wrap>! "screw-4" is in no step</bk-code>
+        <p>Add the screw to <code>again</code>, and to <code>show</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A screw has a movement, but the reader does not see it">
+        <bk-code wrap>! steps.4.moves.0: "screw-4" moves but is not in show</bk-code>
+        <p>Add the screw to <code>show</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The word at the end is not correct">
+        <bk-code wrap>! steps.2.moves.0.end: "Screw" is shown as a text of your own; the player's word is "screw", in the reader's language and with what happens then</bk-code>
+        <p>Write <code>screw</code> in small letters.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A turn has no axis">
+        <bk-code wrap>steps.2.moves.0.legs.1.turn.axis: [0, 0, 0] is no direction: an axis needs a length</bk-code>
+        <p>Write the direction of the screw, such as <code>[0, 0, 1]</code>.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

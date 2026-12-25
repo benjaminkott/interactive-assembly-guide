@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Band round a box",
+  "model": "band.glb",
+  "parts": { "box": { "name": "Box" }, "band": { "name": "Band" } },
+  "steps": [
+    {
+      "title": "The box",
+      "text": "Set the box on the table.",
+      "show": ["box"],
+      "view": { "turn": 62, "tilt": 18 },
+      "moves": [{ "what": "box", "from": [0, -80, 0] }]
+    },
+    {
+      "title": "Fold the band over",
+      "text": "Lay the band across the lid and fold both ends down.",
+      "show": ["box", "band"],
+      "view": { "turn": 62, "tilt": 18 },
+      "moves": [
+        {
+          "what": "band",
+          "bend": {
+            "line": [[0, -23, 8], [0, -23, 34], [0, 23, 34], [0, 23, 8]],
+            "round": 3,
+            "from": [
+              { "line": [[0, -49, 34], [0, 49, 34]], "move": [0, 0, 26], "do": "insert" },
+              { "line": [[0, -49, 34], [0, 49, 34]] }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

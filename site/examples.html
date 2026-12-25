@@ -1,0 +1,12 @@
+<!-- title: Examples of 3D assembly instructions · Interactive Assembly Guide -->
+<!-- description: Seven step-by-step 3D assembly guides to open and turn: a side table, a key rail, a toy harbour, a brick house, a weather sensor, a shelf hook and a tipper truck. -->
+  <script>
+    // Until December 2026 all examples were on this page: examples.html#key-rail, and #key-rail/written for its guide.json.
+    {
+      const [, id, written] = /^#([\w-]+)(\/written)?$/.exec(location.hash) ?? [];
+      if (/* ids */.includes(id)) location.replace(`example-${id}.html${written ? "#guide" : ""}`);
+    }
+  </script>
+  <bk-page-section heading="Examples" level="1" description="Each example has a player and its complete guide.json.">
+    <!-- examples -->
+  </bk-page-section>

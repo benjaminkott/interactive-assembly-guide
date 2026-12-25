@@ -1,0 +1,59 @@
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Stool, built upside down",
+  "parts": {
+    "seat": { "name": "Seat", "box": [[0, 0, 50], [100, 60, 58]], "color": "#d9b98a" },
+    "leg-left": { "name": "Leg", "box": [[4, 4, 0], [14, 56, 50]], "color": "#8a9bb0" },
+    "leg-right": { "name": "Leg", "box": [[86, 4, 0], [96, 56, 50]], "color": "#8a9bb0" },
+    "screw": { "name": "Screw", "box": [[47, 27, 34], [53, 33, 56]], "color": "#50545c" },
+    "rail": { "name": "Rail", "box": [[14, 24, 14], [86, 36, 22]], "color": "#b0713f" },
+    "knob": { "name": "Knob", "box": [[70, 8, 42], [84, 22, 50]], "color": "#50545c" },
+    "strap": { "name": "Strap", "box": [[10, 20, 58], [90, 40, 60]], "color": "#b03f3f" }
+  },
+  "groups": { "stool": { "parts": ["seat", "leg-left", "leg-right", "screw", "rail", "knob", "strap"] } },
+  "steps": [
+    {
+      "title": "Upside down: the legs",
+      "show": ["seat", "leg-left", "leg-right"],
+      "set": { "stool": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [50, 30, 29] } } },
+      "view": { "turn": 30, "tilt": 20 },
+      "moves": [{ "what": "leg-left", "from": [0, 0, -50], "end": "glue", "with": [{ "what": "leg-right", "from": [0, 0, -50] }] }]
+    },
+    {
+      "title": "Upside down: a screw",
+      "show": ["seat", "leg-left", "leg-right", "screw"],
+      "view": { "turn": 30, "tilt": 40 },
+      "moves": [{ "what": "screw", "end": "screw", "legs": [
+        { "by": [0, 0, 30], "do": "insert" },
+        { "by": [0, 0, 12], "turn": { "axis": [0, 0, -1], "degrees": -720, "at": [50, 30, 0] }, "do": "turn", "seconds": 2 }
+      ] }]
+    },
+    {
+      "title": "On its side: a rail, and a knob that swings",
+      "show": ["seat", "leg-left", "leg-right", "screw", "rail", "knob"],
+      "set": { "stool": { "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [50, 30, 29] } } },
+      "view": { "turn": 30, "tilt": 30 },
+      "moves": [
+        { "what": "rail", "from": [0, -70, 0], "end": "click", "view": { "turn": 200, "tilt": 25, "on": ["rail"] } },
+        { "what": "knob", "view": { "turn": 205, "tilt": 35 }, "from": { "turn": { "axis": [0, 0, 1], "degrees": 90, "at": [70, 30, 0] } } }
+      ]
+    },
+    {
+      "title": "On its side: a strap is fed in, then bent",
+      "view": { "turn": 30, "tilt": 30 },
+      "moves": [{ "what": "strap", "end": "glue", "bend": {
+        "line": [[10, 30, 58], [90, 30, 58]],
+        "from": [
+          { "line": [[10, 30, 58], [50, 30, 58], [78.28, 30, 86.28]], "slide": 60 },
+          { "line": [[10, 30, 58], [50, 30, 58], [78.28, 30, 86.28]] }
+        ]
+      } }]
+    },
+    {
+      "title": "Turn it over",
+      "view": { "turn": 30, "tilt": 20 },
+      "moves": [{ "what": "stool", "from": { "turn": { "axis": [1, 0, 0], "degrees": 90, "at": [50, 30, 29] } }, "with": [{ "what": "strap", "from": [0, 0, 30] }] }]
+    }
+  ]
+}

@@ -1,0 +1,433 @@
+{
+  "$schema": "../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Brick house",
+  "intro": "A small house of building bricks, with a door, windows and a garden. You build the walls layer by layer, then the roof, then the garden. You need no tools.",
+  "model": "brick-house.glb",
+  "parts": {
+    "Base plate": { "name": "Green 16x16 base plate", "explode": [0, 0, 0] },
+    "Layer 1 1": { "name": "Yellow 1x4 brick" },
+    "Layer 1 2": { "name": "Yellow 1x3 brick" },
+    "Layer 1 3": { "name": "Yellow 1x2 brick" },
+    "Layer 1 4": { "name": "Yellow 1x3 brick" },
+    "Layer 1 5": { "name": "Brown 1x2 brick" },
+    "Layer 1 6": { "name": "Yellow 1x4 brick" },
+    "Layer 1 7": { "name": "Yellow 1x2 brick" },
+    "Layer 1 8": { "name": "Yellow 1x4 brick" },
+    "Layer 2 1": { "name": "Yellow 1x4 brick" },
+    "Layer 2 2": { "name": "Yellow 1x4 brick" },
+    "Layer 2 3": { "name": "Yellow 1x3 brick" },
+    "Layer 2 4": { "name": "Yellow 1x2 brick" },
+    "Layer 2 5": { "name": "Brown 1x2 brick" },
+    "Layer 2 6": { "name": "Yellow 1x3 brick" },
+    "Layer 2 7": { "name": "Yellow 1x2 brick" },
+    "Layer 2 8": { "name": "Yellow 1x4 brick" },
+    "Layer 3 1": { "name": "Yellow 1x3 brick" },
+    "Layer 3 2": { "name": "Yellow 1x2 brick" },
+    "Layer 3 3": { "name": "Yellow 1x3 brick" },
+    "Layer 3 4": { "name": "Light blue 1x2 brick" },
+    "Layer 3 5": { "name": "Yellow 1x2 brick" },
+    "Layer 3 6": { "name": "Brown 1x2 brick" },
+    "Layer 3 7": { "name": "Yellow 1x2 brick" },
+    "Layer 3 8": { "name": "Light blue 1x2 brick" },
+    "Layer 3 9": { "name": "Yellow 1x2 brick" },
+    "Layer 3 10": { "name": "Light blue 1x2 brick" },
+    "Layer 3 11": { "name": "Yellow 1x2 brick" },
+    "Layer 4 1": { "name": "Yellow 1x2 brick" },
+    "Layer 4 2": { "name": "Yellow 1x4 brick" },
+    "Layer 4 3": { "name": "Yellow 1x2 brick" },
+    "Layer 4 4": { "name": "Light blue 1x2 brick" },
+    "Layer 4 5": { "name": "Yellow 1x2 brick" },
+    "Layer 4 6": { "name": "Brown 1x2 brick" },
+    "Layer 4 7": { "name": "Yellow 1x2 brick" },
+    "Layer 4 8": { "name": "Light blue 1x2 brick" },
+    "Layer 4 9": { "name": "Yellow 1x2 brick" },
+    "Layer 4 10": { "name": "Light blue 1x2 brick" },
+    "Layer 4 11": { "name": "Yellow 1x2 brick" },
+    "Layer 5 1": { "name": "White 1x4 brick" },
+    "Layer 5 2": { "name": "White 1x4 brick" },
+    "Layer 5 3": { "name": "White 1x4 brick" },
+    "Layer 5 4": { "name": "White 1x4 brick" },
+    "Layer 5 5": { "name": "White 1x4 brick" },
+    "Layer 5 6": { "name": "White 1x4 brick" },
+    "Roof 1": { "name": "Red 2x4 brick" },
+    "Roof 2": { "name": "Red 2x2 brick" },
+    "Roof 3": { "name": "Red 2x4 brick" },
+    "Roof 4": { "name": "Red 2x4 brick" },
+    "Roof 5": { "name": "Red 2x2 brick" },
+    "Roof 6": { "name": "Red 2x4 brick" },
+    "Gable 1": { "name": "Yellow 1x4 brick" },
+    "Gable 2": { "name": "Yellow 1x4 brick" },
+    "Roof 7": { "name": "Red 2x3 brick" },
+    "Roof 8": { "name": "Red 2x4 brick" },
+    "Roof 9": { "name": "Red 2x3 brick" },
+    "Roof 10": { "name": "Red 2x3 brick" },
+    "Roof 11": { "name": "Red 2x4 brick" },
+    "Roof 12": { "name": "Red 2x3 brick" },
+    "Gable 3": { "name": "Yellow 1x2 brick" },
+    "Gable 4": { "name": "Yellow 1x2 brick" },
+    "Roof 13": { "name": "Red 2x4 brick" },
+    "Roof 14": { "name": "Red 2x2 brick" },
+    "Roof 15": { "name": "Red 2x4 brick" },
+    "Roof 16": { "name": "Red 2x4 brick" },
+    "Roof 17": { "name": "Red 2x2 brick" },
+    "Roof 18": { "name": "Red 2x4 brick" },
+    "Roof 19": { "name": "Red 2x3 brick" },
+    "Roof 20": { "name": "Red 2x4 brick" },
+    "Roof 21": { "name": "Red 2x3 brick" },
+    "Chimney 1": { "name": "Brown 2x2 brick" },
+    "Chimney 2": { "name": "Brown 2x2 brick" },
+    "Path 1": { "name": "White 2x3 plate" },
+    "Path 2": { "name": "White 2x3 plate" },
+    "Flower bed 1": { "name": "Brown 1x4 brick" },
+    "Stem 1": { "name": "Green 1x1 brick" },
+    "Flower 1": { "name": "Red 1x1 brick" },
+    "Flower 2": { "name": "Yellow 1x1 brick" },
+    "Flower 3": { "name": "White 1x1 brick" },
+    "Post 1": { "name": "White 1x1 brick" },
+    "Post 2": { "name": "White 1x1 brick" },
+    "Post 3": { "name": "White 1x1 brick" },
+    "Post 4": { "name": "White 1x1 brick" },
+    "Post 5": { "name": "White 1x2 brick" },
+    "Rail 1": { "name": "White 1x4 brick" },
+    "Rail 2": { "name": "White 1x4 brick" },
+    "Rail 3": { "name": "White 1x4 brick" },
+    "Trunk 1": { "name": "Brown 2x2 brick" },
+    "Trunk 2": { "name": "Brown 2x2 brick" },
+    "Leaves 1": { "name": "Green 2x4 brick" },
+    "Leaves 2": { "name": "Green 2x4 brick" },
+    "Leaves 3": { "name": "Green 2x4 brick" },
+    "Leaves 4": { "name": "Green 2x4 brick" },
+    "Leaves 5": { "name": "Green 2x2 brick" }
+  },
+  "groups": {
+    "roof": {
+      "name": "Roof",
+      "parts": [
+        "Roof 1",
+        "Roof 2",
+        "Roof 3",
+        "Roof 4",
+        "Roof 5",
+        "Roof 6",
+        "Roof 7",
+        "Roof 8",
+        "Roof 9",
+        "Roof 10",
+        "Roof 11",
+        "Roof 12",
+        "Roof 13",
+        "Roof 14",
+        "Roof 15",
+        "Roof 16",
+        "Roof 17",
+        "Roof 18",
+        "Roof 19",
+        "Roof 20",
+        "Roof 21",
+        "Gable 1",
+        "Gable 2",
+        "Gable 3",
+        "Gable 4",
+        "Chimney 1",
+        "Chimney 2"
+      ]
+    }
+  },
+  "outline": "new",
+  "steps": [
+    {
+      "chapter": {
+        "title": "The walls",
+        "text": "Five layers of bricks, from the bottom to the top. The front of the house points to you."
+      },
+      "title": "Start the back and the left wall",
+      "text": "Put the green base plate on the table. Put four yellow bricks on it. Keep three rows of studs free behind the house and four rows on its left.",
+      "view": { "turn": 28, "tilt": 38, "on": ["Base plate"], "zoom": 0.95 },
+      "moves": [
+        { "what": "Base plate", "from": [0, 0, 20] },
+        {
+          "what": "Layer 1 1",
+          "from": [0, 0, 34],
+          "with": [
+            { "what": "Layer 1 2", "from": [0, 0, 34] },
+            { "what": "Layer 1 3", "from": [0, 0, 34] },
+            { "what": "Layer 1 4", "from": [0, 0, 34] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Start the front and the right wall",
+      "text": "Put on three yellow bricks. The brown brick is the bottom of the door.",
+      "moves": [
+        {
+          "what": "Layer 1 5",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 1 6", "from": [0, 0, 20] },
+            { "what": "Layer 1 7", "from": [0, 0, 20] },
+            { "what": "Layer 1 8", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Second layer: back and left",
+      "text": "Put each brick across a joint of the first layer. This holds the walls together.",
+      "moves": [
+        {
+          "what": "Layer 2 1",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 2 2", "from": [0, 0, 20] },
+            { "what": "Layer 2 3", "from": [0, 0, 20] },
+            { "what": "Layer 2 4", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Second layer: front and right",
+      "text": "Put the brown brick on the door. Then close the layer with the yellow bricks.",
+      "moves": [
+        {
+          "what": "Layer 2 5",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 2 6", "from": [0, 0, 20] },
+            { "what": "Layer 2 7", "from": [0, 0, 20] },
+            { "what": "Layer 2 8", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Third layer: back and left",
+      "text": "The light blue brick is a window. It goes in the middle of the back wall.",
+      "moves": [
+        {
+          "what": "Layer 3 1",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 3 2", "from": [0, 0, 20] },
+            { "what": "Layer 3 3", "from": [0, 0, 20] },
+            { "what": "Layer 3 4", "from": [0, 0, 20] },
+            { "what": "Layer 3 5", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Third layer: front and right",
+      "text": "Put one window in the front wall and one in the right wall. The door gets its third brick.",
+      "moves": [
+        {
+          "what": "Layer 3 6",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 3 7", "from": [0, 0, 20] },
+            { "what": "Layer 3 8", "from": [0, 0, 20] },
+            { "what": "Layer 3 9", "from": [0, 0, 20] },
+            { "what": "Layer 3 10", "from": [0, 0, 20] },
+            { "what": "Layer 3 11", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fourth layer: back and left",
+      "text": "Put the light blue brick on the window. The yellow bricks go across the corners.",
+      "moves": [
+        {
+          "what": "Layer 4 1",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 4 2", "from": [0, 0, 20] },
+            { "what": "Layer 4 3", "from": [0, 0, 20] },
+            { "what": "Layer 4 4", "from": [0, 0, 20] },
+            { "what": "Layer 4 5", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fourth layer: front and right",
+      "text": "Make the door and the two windows complete.",
+      "moves": [
+        {
+          "what": "Layer 4 6",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 4 7", "from": [0, 0, 20] },
+            { "what": "Layer 4 8", "from": [0, 0, 20] },
+            { "what": "Layer 4 9", "from": [0, 0, 20] },
+            { "what": "Layer 4 10", "from": [0, 0, 20] },
+            { "what": "Layer 4 11", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Close the walls with white bricks",
+      "text": "Put six white bricks all around. They go across the door and the windows.",
+      "moves": [
+        {
+          "what": "Layer 5 1",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Layer 5 2", "from": [0, 0, 20] },
+            { "what": "Layer 5 3", "from": [0, 0, 20] },
+            { "what": "Layer 5 4", "from": [0, 0, 20] },
+            { "what": "Layer 5 5", "from": [0, 0, 20] },
+            { "what": "Layer 5 6", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": {
+        "title": "The roof",
+        "text": "You build the roof on the table, next to the house. Then you put it on in one piece.",
+        "makes": "roof"
+      },
+      "title": "Lay out the first row",
+      "text": "Put two rows of three red bricks on the table, four studs apart. Put a yellow brick between them at each end, one stud in from the edge.",
+      "view": { "turn": 28, "tilt": 34, "on": ["Roof 3", "Roof 4"], "zoom": 0.8 },
+      "moves": [
+        {
+          "what": "Roof 1",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Roof 2", "from": [0, 0, 20] },
+            { "what": "Roof 3", "from": [0, 0, 20] },
+            { "what": "Roof 4", "from": [0, 0, 20] },
+            { "what": "Roof 5", "from": [0, 0, 20] },
+            { "what": "Roof 6", "from": [0, 0, 20] },
+            { "what": "Gable 1", "from": [0, 0, 20] },
+            { "what": "Gable 2", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Add the second row",
+      "text": "Put the red bricks one stud further in. They hold the first row and the yellow bricks together. Then close the ends with two short yellow bricks.",
+      "moves": [
+        {
+          "what": "Roof 7",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Roof 8", "from": [0, 0, 20] },
+            { "what": "Roof 9", "from": [0, 0, 20] },
+            { "what": "Roof 10", "from": [0, 0, 20] },
+            { "what": "Roof 11", "from": [0, 0, 20] },
+            { "what": "Roof 12", "from": [0, 0, 20] },
+            { "what": "Gable 3", "from": [0, 0, 20] },
+            { "what": "Gable 4", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Add the third row",
+      "text": "Go one stud further in again. Now the two sides touch.",
+      "moves": [
+        {
+          "what": "Roof 13",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Roof 14", "from": [0, 0, 20] },
+            { "what": "Roof 15", "from": [0, 0, 20] },
+            { "what": "Roof 16", "from": [0, 0, 20] },
+            { "what": "Roof 17", "from": [0, 0, 20] },
+            { "what": "Roof 18", "from": [0, 0, 20] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Put the ridge and the chimney on",
+      "text": "Put three red bricks along the middle. They join the two sides. Then put two brown bricks on the right half of the ridge.",
+      "moves": [
+        {
+          "what": "Roof 19",
+          "from": [0, 0, 20],
+          "with": [{ "what": "Roof 20", "from": [0, 0, 20] }, { "what": "Roof 21", "from": [0, 0, 20] }]
+        },
+        { "what": "Chimney 1", "from": [0, 0, 34] },
+        { "what": "Chimney 2", "from": [0, 0, 48] }
+      ]
+    },
+    {
+      "title": "Put the roof on the house",
+      "text": "Hold the roof at its lowest row and lift it. Put it on the white bricks and push it down.",
+      "notes": [{ "kind": "tip", "text": "The roof goes one stud over the walls on each side." }],
+      "view": { "turn": 28, "tilt": 26 },
+      "moves": [{ "what": "roof", "path": [[118, 0, -51.2], [118, 0, 25], [0, 0, 25], [0, 0, 0]] }]
+    },
+    {
+      "chapter": { "title": "The garden", "text": "A path, flowers, a tree and a fence." },
+      "title": "Lay the path and plant the flowers",
+      "text": "Put two white plates in a line from the door to the front. Put the brown brick below the front window. The green stem and the flowers go on it.",
+      "view": { "turn": 28, "tilt": 26, "on": ["Base plate", "roof"] },
+      "moves": [
+        {
+          "what": "Path 1",
+          "from": [0, 0, 20],
+          "with": [{ "what": "Path 2", "from": [0, 0, 20] }, { "what": "Flower bed 1", "from": [0, 0, 20] }]
+        },
+        {
+          "what": "Stem 1",
+          "from": [0, -20, 34],
+          "with": [{ "what": "Flower 1", "from": [0, -20, 34] }, { "what": "Flower 3", "from": [0, -20, 34] }]
+        },
+        { "what": "Flower 2", "from": [0, -20, 48] }
+      ]
+    },
+    {
+      "title": "Start the tree",
+      "text": "Put two brown bricks on the left side of the garden, one on the other. Put two green bricks side by side on top.",
+      "moves": [
+        { "what": "Trunk 1", "from": [0, 0, 20] },
+        { "what": "Trunk 2", "from": [0, 0, 34] },
+        { "what": "Leaves 1", "from": [0, 0, 48], "with": [{ "what": "Leaves 2", "from": [0, 0, 48] }] }
+      ]
+    },
+    {
+      "title": "Make the tree complete",
+      "text": "Turn the next two green bricks and put them across the first two. The small brick goes on top.",
+      "moves": [
+        { "what": "Leaves 3", "from": [0, 0, 20], "with": [{ "what": "Leaves 4", "from": [0, 0, 20] }] },
+        { "what": "Leaves 5", "from": [0, 0, 34] }
+      ]
+    },
+    {
+      "title": "Build the fence",
+      "text": "Put the posts in the front row of studs. Keep a gap for the path. Then put three long white bricks on the posts.",
+      "moves": [
+        {
+          "what": "Post 1",
+          "from": [0, 0, 20],
+          "with": [
+            { "what": "Post 2", "from": [0, 0, 20] },
+            { "what": "Post 3", "from": [0, 0, 20] },
+            { "what": "Post 4", "from": [0, 0, 20] },
+            { "what": "Post 5", "from": [0, 0, 20] }
+          ]
+        },
+        {
+          "what": "Rail 1",
+          "from": [0, 0, 34],
+          "with": [{ "what": "Rail 2", "from": [0, 0, 34] }, { "what": "Rail 3", "from": [0, 0, 34] }]
+        }
+      ]
+    }
+  ],
+  "finish": {
+    "title": "The house is ready",
+    "text": "You can lift the roof off and look inside.",
+    "view": { "turn": 30, "tilt": 22, "zoom": 1.1 }
+  }
+}

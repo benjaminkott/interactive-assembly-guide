@@ -1,0 +1,83 @@
+<!-- title: Bending parts in 3D assembly instructions -->
+<!-- description: Bend a flat part around an edge. Prepare the model, write the bend in guide.json, and correct common problems. -->
+  <bk-page-section heading="Bending parts" level="1" description="A flat part bends around an edge as the reader does it.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="site/demos/band/guide.json" step="2"></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use a bend">
+    <div class="text">
+      <p>Use it for a part that does not keep its shape: a band, a strap, a printed strip, a roller around a corner.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model" description="Model the part in its final shape. Do not model the flat shape.">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <ul>
+          <li>The part is a strip or a rod. Its length does not change.</li>
+          <li>It bends only where the model has edges across it. A long flat face without edges stays straight.</li>
+          <li>Cut the part into short pieces along its length, most of all where it bends.</li>
+          <li>All bends are in one plane.</li>
+        </ul>
+      </div>
+      <figure class="drawing"><!-- drawing: bend --></figure>
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write a bend">
+    <div class="text"><ol>
+      <li>Write <code>bend</code> in place of <code>from</code>.</li>
+      <li>In <code>line</code>, write the corners of the inner side of the part in its final shape.</li>
+      <li>In <code>from</code>, write the flat line. It has the same length. Here the band comes down flat, then it bends.</li>
+    </ol></div>
+    <!-- json: band steps.1 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/band/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <bk-table class="options" label="Options for a bend" surface data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>line</code></th><td>The line along which the part lies in the complete product, corner by corner.</td><td><bk-code variant="plain" data-language="json">"line": [[0, -23, 8], [0, -23, 34]]</bk-code></td></tr>
+        <tr><th scope="row"><code>round</code></th><td>The radius of the corners of the line.</td><td><bk-code variant="plain" data-language="json">"round": 3</bk-code></td></tr>
+        <tr><th scope="row"><code>from</code></th><td>The shapes before the final one, in their order.</td><td><bk-code variant="plain" data-language="json">"from": [{ "move": [0, 0, 26] }]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="Options for a shape">
+    <bk-table class="options" label="Options for a shape" flush data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>line</code></th><td>Another line, as long as the final one. A flat part has a straight line.</td><td><bk-code variant="plain" data-language="json">"line": [[0, -49, 34], [0, 49, 34]]</bk-code></td></tr>
+        <tr><th scope="row"><code>move</code></th><td>The distance of the whole part from its place.</td><td><bk-code variant="plain" data-language="json">"move": [0, 0, 26]</bk-code></td></tr>
+        <tr><th scope="row"><code>slide</code></th><td>The distance along the line that the part still has to go, for a part that rolls or slides around a corner.</td><td><bk-code variant="plain" data-language="json">"slide": 40</bk-code></td></tr>
+        <tr><th scope="row"><code>do</code></th><td>The word that the player shows on the way to the next shape: <code>bend</code>, <code>insert</code>, <code>push</code>, <code>pull</code>, <code>press</code>, <code>turn</code> or a text.</td><td><bk-code variant="plain" data-language="json">"do": "bend"</bk-code></td></tr>
+        <tr><th scope="row"><code>seconds</code></th><td>The duration of the way to the next shape.</td><td><bk-code variant="plain" data-language="json">"seconds": 2</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="All lines are straight">
+        <bk-code wrap>"band": the lines of bend are all straight; use from, legs or path</bk-code>
+        <p>A bend needs a corner. For a straight movement write <code>from</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A line is not in the plane">
+        <bk-code wrap>"band": the lines of bend do not lie in one plane</bk-code>
+        <p>Keep one of the three numbers of each point the same. In this example it is the first one.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A movement has a bend and a straight way">
+        <bk-code wrap>steps.1.moves.0: a movement has what and exactly one of from, legs, path and bend; or a wire alone</bk-code>
+        <p>Remove <code>from</code> from the movement. Keep it inside <code>bend</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A part bends and is glued in one movement">
+        <bk-code wrap>! steps.1.moves.0: bends and ends with glue, so the glue comes before the bending; first a movement that bends without glue, then one that lifts the part off, then the glue</bk-code>
+        <p>Write the movements that the message names.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>

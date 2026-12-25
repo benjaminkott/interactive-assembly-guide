@@ -1,0 +1,10 @@
+<svg viewBox="0 0 640 300" role="img" aria-label="Two views of a footstool from the front. Left, correct: the sides, the rail on the floor and the top are in their final positions. Arrows show x to the right and z up. Right, not correct: the same boards lie beside each other.">
+  <g class="side"><path d="M76 80h16v180H76zM284 80h16v180h-16z"/></g>
+  <g class="wood"><path d="M56 62h264v18H56zM92 207h192v53H92z"/></g>
+  <path class="arrow" d="M32 260H92m-10-6 10 6-10 6M32 260V180m-6 10 6-10 6 10"/>
+  <g class="word"><text x="100" y="286">x</text><text x="32" y="170" text-anchor="middle">z</text><text x="188" y="34" text-anchor="middle">Correct</text><text x="495" y="34" text-anchor="middle">Not correct</text></g>
+  <path class="line" d="M356 20v260"/>
+  <g class="side"><path d="M392 80h16v180h-16zM420 80h16v180h-16z"/></g>
+  <g class="wood"><path d="M454 189h140v18H454zM454 219h140v41H454z"/></g>
+  <path class="cross" d="M492 90l44 44m0-44-44 44"/>
+</svg>

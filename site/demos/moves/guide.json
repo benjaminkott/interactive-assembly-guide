@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Parts box",
+  "model": "moves.glb",
+  "parts": {
+    "box": { "name": "Box" },
+    "divider": { "name": "Divider" },
+    "lid": { "name": "Lid" },
+    "latch": { "name": "Latch" },
+    "knob": { "name": "Knob" },
+    "handle-left": { "name": "Handle" },
+    "handle-right": { "name": "Handle" }
+  },
+  "steps": [
+    {
+      "title": "The box",
+      "text": "Set the box on the table.",
+      "show": ["box"],
+      "view": { "turn": 30, "tilt": 32 },
+      "moves": [{ "what": "box", "from": [0, -90, 0] }]
+    },
+    {
+      "title": "One straight way",
+      "text": "Put the divider down into the box.",
+      "show": ["box", "divider"],
+      "moves": [{ "what": "divider", "from": [0, 0, 55] }]
+    },
+    {
+      "title": "In stages",
+      "text": "Set the lid down near the front. Then push it back under the lip.",
+      "show": ["box", "divider", "lid"],
+      "moves": [
+        {
+          "what": "lid",
+          "legs": [
+            { "by": [0, 0, -40], "do": "insert" },
+            { "by": [0, 14, 0], "do": "push" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A turn",
+      "text": "Put the latch on the front. Turn it up so that it holds the lid.",
+      "show": ["box", "divider", "lid", "latch"],
+      "view": { "turn": 14, "tilt": 20 },
+      "moves": [
+        {
+          "what": "latch",
+          "legs": [
+            { "by": [0, 30, 0], "do": "insert" },
+            { "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [0, -37, 24] }, "do": "turn" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A click",
+      "text": "Press the knob into the lid until it clicks.",
+      "show": ["box", "divider", "lid", "latch", "knob"],
+      "view": { "turn": 30, "tilt": 25 },
+      "moves": [{ "what": "knob", "from": [0, 0, 30], "end": "click" }]
+    },
+    {
+      "title": "Two at once",
+      "text": "Push both handles on at the same time, one in each hand.",
+      "show": ["box", "divider", "lid", "latch", "knob", "handle-left", "handle-right"],
+      "view": { "turn": 15, "tilt": 40 },
+      "moves": [
+        {
+          "what": "handle-left",
+          "from": [-25, 0, 0],
+          "with": [{ "what": "handle-right", "from": [25, 0, 0] }]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<svg viewBox="0 0 640 270" role="img" aria-label="A screw above a plate and a board, both cut through at the hole. It goes down to the hole, then it turns in. The point at is below its head.">
+  <path class="board" d="M110 180h180v80h60v-80h180v90H110z"/><path class="body" d="M160 150h130v30H160zM350 150h130v30H350z"/>
+  <path class="metal" d="M282 16h76v26h-76zM300 42h40v60l-12 14h-16l-12-14z"/>
+  <circle class="spot" cx="320" cy="42" r="7"/>
+  <path class="arrow" d="M320 124v70m-11-11 11 11 11-11M370 62c30 14 6 34-40 30m12-12-14 12 13 12"/>
+  <g class="word"><text x="270" y="48" text-anchor="end">at</text><text x="400" y="86">turn</text><text x="346" y="140">insert</text></g>
+</svg>

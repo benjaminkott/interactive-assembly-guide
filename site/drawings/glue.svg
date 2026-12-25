@@ -1,0 +1,6 @@
+<svg viewBox="0 0 640 320" role="img" aria-label="The place of the pen block, seen from above, with its corners and four places for drops of glue.">
+  <path class="board" d="M20 20h600v280H20z"/><path class="body" d="M170 58h300v180H170z"/>
+  <circle class="spot" cx="222" cy="103" r="11"/><circle class="spot" cx="418" cy="103" r="11"/><circle class="spot" cx="222" cy="193" r="11"/><circle class="spot" cx="418" cy="193" r="11"/>
+  <g class="tag"><text x="222" y="217" text-anchor="middle">31, 1</text><text x="418" y="217" text-anchor="middle">51, 1</text><text x="222" y="86" text-anchor="middle">31, 25</text><text x="418" y="86" text-anchor="middle">51, 25</text></g>
+  <g class="word"><text x="170" y="262">26, -4</text><text x="470" y="46" text-anchor="end">56, 30</text><text x="34" y="286">board</text><text x="320" y="154" text-anchor="middle" class="tag">pen block</text></g>
+</svg>

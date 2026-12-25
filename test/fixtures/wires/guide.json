@@ -1,0 +1,604 @@
+{
+ "format": "assembly-guide",
+ "version": 1,
+ "title": "Many cables",
+ "parts": {
+  "a": {
+   "name": "Board A",
+   "box": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     54,
+     26,
+     2
+    ]
+   ],
+   "color": "#20503a",
+   "pins": [
+    {
+     "names": [
+      "A0",
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "A15",
+      "A16",
+      "A17",
+      "A18",
+      "A19"
+     ],
+     "at": [
+      3,
+      3,
+      4.5
+     ],
+     "by": [
+      2.54,
+      0,
+      0
+     ]
+    },
+    {
+     "names": [
+      "5V",
+      "GND",
+      "GND#2",
+      "3.3V"
+     ],
+     "at": [
+      50,
+      12,
+      4.5
+     ],
+     "by": [
+      0,
+      2.54,
+      0
+     ]
+    }
+   ]
+  },
+  "strip-a": {
+   "box": [
+    [
+     1.7,
+     1.7,
+     2
+    ],
+    [
+     52.6,
+     4.3,
+     4.5
+    ]
+   ],
+   "color": "#1c1c20"
+  },
+  "b": {
+   "name": "Board B",
+   "box": [
+    [
+     0,
+     60,
+     0
+    ],
+    [
+     54,
+     90,
+     2
+    ]
+   ],
+   "color": "#5a2a6b",
+   "pins": [
+    {
+     "names": [
+      "B0",
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7",
+      "B8",
+      "B9",
+      "B10",
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B15",
+      "B16",
+      "B17",
+      "B18",
+      "B19"
+     ],
+     "at": [
+      3,
+      63,
+      4.5
+     ],
+     "by": [
+      2.54,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "strip-b": {
+   "box": [
+    [
+     1.7,
+     61.7,
+     2
+    ],
+    [
+     52.6,
+     64.3,
+     4.5
+    ]
+   ],
+   "color": "#1c1c20"
+  },
+  "far": {
+   "name": "Lamp",
+   "box": [
+    [
+     260,
+     10,
+     0
+    ],
+    [
+     290,
+     40,
+     10
+    ]
+   ],
+   "color": "#8a8f98",
+   "pins": [
+    {
+     "names": [
+      "+",
+      "-"
+     ],
+     "at": [
+      260,
+      22,
+      5
+     ],
+     "by": [
+      0,
+      5,
+      0
+     ],
+     "out": [
+      -1,
+      0,
+      0
+     ],
+     "kind": "bare"
+    }
+   ]
+  },
+  "jack": {
+   "name": "Socket",
+   "box": [
+    [
+     20,
+     14,
+     2
+    ],
+    [
+     30,
+     20,
+     8
+    ]
+   ],
+   "color": "#e8e4d8"
+  },
+  "plug": {
+   "name": "Fan plug",
+   "box": [
+    [
+     21,
+     15,
+     8
+    ],
+    [
+     29,
+     19,
+     14
+    ]
+   ],
+   "color": "#f3f0e6",
+   "kind": "bought",
+   "pins": [
+    {
+     "names": [
+      "1",
+      "2",
+      "3"
+     ],
+     "at": [
+      22.5,
+      17,
+      14
+     ],
+     "by": [
+      2.5,
+      0,
+      0
+     ],
+     "kind": "fixed"
+    }
+   ]
+  },
+  "fan": {
+   "name": "Fan",
+   "box": [
+    [
+     -60,
+     0,
+     0
+    ],
+    [
+     -30,
+     30,
+     10
+    ]
+   ],
+   "color": "#33363d",
+   "kind": "bought",
+   "pins": [
+    {
+     "names": [
+      "1",
+      "2",
+      "3"
+     ],
+     "at": [
+      -30,
+      12,
+      5
+     ],
+     "by": [
+      0,
+      2.5,
+      0
+     ],
+     "out": [
+      1,
+      0,
+      0
+     ],
+     "kind": "fixed"
+    }
+   ]
+  }
+ },
+ "groups": {
+  "boards": {
+   "parts": [
+    "a",
+    "strip-a",
+    "jack",
+    "b",
+    "strip-b"
+   ]
+  }
+ },
+ "wires": [
+  {
+   "from": "fan.1",
+   "to": "plug.1",
+   "color": "black"
+  },
+  {
+   "from": "fan.2",
+   "to": "plug.2",
+   "color": "red"
+  },
+  {
+   "from": "fan.3",
+   "to": "plug.3",
+   "color": "yellow"
+  }
+ ],
+ "steps": [
+  {
+   "title": "Four at once",
+   "text": "A row of plugs held together.",
+   "show": [
+    "a",
+    "strip-a",
+    "jack",
+    "b",
+    "strip-b"
+   ],
+   "view": {
+    "turn": 20,
+    "tilt": 45
+   },
+   "moves": [
+    {
+     "wire": {
+      "from": "a.A0",
+      "to": "b.B0",
+      "color": "brown"
+     },
+     "with": [
+      {
+       "wire": {
+        "from": "a.A1",
+        "to": "b.B1",
+        "color": "red"
+       }
+      },
+      {
+       "wire": {
+        "from": "a.A2",
+        "to": "b.B2",
+        "color": "orange"
+       }
+      },
+      {
+       "wire": {
+        "from": "a.A3",
+        "to": "b.B3",
+        "color": "yellow"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Eight more",
+   "text": "One after the other.",
+   "moves": [
+    {
+     "wire": {
+      "from": "a.A5",
+      "to": "b.B9",
+      "color": "green"
+     }
+    },
+    {
+     "wire": {
+      "from": "a.A6",
+      "to": "b.B8",
+      "color": "blue"
+     }
+    },
+    {
+     "wire": {
+      "from": "a.A7",
+      "to": "b.B7",
+      "color": "violet"
+     }
+    },
+    {
+     "wire": {
+      "from": "a.A8",
+      "to": "b.B6",
+      "color": "grey"
+     }
+    },
+    {
+     "wire": {
+      "from": "a.A10",
+      "to": "b.B19",
+      "color": "white"
+     }
+    },
+    {
+     "wire": {
+      "from": "a.A12",
+      "to": "b.B12",
+      "color": "black"
+     },
+     "with": [
+      {
+       "wire": {
+        "from": "a.A13",
+        "to": "b.B13",
+        "color": "brown"
+       }
+      },
+      {
+       "wire": {
+        "from": "a.A14",
+        "to": "b.B14",
+        "color": "red"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "The plug of the fan",
+   "text": "Its cables come with it.",
+   "show": [
+    "a",
+    "strip-a",
+    "jack",
+    "b",
+    "strip-b",
+    "fan",
+    "plug"
+   ],
+   "moves": [
+    {
+     "what": "plug",
+     "from": [
+      0,
+      0,
+      25
+     ],
+     "end": "click"
+    }
+   ]
+  },
+  {
+   "title": "The lamp, far away",
+   "text": "Two bare ends in a terminal.",
+   "show": [
+    "a",
+    "strip-a",
+    "jack",
+    "b",
+    "strip-b",
+    "fan",
+    "plug",
+    "far"
+   ],
+   "moves": [
+    {
+     "wire": {
+      "from": "a.3.3V",
+      "to": "far.+",
+      "color": "red"
+     }
+    },
+    {
+     "wire": {
+      "from": "a.GND#2",
+      "to": "far.-",
+      "color": "black"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Turned over",
+   "text": "The cables follow.",
+   "show": [
+    "a",
+    "strip-a",
+    "jack",
+    "b",
+    "strip-b"
+   ],
+   "moves": [
+    {
+     "what": "boards",
+     "path": [
+      [
+       0,
+       0,
+       0
+      ],
+      {
+       "move": [
+        0,
+        0,
+        50
+       ],
+       "turn": {
+        "axis": [
+         1,
+         0,
+         0
+        ],
+        "degrees": 90,
+        "at": [
+         27,
+         45,
+         1
+        ]
+       }
+      },
+      {
+       "move": [
+        0,
+        0,
+        30
+       ],
+       "turn": {
+        "axis": [
+         1,
+         0,
+         0
+        ],
+        "degrees": 180,
+        "at": [
+         27,
+         45,
+         1
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "A cable from below",
+   "text": "The boards still stand turned over.",
+   "moves": [
+    {
+     "wire": {
+      "from": "a.A17",
+      "to": "b.B17",
+      "color": "orange"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Back",
+   "text": "Upright again.",
+   "show": [
+    "a",
+    "strip-a",
+    "jack",
+    "b",
+    "strip-b",
+    "fan",
+    "plug",
+    "far"
+   ],
+   "moves": [
+    {
+     "what": "boards",
+     "from": {
+      "move": [
+       0,
+       0,
+       30
+      ],
+      "turn": {
+       "axis": [
+        1,
+        0,
+        0
+       ],
+       "degrees": 180,
+       "at": [
+        27,
+        45,
+        1
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

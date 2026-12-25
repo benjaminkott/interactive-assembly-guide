@@ -1,0 +1,18 @@
+<!-- title: Try it · Interactive Assembly Guide -->
+<!-- description: Change a 3D assembly guide in your browser and see the result, or open a guide of your own. Your files stay on your computer. -->
+  <bk-page-section class="try" heading="Try it" level="1" description="Change the text of a guide, then look at it in the player. Your files stay on your computer.">
+    <div class="desk" id="desk" data-view="text">
+      <bk-bar>
+        <bk-segmented slot="start" id="view" aria-label="View" value="text"><bk-segmented-item value="text" icon="code">guide.json</bk-segmented-item><bk-segmented-item value="player" icon="play-arrow">Player</bk-segmented-item></bk-segmented>
+        <bk-select slot="start" id="base" aria-label="Example" placeholder="Your folder"><!-- example options --></bk-select>
+        <bk-button slot="end" id="open" icon="folder-open">Open a folder</bk-button>
+        <bk-button slot="end" id="save" icon="download">Save guide.json</bk-button>
+      </bk-bar>
+      <input id="files" type="file" webkitdirectory multiple hidden>
+      <div class="state" id="state"></div>
+      <div class="views">
+        <div class="editor"><div class="gutter" id="gutter" aria-hidden="true"><div></div></div><bk-input-text id="text" multiline mono aria-label="Text of guide.json" spellcheck="false"></bk-input-text></div>
+        <div class="player"><assembly-guide></assembly-guide></div>
+      </div>
+    </div>
+  </bk-page-section>

@@ -1,0 +1,346 @@
+/** What a part is, from its shape and its name: its axis, its twins, whether it is a screw. */
+import type { Body } from "./bodies.js";
+
+export type V = [number, number, number];
+export const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  times = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k],
+  plus = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  minus = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const cross = (a: V, b: V): V => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ],
+  unit = (a: V): V => times(a, 1 / (Math.hypot(...a) || 1));
+/** Two directions square to one and to each other. */
+export const across = (d: V): [V, V] => {
+  const u = unit(cross(Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], d));
+  return [u, cross(d, u)];
+};
+
+export type Kind = "part" | "pin" | "washer" | "screw" | "nut";
+export interface Shape {
+  body: Body;
+  low: V;
+  high: V;
+  centre: V;
+  volume: number;
+  area: number;
+  /** its length, width and height along its own axes, the longest first */ size: V;
+  /** the axis it is round about, towards the end with the head */ axis: V | null /** it has a head, so it can only go in the other end first */;
+  headed: boolean /** how much of what lies round it may be in its way along that axis: its thread, not its head */;
+  play: number;
+  /** which hand it is, where it and its mirror image differ */ hand: number;
+  kind: Kind /** what says that it is no plain part */;
+  by: "name" | "shape" | null;
+  /** directions its flat sides look, where these are not those of the product */ slants: V[];
+}
+
+/** The axes of a symmetric matrix, the largest value first. */
+function axesOf(m: number[][]): { value: number; axis: V }[] {
+  const a = m.map((r) => [...r]);
+  const v = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
+  for (let round = 0; round < 40; round++) {
+    const [p, q] = (
+      [
+        [0, 1],
+        [0, 2],
+        [1, 2],
+      ] as const
+    ).reduce((x, y) => (Math.abs(a[y[0]]![y[1]]!) > Math.abs(a[x[0]]![x[1]]!) ? y : x));
+    if (Math.abs(a[p]![q]!) < 1e-12 * (a[0]![0]! + a[1]![1]! + a[2]![2]!)) {
+      break;
+    }
+    const angle = 0.5 * Math.atan2(2 * a[p]![q]!, a[q]![q]! - a[p]![p]!);
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    for (let k = 0; k < 3; k++) {
+      const x = a[k]![p]!;
+      const y = a[k]![q]!;
+      a[k]![p] = c * x - s * y;
+      a[k]![q] = s * x + c * y;
+    }
+    for (let k = 0; k < 3; k++) {
+      const x = a[p]![k]!;
+      const y = a[q]![k]!;
+      a[p]![k] = c * x - s * y;
+      a[q]![k] = s * x + c * y;
+    }
+    for (let k = 0; k < 3; k++) {
+      const x = v[k]![p]!;
+      const y = v[k]![q]!;
+      v[k]![p] = c * x - s * y;
+      v[k]![q] = s * x + c * y;
+    }
+  }
+  return [0, 1, 2]
+    .map((i) => ({ value: a[i]![i]!, axis: unit([v[0]![i]!, v[1]![i]!, v[2]![i]!]) }))
+    .sort((x, y) => y.value - x.value);
+}
+
+const SLICES = 16;
+const SECTORS = 12;
+/** The part cut across an axis: how wide it is at every height, and whether it has a hole there. Null where it is not round. */
+function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wide: number[]; hole: number[] } | null {
+  const [u, v] = across(axis);
+  const wide = Array.from({ length: SLICES }, () => new Float64Array(SECTORS));
+  const near = new Array<number>(SLICES).fill(Infinity);
+  const step = (to - from) / SLICES;
+  for (let i = 0; i < p.length; i += 9) {
+    for (let e = 0; e < 3; e++) {
+      const a: V = [p[i + 3 * e]! - c[0], p[i + 3 * e + 1]! - c[1], p[i + 3 * e + 2]! - c[2]];
+      const n = (e + 1) % 3;
+      const b: V = [p[i + 3 * n]! - c[0], p[i + 3 * n + 1]! - c[1], p[i + 3 * n + 2]! - c[2]];
+      const ha = dot(a, axis);
+      const hb = dot(b, axis);
+      if (ha === hb) {
+        continue;
+      }
+      for (
+        let k = Math.max(0, Math.ceil((Math.min(ha, hb) - from) / step - 0.5));
+        k < SLICES && from + (k + 0.5) * step <= Math.max(ha, hb);
+        k++
+      ) {
+        const s = (from + (k + 0.5) * step - ha) / (hb - ha);
+        const q = plus(a, times(minus(b, a), s));
+        const x = dot(q, u);
+        const y = dot(q, v);
+        const r = Math.hypot(x, y);
+        const sector = Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 1) * SECTORS) % SECTORS;
+        wide[k]![sector] = Math.max(wide[k]![sector]!, r);
+        near[k] = Math.min(near[k]!, r);
+      }
+    }
+  }
+  // A hexagon's flats are at 0.87 of its corners; a cylinder drawn with eight sides leaves some sectors empty.
+  for (const w of wide) {
+    const most = Math.max(...w);
+    const hit = [...w].filter((r) => r > 0);
+    if (
+      !(most > 0) ||
+      hit.length < 5 ||
+      Math.min(...hit) < 0.8 * most ||
+      [0, 1, 2, 3].some((q) => !w.slice(3 * q, 3 * q + 3).some((r) => r > 0))
+    ) {
+      return null;
+    }
+  }
+  return {
+    wide: wide.map((w) => Math.max(...w)),
+    hole: near.map((r, i) => (r > 0.2 * Math.max(...wide[i]!) && r < 0.82 * Math.max(...wide[i]!) ? r : 0)),
+  };
+}
+
+const SCREW =
+  /\b(screws?|bolts?|schrauben?|vis|boulons?|tornillos?|parafusos?|viti?|(din|iso|en) ?(912|933|931|7991|7985|965|84|4762|4014|4017|7045|7046|7380|10642))\b|\bm\d+([.,]\d+)? ?x ?\d+/;
+const NUT = /\b(nuts?|muttern?|[eé]crous?|tuercas?|porcas?|dado|(din|iso) ?(934|985|4032|4035|7040))\b/;
+const WASHER = /\b(washers?|(unterleg)?scheiben?|rondelles?|arandelas?|arruelas?)\b/;
+const PIN = /\b(dowels?|pins?|pegs?|d[uü]bel|stifte?|bolzen|chevilles?|tacos?|cavilhas?|rivets?)\b/;
+
+export function shapesOf(bodies: Body[]): Shape[] {
+  const all = bodies.map((b) => measure(b));
+  const whole = [0, 1, 2].map((k) => Math.max(...all.map((s) => s.high[k]!)) - Math.min(...all.map((s) => s.low[k]!)));
+  const long = Math.max(...whole);
+  const sum = all.reduce((s, x) => s + x.volume, 0);
+  for (const s of all) {
+    const p = s.body.points;
+    const words = ` ${s.body.label ?? ""} ${s.body.id}`.toLowerCase().replace(/[-_,./]+/g, " ");
+    let round: ReturnType<typeof turned> = null;
+    let length = 0;
+    for (const { axis } of s.own) {
+      let from = Infinity;
+      let to = -Infinity;
+      for (let i = 0; i < p.length; i += 3) {
+        const h =
+          (p[i]! - s.centre[0]) * axis[0] + (p[i + 1]! - s.centre[1]) * axis[1] + (p[i + 2]! - s.centre[2]) * axis[2];
+        from = Math.min(from, h);
+        to = Math.max(to, h);
+      }
+      round = turned(p, s.centre, axis, from, to);
+      if (round) {
+        s.axis = axis;
+        length = to - from;
+        break;
+      }
+    }
+    const small = s.size[0] < 0.4 * long && s.volume < 0.05 * sum;
+    const flat = s.own[2]!.axis;
+    const called = NUT.test(words) ? ("nut" as const) : WASHER.test(words) ? ("washer" as const) : null;
+    // Nuts and washers are flat, whatever their outline; a head or a wing on them is no matter.
+    if (called && small && s.size[0] < 2 * s.size[1]) {
+      s.kind = called;
+      s.by = "name";
+      s.axis ??= flat;
+      s.play = 0.12 * s.size[1];
+      continue;
+    }
+    if (!round || !s.axis) {
+      continue;
+    }
+    const { wide, hole } = round;
+    const most = Math.max(...wide);
+    const middle = [...wide].sort((a, b) => a - b)[SLICES >> 1]!;
+    const through = hole.filter((r) => r > 0).length > 0.8 * SLICES;
+    // A head: wider at one end alone, and shorter than the rest.
+    const lead = wide.slice(0, 2).reduce((a, b) => Math.max(a, b));
+    const tail = wide.slice(-2).reduce((a, b) => Math.max(a, b));
+    const thin = Math.min(...wide.slice(3, -3));
+    const thick = wide.flatMap((r, i) => (r > (most + thin) / 2 ? [i] : []));
+    const headed =
+      Math.max(lead, tail) > 1.25 * thin &&
+      Math.min(lead, tail) < 1.12 * middle &&
+      thick.length < 0.6 * SLICES &&
+      thick.at(-1)! - thick[0]! === thick.length - 1;
+    if (lead > tail) {
+      s.axis = times(s.axis, -1);
+    }
+    s.headed = headed;
+    s.play = headed ? Math.min(0.45 * (most - thin), 0.25 * thin) : 0.2 * most;
+    if (PIN.test(words) && small) {
+      s.kind = "pin";
+      s.by = "name";
+    } else if (SCREW.test(words) && !through && length > 0.8 * most) {
+      s.kind = "screw";
+      s.by = "name";
+    } else if (small && !through && headed && length > 2 * most && length < 40 * most) {
+      s.kind = "screw";
+      s.by = "shape";
+    } else if (
+      small &&
+      !through &&
+      !headed &&
+      length > 3 * most &&
+      length < 24 * most &&
+      wide.slice(1, -1).every((r) => r > 0.85 * most)
+    ) {
+      s.kind = "pin";
+      s.by = "shape";
+    }
+  }
+  return all;
+}
+
+function measure(body: Body): Shape & { own: { value: number; axis: V }[] } {
+  const p = body.points;
+  const low: V = [Infinity, Infinity, Infinity];
+  const high: V = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < p.length; i++) {
+    const k = i % 3;
+    if (p[i]! < low[k]!) {
+      low[k] = p[i]!;
+    }
+    if (p[i]! > high[k]!) {
+      high[k] = p[i]!;
+    }
+  }
+  const o: V = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2];
+  const centre: V = [0, 0, 0];
+  const second = [0, 1, 2].map(() => [0, 0, 0]);
+  const flats = new Map<string, { n: V; area: number }>();
+  let volume = 0;
+  let area = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    const a: V = [p[i]! - o[0], p[i + 1]! - o[1], p[i + 2]! - o[2]];
+    const b: V = [p[i + 3]! - o[0], p[i + 4]! - o[1], p[i + 5]! - o[2]];
+    const c: V = [p[i + 6]! - o[0], p[i + 7]! - o[1], p[i + 8]! - o[2]];
+    const n = cross(minus(b, a), minus(c, a));
+    const own = Math.hypot(...n) / 2;
+    if (!own) {
+      continue;
+    }
+    volume += dot(a, cross(b, c)) / 6;
+    area += own;
+    const sum = plus(plus(a, b), c);
+    for (let r = 0; r < 3; r++) {
+      centre[r]! += (own * sum[r]!) / 3;
+      for (let s = 0; s < 3; s++) {
+        second[r]![s]! += (own / 12) * (a[r]! * a[s]! + b[r]! * b[s]! + c[r]! * c[s]! + sum[r]! * sum[s]!);
+      }
+    }
+    let d = times(n, 0.5 / own);
+    if (d[0] < -1e-6 || (Math.abs(d[0]) <= 1e-6 && (d[1] < -1e-6 || (Math.abs(d[1]) <= 1e-6 && d[2] < 0)))) {
+      d = times(d, -1);
+    }
+    const key = d.map((x) => Math.round(x * 100)).join();
+    const f = flats.get(key);
+    if (f) {
+      f.area += own;
+    } else {
+      flats.set(key, { n: d, area: own });
+    }
+  }
+  const m = times(centre, 1 / (area || 1));
+  const spread = second.map((row, r) => row.map((x, s) => x / (area || 1) - m[r]! * m[s]!));
+  const own = axesOf(spread);
+  const at = plus(m, o);
+  const size = own
+    .map(({ axis }) => {
+      let a = Infinity;
+      let b = -Infinity;
+      for (let i = 0; i < p.length; i += 3) {
+        const h = p[i]! * axis[0] + p[i + 1]! * axis[1] + p[i + 2]! * axis[2];
+        a = Math.min(a, h);
+        b = Math.max(b, h);
+      }
+      return b - a;
+    })
+    .sort((a, b) => b - a) as V;
+  const slants = [...flats.values()]
+    .filter((f) => f.area > 0.08 * area && Math.max(...f.n.map(Math.abs)) < 0.9998)
+    .sort((a, b) => b.area - a.area)
+    .slice(0, 3)
+    .map((f) => f.n);
+  // Leaning to one side along all three axes: a mirror image leans the other way.
+  const lean: V = [0, 0, 0];
+  for (let i = 0; i < p.length; i += 9) {
+    const q: V = [0, 1, 2].map((k) => (p[i + k]! + p[i + 3 + k]! + p[i + 6 + k]!) / 3 - at[k]!) as V;
+    const w =
+      Math.hypot(
+        ...cross(
+          [p[i + 3]! - p[i]!, p[i + 4]! - p[i + 1]!, p[i + 5]! - p[i + 2]!],
+          [p[i + 6]! - p[i]!, p[i + 7]! - p[i + 1]!, p[i + 8]! - p[i + 2]!],
+        ),
+      ) / 2;
+    own.forEach(({ axis }, k) => {
+      lean[k]! += w * dot(q, axis) ** 3;
+    });
+  }
+  const leans = lean.map((x, k) => x / (area || 1) / (size[k]! || 1) ** 3);
+  const hand = leans.some((x) => Math.abs(x) < 1e-4)
+    ? 0
+    : Math.sign(leans[0]! * leans[1]! * leans[2]! * dot(own[0]!.axis, cross(own[1]!.axis, own[2]!.axis)));
+  return {
+    body,
+    low,
+    high,
+    hand,
+    centre: at,
+    volume: Math.abs(volume),
+    area,
+    size,
+    axis: null,
+    headed: false,
+    play: 0,
+    kind: "part",
+    by: null,
+    slants,
+    own,
+  };
+}
+
+/** One shape twice, not a left and a right one. */
+export const same = (a: Shape, b: Shape): boolean => twins(a, b) && a.hand * b.hand >= 0;
+/** One shape twice, or its mirror image. */
+export const twins = (a: Shape, b: Shape): boolean => {
+  const near = (x: number, y: number) => Math.abs(x - y) <= 0.006 * Math.max(x, y) + 1e-3;
+  return (
+    a.kind === b.kind &&
+    near(a.volume, b.volume) &&
+    near(a.area, b.area) &&
+    a.size.every((x, i) => Math.abs(x - b.size[i]!) < 0.01 * a.size[0] + 0.02)
+  );
+};

@@ -1,0 +1,35 @@
+name: Something does not work
+description: A guide looks wrong, a command fails, or the player does not do what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it, too?
+      description: The command or the clicks, one per line.
+    validations:
+      required: true
+  - type: textarea
+    id: guide
+    attributes:
+      label: The guide
+      description: Drag in a zip file with guide.json and its model files, or paste the step it is about. Share only files that you may share.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`npm ls @bk2k/interactive-assembly-guide` shows it."
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and system, or Node version
+      placeholder: Chrome 141 on Windows 11, or Node 24 on macOS

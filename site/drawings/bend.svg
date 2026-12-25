@@ -1,0 +1,8 @@
+<svg viewBox="0 0 640 260" role="img" aria-label="A band seen from the side, first flat and then bent round a box. Thin lines across it show the edges of the model, close together at the corners.">
+  <path class="body" d="M40 40h560v24H40z"/>
+  <path class="cut" d="M80 40v24M120 40v24M160 40v24M180 40v24M190 40v24M200 40v24M210 40v24M220 40v24M260 40v24M300 40v24M340 40v24M380 40v24M420 40v24M430 40v24M440 40v24M450 40v24M460 40v24M480 40v24M520 40v24M560 40v24"/>
+  <path class="board" d="M224 144h192v96H224z"/>
+  <path class="body" d="M200 232v-88a24 24 0 0 1 24-24h192a24 24 0 0 1 24 24v88h-24v-88H224v88z"/>
+  <path class="cut" d="M200 208h24M200 176h24M200 144h24M203 132l21 12M212 123l12 21M224 120v24M280 120v24M360 120v24M416 120v24M428 123l-12 21M437 132l-21 12M416 144h24M416 176h24M416 208h24"/>
+  <g class="word"><text x="40" y="94">flat</text><text x="464" y="200">bent</text></g>
+</svg>

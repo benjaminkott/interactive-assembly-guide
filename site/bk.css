@@ -1,0 +1,1130 @@
+@import "@bk2k/ui/tokens.css";
+@import "@bk2k/ui/fonts.css";
+/* The look of this site, set as an app sets it. The player reads the same tokens. */
+:root {
+  --bk-accent: #cf3f12; /* the orange of the logo, dark enough for white text */
+  --bk-padding-container: var(--bk-space-6);
+  /* Sizes of text: running text has 16 px, the smallest 14 px, also in the menu and in code. */
+  --bk-text-scale: 1.143;
+  --bk-nav-item-font-size: var(--bk-text-md);
+  --bk-code-font-size: var(--bk-text-sm);
+  /* Distances: between sections, from a heading to its content, and between the pieces of a section. */
+  --bk-section-scale: 1.4;
+  --bk-page-section-padding-block-sm: var(--bk-space-10);
+  --bk-page-section-gap: var(--bk-space-6);
+  --bk-page-section-description-measure: 76ch;
+  --gap: var(--bk-space-6);
+}
+bk-page-section > * + * {
+  margin-top: var(--gap);
+}
+/* The logo stands free, in the shades for the ground it is on. */
+bk-brand {
+  --bk-brand-mark-size: 28px;
+}
+/* The version: beside the name, or as a second line under it where the header is narrow. */
+.release-line {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .release {
+    display: none;
+  }
+  .release-line {
+    display: block;
+    font-size: var(--bk-text-xs);
+    font-weight: var(--bk-weight-regular);
+    line-height: 1.2;
+    color: var(--bk-text-muted);
+  }
+}
+.mark .light {
+  fill: light-dark(#3b3f45, #e9eaec);
+}
+.mark .shadow {
+  fill: light-dark(#f4511e, #ff6a3a);
+}
+.mark .dark {
+  fill: light-dark(#17191c, #9a9ea5);
+}
+:root[data-loading] body {
+  opacity: 0;
+}
+:where(figure) {
+  margin: 0;
+}
+b {
+  font-weight: var(--bk-weight-semibold);
+}
+
+/* A picture is there for a light and for a dark page; one of them shows. */
+.on-dark,
+:root[data-theme="dark"] .on-light {
+  display: none;
+}
+:root[data-theme="dark"] .on-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .on-dark {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .on-light {
+    display: none;
+  }
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+/* The first section of a page begins near the menu. */
+bk-page-section[level="1"] {
+  --bk-page-section-padding-block: var(--bk-space-8);
+}
+
+/* The player. A picture of it holds its place until the real one is there. */
+.player {
+  position: relative;
+  height: clamp(480px, calc(100svh - 260px), 720px);
+  border: var(--bk-border-width) solid var(--bk-line);
+  border-radius: var(--bk-radius-xl);
+  overflow: hidden;
+  background: var(--bk-layer-sunken-bg);
+}
+.player assembly-guide {
+  position: relative;
+  min-height: 0;
+}
+.player > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left;
+}
+.player:not([data-ready]) assembly-guide {
+  opacity: 0;
+}
+/* The first screen of the start page: the claim, and beside it a film in which things build themselves. */
+.opening {
+  --bk-page-section-padding-block: 0;
+  --bk-page-section-padding-inline: 0;
+}
+.claim {
+  --ground: light-dark(#eceef0, #17191c); /* the ground of the film, see scripts/site-media.mjs */
+  position: relative;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  --tall: clamp(520px, calc(100svh - 62px), 760px); /* the first screen without the menu */
+  --out: max(0px, (100% - var(--bk-width-page)) / 2); /* what lies beside the page on a wide screen */
+  min-height: var(--tall);
+  background: var(--ground);
+}
+/* The film is as wide as the page and never cut; the ground goes on beside it. */
+.claim .reel {
+  position: absolute;
+  inset: 0 var(--out) 0 auto;
+  margin-block: auto;
+  width: min(100%, var(--bk-width-page), var(--tall) * 16 / 9);
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  background: var(--ground);
+}
+/* A shadow that leaves the film fades out, and its edges are not seen on the ground: what evens out its colour fades with it. */
+.claim .reel :is(img, video),
+.claim .loop.reel[data-shown]::after {
+  mask:
+    linear-gradient(to right, transparent, #000 3%, #000 97%, transparent),
+    linear-gradient(transparent, #000 3%, #000 97%, transparent);
+  mask-composite: intersect;
+}
+.claim .loop.reel[data-shown]::after {
+  inset: 0;
+  aspect-ratio: auto;
+  translate: none;
+  border-radius: 0;
+}
+.claim .hold {
+  inset-inline-end: var(--bk-space-6);
+  bottom: var(--bk-space-6);
+  opacity: 0.8;
+}
+.claim-text {
+  position: relative;
+  pointer-events: none;
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(32px, 6svh, 72px) max(24px, var(--out));
+}
+.claim-text :is(h1, p, bk-button) {
+  pointer-events: auto;
+}
+.claim h1 {
+  margin: 0;
+  font-size: clamp(48px, min(5.5vw, 11svh), 80px);
+  text-wrap: nowrap;
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: light-dark(#17191c, #f4f5f6);
+}
+.claim em {
+  display: block;
+  width: fit-content;
+  font-style: normal;
+  /* The orange of the logo, from its shade to its light. */
+  background: linear-gradient(100deg, light-dark(#c93a0c, #f4511e), light-dark(#ff6a3a, #ff9468)) text;
+  color: transparent;
+  padding-block-end: 0.12em; /* or the tails of the letters are cut off */
+}
+.claim p {
+  text-wrap: balance;
+  max-width: min(22em, 43%);
+  margin-block: var(--bk-space-6) var(--bk-space-8);
+  font-size: clamp(18px, 1.55vw, 22px);
+  line-height: 1.4;
+  color: light-dark(#3b3f45, #d3d6da);
+}
+/* On a phone the film stands below the claim, and shows its right side, where the things are. */
+@media (max-width: 800px) {
+  .claim {
+    min-height: 0;
+  }
+  .claim .reel {
+    position: relative;
+    inset: auto;
+    margin-block: 0;
+    order: 1;
+    justify-self: end;
+    width: min(100%, 560px);
+    aspect-ratio: 1;
+  }
+  .claim .reel :is(img, video) {
+    object-position: right;
+  }
+  .claim-text {
+    padding: var(--bk-space-10) var(--bk-space-4) 0;
+  }
+  .claim h1 {
+    font-size: clamp(38px, 12.2vw, 88px);
+  }
+  .claim p {
+    max-width: 24em;
+    margin-block: var(--bk-space-4) var(--bk-space-6);
+  }
+  .claim .hold {
+    inset-inline-end: var(--bk-space-4);
+    bottom: var(--bk-space-4);
+  }
+}
+/* The features: on a phone two beside each other, without their line, or they would fill the whole page. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bk-space-6);
+}
+@media (max-width: 800px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--bk-space-3);
+  }
+  .cards span {
+    display: none;
+  }
+  .cards bk-card {
+    --bk-card-padding: var(--bk-space-3);
+    --bk-card-heading-size: var(--bk-text-md);
+  }
+}
+/* Text of a page that is not in a bk-prose: short pieces, lists and options. */
+.text {
+  max-width: 76ch;
+}
+.text :is(h3, p, ul, ol) {
+  margin: 0;
+  line-height: 1.5;
+}
+bk-page-section > h3 {
+  margin-block: var(--gap) 0;
+  line-height: 1.5;
+}
+:is(.text, bk-page-section) > h3 {
+  font-size: var(--bk-text-lg);
+  font-weight: var(--bk-weight-semibold);
+}
+.text > * + h3 {
+  margin-top: var(--bk-space-6);
+}
+.text > * + :is(p, ul, ol),
+.text li + li {
+  margin-top: var(--bk-space-2);
+}
+.text :is(ul, ol) {
+  padding-inline-start: var(--bk-space-6);
+}
+:is(.text, .options, bk-accordion-item p, bk-page-section > h3) code {
+  font: 0.9em var(--bk-font-mono);
+}
+.text code {
+  white-space: nowrap;
+}
+/* The links to the sections of a page, below its title. */
+nav[aria-label="On this page"] {
+  --bk-space-cluster: var(--bk-space-6);
+}
+/* The picture of a card can be as white as the card. */
+bk-card > [slot="media"] {
+  border-bottom: var(--bk-border-width) solid var(--bk-line);
+}
+bk-page-section > h3:first-child {
+  margin-top: 0;
+}
+/* A table belongs to the heading above it. */
+bk-page-section > h3 + bk-table {
+  margin-top: var(--bk-space-3);
+}
+/* The options of a feature: the columns of all these tables stand in one line. */
+.options table {
+  table-layout: fixed;
+}
+.options th:first-child {
+  width: 120px;
+}
+.options th:last-child {
+  width: 400px;
+}
+.options[flush] th:first-child {
+  width: 108px;
+}
+.options[flush] th:last-child {
+  width: 388px;
+}
+/* For examples longer than 40 characters. */
+.options[data-long] th:last-child {
+  width: 480px;
+}
+.options bk-code {
+  white-space: nowrap;
+}
+/* The lines of the entries end at the round corners of the surface around them. */
+bk-surface > bk-accordion {
+  display: block;
+  border-radius: calc(var(--bk-radius-lg) - var(--bk-border-width));
+  overflow: clip;
+}
+/* What a closed entry holds: a message and what to do, or a list and its code. */
+bk-accordion-item > * + * {
+  margin-top: var(--bk-space-3);
+}
+bk-accordion-item > p {
+  margin-bottom: 0;
+}
+
+/* The drawings on the pages of the features. */
+.drawing {
+  align-self: center;
+}
+.drawing svg {
+  display: block;
+  width: 100%;
+  fill: var(--bk-text);
+}
+.drawing .board {
+  fill: light-dark(#e8dcc0, #5c5443);
+}
+.drawing .body {
+  fill: light-dark(#4d6b80, #6d8ea6);
+}
+.drawing .cut {
+  fill: none;
+  stroke: light-dark(#fff, #101418);
+  stroke-width: 1.5;
+}
+.drawing .strip {
+  fill: light-dark(#33424e, #46606f);
+}
+.drawing .metal {
+  fill: #d2ac4e;
+}
+.drawing .plug {
+  fill: light-dark(#2b2b31, #a9acb5);
+}
+.drawing .spot {
+  fill: var(--bk-accent-solid);
+}
+.drawing .arrow {
+  fill: none;
+  stroke: var(--bk-accent-solid);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing .tag {
+  font: 16px var(--bk-font-mono);
+  fill: light-dark(#fff, #101418);
+}
+.drawing .word {
+  font: 600 18px var(--bk-font-mono);
+}
+
+/* The drawing of a model: its parts in place, and not. */
+.model {
+  align-self: center;
+}
+.model svg {
+  display: block;
+  width: 100%;
+  fill: var(--bk-text);
+}
+.model .side {
+  fill: #b98a57;
+}
+.model .wood {
+  fill: #d9b98a;
+}
+.model :is(.arrow, .cross, .line) {
+  fill: none;
+  stroke: var(--bk-accent-solid);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.model .line {
+  stroke: var(--bk-line);
+}
+.model .word {
+  font: 600 18px var(--bk-font-mono);
+}
+
+/* A loop: the still picture, and the film over it while it plays. */
+.loop {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--bk-radius-lg);
+  overflow: hidden;
+  background: var(--bk-layer-sunken-bg);
+}
+.loop[data-one] {
+  aspect-ratio: 16 / 9;
+}
+.loop img,
+.loop video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.loop video {
+  opacity: 0;
+}
+.loop[data-shown] video {
+  opacity: 1;
+}
+/* What a film's ground lacks beside a picture's, as loops.js has measured it; added to the film alone, not to the room above and below it. */
+.loop {
+  isolation: isolate;
+} /* its ground has to be a full colour: light over nothing is black */
+@supports (mix-blend-mode: plus-lighter) {
+  .loop[data-shown]:not([data-one])::after {
+    content: "";
+    position: absolute;
+    inset-inline: 1px;
+    top: 50%;
+    aspect-ratio: 4 / 3;
+    translate: 0 -50%;
+    border-radius: calc(var(--bk-radius-lg) + 3px);
+    background: var(--lift, transparent);
+    mix-blend-mode: plus-lighter;
+    pointer-events: none;
+  }
+}
+.hold {
+  position: absolute;
+  inset-inline-end: 10px;
+  bottom: 10px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--bk-text);
+  background: color-mix(in oklch, var(--bk-surface) 80%, transparent);
+  opacity: 0;
+  transition: opacity var(--bk-duration);
+}
+.hold::before {
+  content: "";
+  position: absolute;
+  inset: 11px 12px;
+  border-inline: 4px solid currentColor;
+}
+.hold[aria-pressed="false"]::before {
+  inset: 10px 9px 10px 13px;
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.loop:hover .hold,
+.hold:focus-visible,
+.hold[aria-pressed="false"] {
+  opacity: 1;
+}
+.hold:focus-visible {
+  outline: var(--bk-focus-width) solid var(--bk-accent-ring);
+  outline-offset: 2px;
+}
+@media (hover: none) {
+  .hold {
+    opacity: 0.8;
+  }
+}
+
+.moves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bk-space-10) var(--bk-space-6);
+  text-align: start;
+}
+figcaption {
+  color: var(--bk-text-muted);
+}
+figcaption b {
+  display: block;
+  color: var(--bk-text);
+}
+.moves figure > img {
+  width: 100%;
+  vertical-align: top;
+  border-radius: var(--bk-radius-lg);
+}
+.moves figcaption {
+  margin-top: var(--bk-space-3);
+}
+.files {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bk-space-3);
+  align-content: center;
+}
+.files span {
+  display: grid;
+  justify-items: center;
+  gap: var(--bk-space-1);
+  padding: var(--bk-space-2);
+  border: var(--bk-border-width) solid var(--bk-line);
+  border-radius: var(--bk-radius-md);
+  font: var(--bk-text-sm) var(--bk-font-mono);
+  color: var(--bk-text);
+  background: var(--bk-surface);
+}
+.files img {
+  width: 100%;
+  border-radius: var(--bk-radius-sm);
+  background: light-dark(#e9e9ec, #969aa3);
+}
+.files.wide {
+  max-width: 520px;
+}
+
+/* A step beside its lines. The line that plays is marked. */
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border: var(--bk-border-width) solid var(--bk-line);
+  border-radius: var(--bk-radius-xl);
+  overflow: hidden;
+  background: var(--bk-surface);
+  text-align: start;
+}
+.step-picture {
+  position: relative;
+  background: var(--bk-layer-sunken-bg);
+  min-height: 0;
+}
+.step-picture .loop {
+  border-radius: 0;
+  height: 100%;
+  width: 100%;
+  background: var(--bk-layer-sunken-bg);
+}
+.step-picture .loop :is(img, video) {
+  object-fit: contain;
+}
+.step-picture assembly-guide {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+.step-picture .turn {
+  position: absolute;
+  inset-inline-start: var(--bk-space-3);
+  bottom: var(--bk-space-3);
+}
+.step-lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--bk-space-5) 0 0;
+  border-inline-start: var(--bk-border-width) solid var(--bk-line);
+}
+.lines {
+  list-style: none;
+  margin: auto 0;
+  padding: 0;
+  font: var(--bk-text-md) / 1.6 var(--bk-font-mono);
+}
+.lines li {
+  --from: calc(var(--depth) * 1.6ch + var(--bk-space-5));
+  padding: 1px var(--bk-space-4) 1px calc(var(--from) + 2ch);
+  text-indent: -2ch;
+  border-inline-start: 4px solid transparent;
+  transition:
+    background var(--bk-duration),
+    opacity var(--bk-duration),
+    border-color var(--bk-duration);
+  overflow-wrap: anywhere;
+}
+.lines li[hidden] {
+  display: none;
+}
+.lines code {
+  font: inherit;
+  background: none;
+  padding: 0;
+}
+.lines .kept {
+  white-space: nowrap;
+}
+.lines i {
+  font-style: normal;
+}
+.lines .k {
+  color: var(--bk-text);
+}
+.lines .s {
+  color: var(--bk-success-text);
+}
+.lines .n {
+  color: var(--bk-info-text);
+}
+.lines code,
+.lines {
+  color: var(--bk-text-muted);
+}
+.lines button {
+  font: inherit;
+  text-indent: 0;
+  margin-inline-start: -3ch;
+  padding: 0 1ch;
+  border: 0;
+  border-radius: var(--bk-radius-sm);
+  color: var(--bk-text-muted);
+  background: var(--bk-layer-sunken-bg);
+  cursor: pointer;
+}
+.lines button:hover {
+  color: var(--bk-text);
+}
+.lines [data-goes] code {
+  cursor: pointer;
+}
+.lines :is(code, button):focus-visible {
+  outline: var(--bk-focus-width) solid var(--bk-accent-ring);
+  outline-offset: 1px;
+  border-radius: var(--bk-radius-sm);
+}
+.lines[data-playing] li:not([data-now]) {
+  opacity: 0.75;
+}
+.lines li[data-now] {
+  background: color-mix(in oklch, var(--bk-accent) 13%, transparent);
+  border-inline-start-color: var(--bk-accent-solid);
+}
+.say {
+  margin: var(--bk-space-4) 0 0;
+  min-height: 3.1em;
+  padding: var(--bk-space-3) var(--bk-space-5);
+  border-top: var(--bk-border-width) solid var(--bk-line);
+  font-size: var(--bk-text-md);
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+}
+/* The whole player, going through a chapter. */
+.tour {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+}
+.tour .loop {
+  aspect-ratio: 900 / 660;
+  border: var(--bk-border-width) solid var(--bk-line);
+}
+.tour .loop[data-shown]:not([data-one])::after {
+  content: none;
+}
+.tour .hold {
+  top: 10px;
+  bottom: auto;
+} /* below stands the player's button on */
+.tour figcaption {
+  margin-top: var(--bk-space-3);
+}
+.shown .tour {
+  margin-inline: 0;
+}
+
+/* What an example shows: a feature, what one sees, and where. */
+.shows table {
+  table-layout: fixed;
+}
+.shows th:first-child {
+  width: 200px;
+}
+.shows th:last-child {
+  width: 200px;
+}
+.shows a {
+  color: var(--bk-accent-text);
+}
+
+/* Get started: a way with five stops. */
+.path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: stop;
+  display: grid;
+  gap: var(--bk-space-16);
+}
+.path > li {
+  counter-increment: stop;
+  position: relative;
+  display: grid;
+  gap: var(--bk-space-4);
+  padding-inline-start: 68px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.path > li::before {
+  content: counter(stop);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: var(--bk-weight-semibold);
+  font-size: var(--bk-text-lg);
+  background: var(--bk-accent-solid);
+  color: var(--bk-on-accent);
+}
+.path > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 56px;
+  bottom: calc(-1 * var(--bk-space-16) + 12px);
+  width: 2px;
+  background: var(--bk-line);
+}
+.path h2 {
+  margin: 4px 0 0;
+  font-size: var(--bk-text-2xl);
+  line-height: 1.25;
+}
+.path p {
+  margin: 0;
+}
+.path a {
+  color: var(--bk-accent-text);
+}
+.path code,
+.docs figcaption code {
+  font-family: var(--bk-font-mono);
+  font-size: 0.9em;
+}
+.path figure img {
+  width: 100%;
+  border: var(--bk-border-width) solid var(--bk-line);
+  border-radius: var(--bk-radius-lg);
+}
+.path figcaption {
+  font-size: var(--bk-text-md);
+  margin-top: var(--bk-space-2);
+}
+.path bk-disclosure img {
+  width: 100%;
+  border-radius: var(--bk-radius-md);
+  margin-top: var(--bk-space-3);
+}
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bk-space-3);
+  padding: var(--bk-space-12) 0 0 68px;
+}
+
+/* The docs: all pages at the side, the open one in the middle. */
+.docs {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 190px;
+  gap: var(--bk-space-10);
+  align-items: start;
+}
+.docs-side,
+.docs-toc {
+  position: sticky;
+  top: calc(var(--bk-height-header) + var(--bk-space-6));
+  max-height: calc(100svh - var(--bk-height-header) - var(--bk-space-12));
+  overflow: auto;
+}
+.docs-top {
+  display: none;
+}
+.docs article {
+  min-width: 0;
+  max-width: 900px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bk-space-4);
+}
+.docs article > header h1 {
+  margin: 0;
+  font-size: var(--bk-text-4xl, 36px);
+  line-height: 1.15;
+}
+.docs article > header p {
+  margin: var(--bk-space-2) 0 var(--bk-space-4);
+  color: var(--bk-text-muted);
+  font-size: var(--bk-text-lg);
+}
+.docs article > header .see {
+  margin-top: 0;
+  font-size: var(--bk-text-md);
+}
+.docs article > header a {
+  color: var(--bk-accent-text);
+}
+.docs bk-prose {
+  overflow-wrap: break-word;
+  --bk-prose-h2-size: var(--bk-text-3xl);
+  --bk-prose-h3-size: var(--bk-text-xl);
+}
+.shown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bk-space-4);
+  padding-bottom: var(--bk-space-6);
+}
+.moves.small {
+  gap: var(--bk-space-5) var(--bk-space-4);
+}
+.moves.small figcaption {
+  font-size: var(--bk-text-md);
+}
+.moves.small code {
+  display: block;
+  color: var(--bk-text);
+}
+.moves.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.moves.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.moves.one {
+  grid-template-columns: minmax(0, 560px);
+}
+.moves.wide-narrow {
+  grid-template-columns: minmax(0, 900fr) minmax(0, 290fr);
+}
+.shown figure > img,
+.shown figure a > img {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: var(--bk-border-width) solid var(--bk-line);
+  border-radius: var(--bk-radius-lg);
+}
+.moves.small b {
+  font-size: var(--bk-text-md);
+}
+.shown .two :is(img, .loop) {
+  aspect-ratio: 900 / 520;
+  object-fit: cover;
+  object-position: top;
+}
+.shown .two.whole img {
+  aspect-ratio: 4 / 3;
+  object-position: center;
+}
+.sheet {
+  max-width: 640px;
+}
+.numbers ol {
+  list-style: none;
+  counter-reset: n;
+  margin: var(--bk-space-4) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bk-space-2) var(--bk-space-6);
+  font-size: var(--bk-text-md);
+}
+.numbers li {
+  counter-increment: n;
+  display: grid;
+  grid-template-columns: auto 5em 1fr;
+  gap: var(--bk-space-3);
+  align-items: baseline;
+}
+.numbers code {
+  color: var(--bk-text);
+}
+.numbers li::before {
+  content: counter(n);
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bk-text);
+  color: var(--bk-surface);
+  font-weight: 600;
+  font-size: var(--bk-text-sm);
+}
+.axes {
+  max-width: 420px;
+}
+.axes svg {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  fill: var(--bk-text);
+}
+.axes path {
+  stroke: var(--bk-text-muted);
+  stroke-linejoin: round;
+}
+.axes .in {
+  text-anchor: middle;
+  fill: var(--bk-text-muted);
+}
+.axes :is(.side, .top, .end) {
+  fill: var(--bk-layer-sunken-bg);
+}
+.axes .arrow {
+  fill: none;
+  stroke: var(--bk-accent-solid);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.turnpage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--bk-space-3);
+  margin-top: var(--bk-space-12);
+}
+
+/* Try it: the text or the player, each at the full width. The page fits into the window. */
+.try {
+  --bk-page-section-padding-block: var(--bk-space-6);
+  --bk-page-section-gap: var(--bk-space-4);
+}
+.desk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bk-space-3);
+  height: clamp(560px, calc(100svh - 210px), 960px);
+}
+.desk > input {
+  display: none;
+}
+#base {
+  width: 220px;
+}
+/* On a phone the picker goes below the switch: the start of a bar keeps its width by itself. */
+.desk bk-bar::part(start-slot) {
+  flex-shrink: 1;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--bk-space-3);
+  min-height: var(--bk-control-sm);
+}
+.state bk-button {
+  flex: none;
+}
+.views {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+}
+/* Both stay in their place, so that the player keeps its size and its picture. */
+.views > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+.views > .player {
+  height: auto;
+}
+.desk[data-view="text"] .player,
+.desk[data-view="player"] .editor {
+  visibility: hidden;
+}
+.editor {
+  --row: 22px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--bk-space-2);
+}
+.gutter {
+  overflow: hidden;
+  min-width: 4ch;
+  padding-block: calc(var(--bk-space-3) + var(--bk-space-2) + var(--bk-border-width));
+  font: var(--bk-text-sm) / var(--row) var(--bk-font-mono);
+  text-align: end;
+  color: var(--bk-text-muted);
+}
+.gutter [data-wrong] {
+  border-radius: var(--bk-radius-sm);
+  padding-inline-end: var(--bk-space-1);
+  background: var(--bk-danger-solid);
+  color: var(--bk-on-danger, #fff);
+}
+.editor bk-input-text {
+  --bk-input-font-size: var(--bk-text-sm);
+  width: 100%;
+  height: 100%;
+}
+.editor bk-input-text::part(field),
+.editor bk-input-text::part(box) {
+  height: 100%;
+}
+.editor bk-input-text::part(input) {
+  box-sizing: border-box;
+  height: 100%;
+  padding-block: var(--bk-space-3);
+  line-height: var(--row);
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+@media (max-width: 1000px) {
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-lines {
+    border-inline-start: 0;
+    border-top: var(--bk-border-width) solid var(--bk-line);
+  }
+  .step-picture .loop {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+  .files span {
+    font-size: 10.5px;
+    padding: 4px;
+    min-width: 0;
+  }
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  .docs {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+  .docs-toc {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .docs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bk-space-6);
+  }
+  .docs-side,
+  .docs-toc {
+    display: none;
+  }
+  .docs-top {
+    display: block;
+  }
+}
+@media (max-width: 700px) {
+  /* A row stands as a small block, one cell below the other: three columns have no room here. */
+  :is(.options, .shows, .kinds) :is(table, tbody, tr, th, td) {
+    display: block;
+    box-sizing: border-box;
+    min-width: 100%;
+    max-width: 100%;
+  }
+  :is(.options, .shows, .kinds) thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  :is(.options, .shows, .kinds) tbody :is(th, td) {
+    height: auto;
+    border: 0;
+    padding-block: var(--bk-space-1);
+  }
+  :is(.options, .shows, .kinds) tbody tr {
+    padding-block: var(--bk-space-3);
+  }
+  :is(.options, .shows, .kinds) tbody tr + tr {
+    border-top: var(--bk-border-width) solid var(--bk-line);
+  }
+  .kinds td:nth-child(3)::before {
+    content: "Names of parts: ";
+  }
+  .kinds td:nth-child(4)::before {
+    content: "Units: ";
+  }
+  .moves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moves.four,
+  .moves.wide-narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .moves.wide-narrow {
+    align-items: start;
+  }
+  .numbers ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .files span {
+    font-size: var(--bk-text-sm);
+    padding: var(--bk-space-2);
+  }
+  .path > li {
+    padding-inline-start: 0;
+  }
+  .path h2 {
+    padding: 6px 0 0 56px;
+    min-height: 44px;
+  }
+  .path > li::after {
+    display: none;
+  }
+  .next {
+    padding-inline-start: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lines li,
+  .hold {
+    transition: none;
+  }
+}

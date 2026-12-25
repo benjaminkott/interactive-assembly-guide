@@ -1,0 +1,12 @@
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="main.css" data-bk-tokens>
+  <script>
+    // The page shows in one step, when its elements are defined (main.js), or without them after three seconds.
+    document.documentElement.dataset.loading = "";
+    setTimeout(() => delete document.documentElement.dataset.loading, 3000);
+    try { const theme = localStorage.getItem("assembly-guide-theme"); if (theme) document.documentElement.dataset.theme = theme; } catch {}
+  </script>
+  <script type="module" src="main.js"></script>

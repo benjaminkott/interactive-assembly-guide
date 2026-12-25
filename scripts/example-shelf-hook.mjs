@@ -1,0 +1,140 @@
+/**
+ * Writes examples/shelf-hook/plate.stl, and moves the lugs and the collar in hook.stl. Run it with
+ * `node scripts/example-shelf-hook.mjs`. The plate is 32 x 5 x 68 mm, its back lies at y = 0 against the shelf.
+ *
+ * The hook goes in with its two lugs level, through the slot. Behind the slot there is a pocket, open to the back, in which the
+ * lugs turn upright: it has only the two quarters that they pass, so its ends stop them. A bump on its floor makes the click.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { ShapeUtils, Vector2, Vector3 } from "three";
+
+/** How far a part that moves stays away from the plate. */
+const PLAY = 0.15;
+const FRONT = -5;
+/** The lugs reach from here to y = -1; they are 4.4 mm wide, and their ends are 9 mm from the axis. */
+const LUG = { front: -3.2, half: 2.2, reach: 9 };
+const FLOOR = LUG.front - PLAY;
+const SLOT = { half: 2.5, round: 4.5, reach: 10 };
+const SCREWS = [-22, 22];
+
+const rad = Math.PI / 180;
+const on = (r, degrees) => [r * Math.cos(degrees * rad), r * Math.sin(degrees * rad)];
+/** The points of an arc, with those at every `by` degrees between its ends. */
+const arc = (r, from, to, by) => {
+  const out = [on(r, from)];
+  for (let k = Math.floor(from / by) + 1; k * by < to - 1e-6; k++) {
+    out.push(on(r, k * by));
+  }
+  return [...out, on(r, to)];
+};
+/** An outline that looks the same after half a turn, from its first half. */
+const both = (half) => [...half, ...half.map(([x, z]) => [-x, -z])];
+const high = (z, r) => Math.asin(z / r) / rad;
+const circle = (r, z, n = 60) => Array.from({ length: n }, (_, i) => on(r, (360 / n) * i)).map(([x, y]) => [x, y + z]);
+
+const slot = both([
+  ...arc(SLOT.reach, -high(SLOT.half, SLOT.reach), high(SLOT.half, SLOT.reach), 7.2),
+  ...arc(SLOT.round, high(SLOT.half, SLOT.round), 180 - high(SLOT.half, SLOT.round), 7.2),
+]);
+// The pocket is a little wider than the slot everywhere, and has the quarter from level to upright.
+const wide = SLOT.half + 0.1;
+const far = LUG.reach + 0.2;
+const side = LUG.half + PLAY;
+const pocket = both([
+  ...arc(SLOT.reach + 0.1, -high(wide, SLOT.reach + 0.1), high(wide, SLOT.reach + 0.1), 5),
+  ...arc(far, high(wide, far), 90 + high(side, far), 5),
+  ...arc(SLOT.round + 0.1, 90 + high(side, SLOT.round + 0.1), 180 - high(wide, SLOT.round + 0.1), 5),
+]);
+/** The bump stands beside an upright lug, on the side it came from. It is higher than all the play along the axis together. */
+const bump = (x0, x1, z0, z1) => [
+  [x0, z0],
+  [x1, z0],
+  [x1, z1],
+  [x0, z1],
+];
+const foot = bump(side, side + 1.1, 5.4, 7.6);
+const top = { at: FLOOR + 0.45, ring: bump(side + 0.35, side + 0.75, 5.75, 7.25) };
+const turned = (ring) => ring.map(([x, z]) => [-x, -z]);
+
+const out = [];
+const triangle = (a, b, c, n) => {
+  const normal = b.clone().sub(a).cross(c.clone().sub(a));
+  out.push(a, ...(normal.dot(n) < 0 ? [c, b] : [b, c]));
+};
+/** A flat face at a height, with holes in it. `up` is the way it looks along y. */
+const face = (outer, holes, y, up) => {
+  const all = [...outer, ...holes.flat()].map(([x, z]) => new Vector3(x, y, z));
+  const flat = (ring) => ring.map((p) => new Vector2(...p));
+  for (const t of ShapeUtils.triangulateShape(flat(outer), holes.map(flat))) {
+    triangle(...t.map((i) => all[i]), new Vector3(0, up, 0));
+  }
+};
+/** The wall between two rings of the same number of points; it looks towards the middle of the ring, or away from it. */
+const wall = (a, ya, b, yb, inwards) =>
+  a.forEach((p, i) => {
+    const j = (i + 1) % a.length;
+    const q = a[j];
+    const s = inwards ? -1 : 1;
+    // The rings run counterclockwise seen with x to the right and z up.
+    const n = new Vector3(s * (q[1] - p[1]), 0, s * (p[0] - q[0]));
+    const [p0, q0, q1, p1] = [
+      [p, ya],
+      [q, ya],
+      [b[j], yb],
+      [b[i], yb],
+    ].map(([[x, z], y]) => new Vector3(x, y, z));
+    triangle(p0, q0, q1, n);
+    triangle(p0, q1, p1, n);
+  });
+
+const edge = bump(-16, 16, -34, 34);
+const heads = SCREWS.map((z) => circle(4.42, z));
+const holes = SCREWS.map((z) => circle(2.2, z));
+face(edge, [slot, ...heads], FRONT, -1);
+face(edge, [pocket, ...holes], 0, 1);
+wall(edge, FRONT, edge, 0, false);
+heads.forEach((head, i) => {
+  wall(head, FRONT, holes[i], -2.4, true);
+  wall(holes[i], -2.4, holes[i], 0, true);
+});
+wall(slot, FRONT, slot, FLOOR, true);
+wall(pocket, FLOOR, pocket, 0, true);
+face(pocket, [slot, foot, turned(foot)], FLOOR, 1);
+for (const [low, up] of [
+  [foot, top.ring],
+  [turned(foot), turned(top.ring)],
+]) {
+  wall(low, FLOOR, up, top.at, false);
+  face(up, [], top.at, 1);
+}
+
+const folder = new URL("../examples/shelf-hook/", import.meta.url);
+/** A binary STL: 80 bytes of anything, the number of triangles, and for each its normal and its corners. */
+const stl = (points) => {
+  const file = Buffer.alloc(84 + (points.length / 3) * 50);
+  file.write("Shelf hook, scripts/example-shelf-hook.mjs");
+  file.writeUInt32LE(points.length / 3, 80);
+  for (let i = 0; i < points.length; i += 3) {
+    const [a, b, c] = points.slice(i, i + 3);
+    const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    [n, a, b, c].forEach((p, k) => {
+      p.toArray().forEach((x, m) => file.writeFloatLE(x, 84 + (i / 3) * 50 + 12 * k + 4 * m));
+    });
+  }
+  return file;
+};
+writeFileSync(new URL("plate.stl", folder), stl(out));
+
+// The hook was made in OpenSCAD. Between the back of its lugs and its collar, it has points at two heights only: the front of the
+// lugs and the back of the collar.
+const hook = readFileSync(new URL("hook.stl", folder));
+for (let at = 84; at < hook.length; at += 50) {
+  for (let k = 1; k < 4; k++) {
+    const y = at + 12 * k + 4;
+    const now = hook.readFloatLE(y);
+    if (now < -1.01 && now > -5.5) {
+      hook.writeFloatLE(now > FRONT ? LUG.front : FRONT - PLAY, y);
+    }
+  }
+}
+writeFileSync(new URL("hook.stl", folder), hook);

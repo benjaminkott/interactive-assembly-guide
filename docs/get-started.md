@@ -1,0 +1,148 @@
+# Get started
+
+From your model files to step-by-step 3D assembly instructions on a web page.
+
+```sh
+npm install --save-dev @bk2k/interactive-assembly-guide playwright-core
+npx assembly-guide new guide        # drafts guide/guide.json from the model files in guide/
+npx assembly-guide serve guide      # shows it on http://localhost:4173
+```
+
+## Install
+
+This is an alpha version, and it is not on npm yet. Until then, install it from GitHub instead of with the first line above:
+
+```sh
+npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.3/bk2k-interactive-assembly-guide-0.1.0-alpha.3.tgz playwright-core
+```
+
+npm 12 installs from an address only with `--allow-remote=root`; a later `npm ci` needs it, too.
+
+You need Node 22 or newer. Run the install command in the folder of your project. If it has no `package.json`, run
+`npm init -y` first.
+
+`playwright-core` and Chrome are only for the commands that draw: `parts`, `look`, `sheet`, `film` and `markdown`.
+
+To try the package without an install, use its full name: `npx @bk2k/interactive-assembly-guide new guide`. The commands that
+draw then need both packages: `npx -p @bk2k/interactive-assembly-guide -p playwright-core assembly-guide look guide --out pictures`.
+
+## The model files
+
+Put the model files in one folder. `guide.json` goes into the same folder:
+
+```
+guide/
+  guide.json
+  plate.stl
+  hook.stl
+```
+
+The player reads `.stl`, `.3mf` and `.glb`. The command changes a STEP file into a `.glb` first.
+
+### Each part in its place
+
+The files show the **finished** product, all in the same coordinate system. The print plates of a 3D print are not correct: there the
+parts lie flat. Export the assembled model from your CAD program.
+
+### A STEP file
+
+Put the STEP file of the assembly in an empty folder and run `new`:
+
+```sh
+npx assembly-guide new guide          # guide/ contains chair.step
+```
+
+```
+guide/chair.glb: 36 parts, 12 different ones
+guide/guide.json
+  36 parts in 14 steps, beginning with "Seat rail"
+```
+
+Each solid is now a part with its name and colour from the CAD program. The guide needs only the `.glb`, not the STEP file.
+
+| problem | what to do |
+|---|---|
+| The product lies on its back | y is up in the file: add `--up y` |
+| "one solid" | the parts are fused: export the assembly, not one body |
+| "without a name" | name the parts in the CAD program, or write a `name` in `guide.json` |
+| "faces that could not be read" | the part has a hole: export the file again as AP214 or AP242 |
+
+The command cannot read solids made of blocks and balls (CSG). It shows layers and hidden parts too. Round shapes are exact to about 0.1 mm.
+
+## The draft
+
+`new` writes the first `guide.json`: the parts, a possible order and a way in for each part. It uses only the shapes. The draft plays
+immediately, but it is not a finished guide:
+
+- It knows only straight movements. A hook that turns, a lid that clicks or a strip that bends is named in the output:
+  `! no way out was found for "Hook"`.
+- It knows no glue, no tools and no reasons.
+
+`new guide --plain` lists the parts in one step and drafts no order.
+
+### Which file is which part
+
+Each entry in `parts` has a key, the file and the name that the reader sees. A step uses the key:
+
+```json
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Shelf Hook",
+  "parts": {
+    "plate": { "name": "Plate", "file": "plate.stl", "color": "#3f6f8f" },
+    "hook": { "name": "Hook", "file": "hook.stl", "color": "#e0b04a" }
+  },
+  "steps": [
+    {
+      "title": "Put the hook in",
+      "text": "Push the hook into the slot of the plate.",
+      "show": ["plate", "hook"],
+      "moves": [{ "what": "hook", "from": [0, -40, 0] }]
+    }
+  ]
+}
+```
+
+If one `.3mf` or `.glb` contains all parts, write `"model": "drawer.3mf"` in place of `parts`. Each named object in the file is then a part.
+
+## Correct the draft
+
+Write the titles and texts, and correct the order and the movements. [Write a guide](../AUTHORING.md) explains how.
+[The format](../FORMAT.md) has every key. Then check the guide and look at it:
+
+```sh
+npx assembly-guide parts guide                   # each part with its place and size
+npx assembly-guide check guide                   # what is missing or cannot be correct
+npx assembly-guide look guide --out pictures     # a sheet of pictures for each step
+```
+
+An AI agent can do this work. Add this line to the instructions of your agent:
+
+> Before you write or change a guide.json, run `npx @bk2k/interactive-assembly-guide instructions` and follow it.
+
+The package also contains an agent skill. Copy the folder `skills/assembly-instructions` from
+`node_modules/@bk2k/interactive-assembly-guide` to the folder in which your agent looks for skills.
+
+## Publish the guide
+
+```sh
+npx assembly-guide build guide --out site              # a folder for any web server
+npx assembly-guide build guide --single guide.html     # one file that opens without a server
+```
+
+You can also put the player [into your own page](embedding.md), or make a [PDF and a video](sheet-and-film.md).
+
+## Examples
+
+They are in [examples/](../examples):
+
+| example | what it shows |
+|---|---|
+| `shelf-hook` | STL files, screws and a turn |
+| `side-table` | flat-pack furniture from one GLB: dowels, screws and cam locks |
+| `key-rail` | choices: screws or adhesive strips, with the letter tray or without |
+| `tipper-truck` | a printed toy from a 3MF: parts that bend, a bed that tips |
+| `toy-harbour` | chapters: a quay, a boat, a lighthouse and an optional crane |
+| `brick-house` | 93 bricks in 18 steps, with an outline around the new ones |
+| `esp32-sensor` | wires: a sensor on an ESP32 board |
