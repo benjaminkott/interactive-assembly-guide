@@ -2,7 +2,7 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
-## Unreleased
+## 0.1.0-alpha.4
 
 - Each pose of a `path` can turn about an axis of its own. A player older than 0.1.0-alpha.4 does not open such a guide.
 - The video is ready for YouTube, Shorts and Instagram: 1920x1080 instead of 1280x720, and `--size tall`, `portrait` and
