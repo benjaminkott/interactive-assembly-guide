@@ -1,7 +1,7 @@
 /** The controls at the bottom of the picture in a wide player, in a real browser: where they stand, what they say, and that a narrow player keeps its bar. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -33,6 +33,28 @@ before(async () => {
   guide.steps[7].title = LONG;
   writeFileSync(join(folder, "guide.json"), JSON.stringify(guide));
   pack("long", folder);
+  const many = join(dir, "many");
+  mkdirSync(many);
+  const block = {
+    box: [
+      [0, 0, 0],
+      [40, 30, 20],
+    ],
+  };
+  const lid = {
+    box: [
+      [0, 0, 20],
+      [40, 30, 26],
+    ],
+  };
+  const steps = Array.from({ length: 30 }, (_, i) => ({
+    title: `Step with the name ${i + 1}`,
+    show: i < 14 ? ["block"] : ["block", "lid"],
+    ...(i === 14 && { moves: [{ what: "lid", from: [0, 0, 40] }] }),
+  }));
+  const thirty = { format: "assembly-guide", version: 1, title: "Many steps", parts: { block, lid }, steps };
+  writeFileSync(join(many, "guide.json"), JSON.stringify(thirty));
+  pack("many", many);
   const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   browser = await chromium.launch({ channel: "chrome", args });
 });
@@ -74,6 +96,7 @@ const look = (guide) =>
       now: box(".now"),
       title: box("h2"),
       play: box(".bar bk-button"),
+      line: box(".line"),
       slider: box(".bar bk-input-slider"),
       top: box(".top"),
       take: box(".along"),
@@ -102,9 +125,11 @@ test("wide, the words, the play button and the slider stand in the room at the b
       assert.ok(at.title.right <= at.stage.right, about);
       if (at.play) {
         assert.ok(at.play.right < at.now.left && at.play.bottom <= at.stage.bottom, about);
-        assert.ok(at.slider.top >= at.now.bottom && at.slider.left === at.now.left, about);
+        assert.ok(at.slider.left >= at.line.left && at.slider.right <= at.line.right, about);
         buttons.add(at.play.top);
       }
+      assert.ok(at.line.top >= at.now.bottom && at.line.bottom <= at.stage.bottom, about);
+      assert.ok(at.line.left === at.now.left && at.line.right === at.now.right, about);
       // The last line of the title is where it is on every page, with a movement or without.
       places.add(Math.round(at.title.bottom));
       if (at.next) {
@@ -144,7 +169,7 @@ test("the words name the guide, the chapter, the step and its title, and the cha
 });
 test("wide, the button plays, the slider goes to a moment, and the model can be turned through the words", async () => {
   const { page, guide } = await open("side-table", "#step-8");
-  await guide.locator(".bar bk-input-slider").click({ position: { x: 300, y: 14 } });
+  await guide.locator(".bar bk-input-slider").click({ position: { x: 125, y: 18 } });
   const share = await guide.evaluate((g) => g.share);
   assert.ok(share > 0.3 && share < 0.6, String(share));
   await guide.locator(".bar bk-button").click();
@@ -189,5 +214,117 @@ test("a player that becomes narrow gets its bar above the picture, and the other
     [8, 0.4, 0.4],
   );
   assert.deepEqual(problems, []);
+  await page.close();
+});
+
+/** The line, piece by piece: its state, how wide it is, and whether the slider stands in its place. */
+const line = (guide) =>
+  guide.evaluate(async (g) => {
+    await g.updateComplete;
+    const all = [...g.renderRoot.querySelectorAll(".piece")];
+    const playing = g.renderRoot.querySelector(".playing");
+    const seen = [...all.filter((p) => !p.hidden), ...(playing.hidden ? [] : [playing])]
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .sort((a, b) => a.r.left - b.r.left);
+    return {
+      width: g.renderRoot.querySelector(".line").clientWidth,
+      states: all.map((p) =>
+        p.classList.contains("out") ? "out" : (["done", "here"].find((s) => p.classList.contains(s)) ?? ""),
+      ),
+      titles: all.map((p) => p.title),
+      now: seen.findIndex(({ el }) => el === playing || el.classList.contains("here")),
+      slider: !playing.hidden,
+      widths: seen.map(({ r }) => Math.round(r.width * 10) / 10),
+      stops: all.filter((p) => p.firstElementChild.tabIndex >= 0).length,
+    };
+  });
+
+test("the line has a piece for every page, and the slider takes the place of the one that is on", async () => {
+  const { page, guide } = await open("side-table", "#step-8");
+  const at = await line(guide);
+  assert.deepEqual(at.states, ["done", ...Array(7).fill("done"), "here", "", "", "", ""]);
+  assert.deepEqual([at.now, at.slider, at.stops], [8, true, 0]);
+  assert.equal(at.widths.length, 13);
+  const share = at.widths[8] / at.width;
+  assert.ok(share > 0.38 && share < 0.45, String(share));
+  await guide.evaluate((g) => {
+    g.step = 0;
+  });
+  const first = await line(guide);
+  assert.deepEqual([first.now, first.slider, first.states.filter(Boolean)], [0, false, ["here"]]);
+  await guide.evaluate((g) => {
+    g.step = g.count + 1;
+  });
+  const calm = await line(guide);
+  assert.deepEqual([calm.now, calm.slider], [12, false]);
+  await page.close();
+  const moving = await open("side-table", "#step-end", { reducedMotion: "no-preference" });
+  const end = await line(moving.guide);
+  assert.deepEqual([end.now, end.slider], [12, true]);
+  assert.ok(end.widths[12] / end.width > 0.38, JSON.stringify(end));
+  await moving.page.close();
+});
+test("in a chapter its steps are pieces and each other chapter is one, and a question is a piece of its own", async () => {
+  const { page, guide } = await open("toy-harbour", "#chapter-2-step-1");
+  const at = await line(guide);
+  assert.equal(at.titles.length, 1 + 1 + 6 + 2 + 1, at.titles.join(", "));
+  assert.deepEqual([at.titles[0], at.titles[1], at.titles[8]], ["Toy harbour", "1 The quay", "3 The lighthouse"]);
+  assert.deepEqual([at.now, at.states[2], at.states[4]], [3, "done", ""]);
+  await guide.locator(".piece").nth(8).click();
+  assert.equal(await guide.evaluate((g) => g.chapter), 3);
+  await page.goto(`${urls["toy-harbour"]}#chapter-3-step-4`);
+  const asked = await line(guide);
+  assert.equal(asked.titles[asked.now], "Which roof does the lighthouse get?");
+  assert.ok(!asked.slider && asked.widths[asked.now] / asked.width < 0.25, JSON.stringify(asked));
+  await page.close();
+});
+test("a piece that is wide enough leads to its page, a narrow one only shows, and neither is a stop for the tab key", async () => {
+  const { page, guide, problems } = await open("many", "#step-15");
+  const many = await line(guide);
+  assert.equal(many.widths.length, 32);
+  assert.ok(
+    many.widths.every((w, i) => i === many.now || (w >= 3 && w < 24)),
+    JSON.stringify(many.widths),
+  );
+  assert.equal(many.stops, 0);
+  const hit = async (n) => {
+    const r = await guide.locator(".piece").nth(n).boundingBox();
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    return guide.evaluate((g) => g.step);
+  };
+  assert.equal(await hit(20), 15, "too narrow");
+  await page.goto(`${urls.many}#step-end`);
+  await page.setViewportSize({ width: 1900, height: 900 });
+  await guide.evaluate((g) => g.ready());
+  const roomy = await line(guide);
+  assert.ok(roomy.widths[20] >= 24, JSON.stringify(roomy.widths));
+  assert.equal(await hit(20), 20, "wide enough");
+  assert.equal(await guide.evaluate((g) => g.renderRoot.activeElement?.classList.contains("next")), true);
+  assert.deepEqual(problems, []);
+  await page.close();
+});
+test("the pieces keep their widths while the reader drags through the step", async () => {
+  const { page, guide } = await open("side-table", "#step-8");
+  const before = (await line(guide)).widths;
+  const track = await guide.locator(".playing").boundingBox();
+  const y = track.y + track.height / 2;
+  await page.mouse.move(track.x + 0.2 * track.width, y);
+  await page.mouse.down();
+  const shares = [];
+  // Out over the neighbours on both sides as well: the hand stays on the knob.
+  for (const k of [0.3, 0.6, 0.9, 1.2, 0.5, -0.2, 0.4]) {
+    await page.mouse.move(track.x + k * track.width, y, { steps: 3 });
+    shares.push(await guide.evaluate((g) => g.share));
+    assert.deepEqual((await line(guide)).widths, before);
+    assert.equal(await guide.evaluate((g) => g.step), 8);
+  }
+  await page.mouse.up();
+  assert.ok(shares[0] < shares[1] && shares[1] < shares[2] && shares[3] === 1 && shares[5] === 0, String(shares));
+  assert.equal(await guide.evaluate((g) => g.step), 8);
+  // From the slider the arrow keys go through the motion.
+  const was = await guide.evaluate((g) => g.share);
+  await page.keyboard.press("ArrowRight");
+  assert.ok((await guide.evaluate((g) => g.share)) > was);
+  assert.equal(await guide.evaluate((g) => g.step), 8);
   await page.close();
 });

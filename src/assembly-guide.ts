@@ -67,7 +67,7 @@ import {
 } from "./asking.js";
 import { TOGETHER } from "./ending.js";
 import type { Timeline, Built, Mark, Round, StepPlan } from "./timeline.js";
-import { controlsStyles, NARROW, wordsOf } from "./controls.js";
+import { controlsStyles, lineOf, NARROW, type Piece, wordsOf } from "./controls.js";
 import { roomFor, roomIn, roomStyles, tellRoom } from "./room.js";
 import { hexOf, Over, overStyles, written } from "./over.js";
 import { fill, words } from "./words.js";
@@ -2214,6 +2214,7 @@ export class AssemblyGuide extends LitElement {
         stops.push({
           label: place.kind ? title : `${numberOf(pages[page - 1]!)}: ${title}`,
           title,
+          edge: place.kind !== undefined,
           share: 1 / own.length,
           state:
             page < now && place.no <= here && place !== asked
@@ -2224,6 +2225,33 @@ export class AssemblyGuide extends LitElement {
       }
     }
     return stops;
+  }
+  /** The one line of a wide player: like the bar's, but in a chapter the other chapters and the two ends are there as well. */
+  private piecesOf({ stops }: TitleBar): Piece[] {
+    const { guide, pages } = this.loaded!;
+    const here = (this.asking !== null ? this.placeOf(this.asking) : pages[this.step - 1]?.place)?.chapter ?? null;
+    const last = stops.length - 1;
+    if (here === null) {
+      return stops.map((s, i) => ({ ...s, edge: i === 0 || i === last }));
+    }
+    const { done } = words(this.language);
+    const end = (title: string, page: number, state: Stop["state"]): Piece => ({
+      label: title,
+      title,
+      share: 1,
+      state,
+      edge: true,
+      go: () => this.show(page),
+    });
+    return [
+      end(this.say(guide.title), 0, "done"),
+      ...this.chapterStops().flatMap((c, i): Piece[] =>
+        i === here
+          ? stops.map((s, k) => ({ ...s, ...(k === 0 ? { own: "first" } : k === last ? { own: "last" } : {}) }))
+          : [c],
+      ),
+      end(this.say(guide.finish?.title) || done, this.count + 1, ""),
+    ];
   }
   private chapterStops(): Stop[] {
     return this.contents().map((c) => {
@@ -2262,7 +2290,11 @@ export class AssemblyGuide extends LitElement {
     }
     if (
       had &&
-      (!had.isConnected || had.hasAttribute("disabled") || !had.checkVisibility({ visibilityProperty: true }))
+      (!had.isConnected ||
+        had.hasAttribute("disabled") ||
+        // A piece of the line is no stop for the tab key.
+        had.matches(".piece button") ||
+        !had.checkVisibility({ visibilityProperty: true }))
     ) {
       void this.focusOn(this.asking === null ? ".next" : ".ways");
     }
@@ -2305,7 +2337,7 @@ export class AssemblyGuide extends LitElement {
           this.bare
             ? nothing
             : html`<div class="kept">${roomFor(top!.titles, this.widest)}</div><div class="bar" ?hidden=${!plays && !wide}><bk-button ?hidden=${!plays} floating size="lg" icon=${ICONS[state]} label=${w[state]} hide-tooltip @click=${this.toggle}></bk-button>
-          <div class="scrub">${wide ? wordsOf(top!) : nothing}<bk-input-slider class=${plays ? "" : "away"} .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider></div></div>`
+          <div class="scrub">${wide ? wordsOf(top!) : nothing}${lineOf(wide ? this.piecesOf(top!) : [], { moves: plays || !wide, asks: asked !== null, name: w.steps }, html`<bk-input-slider .min=${0} .max=${1} .step=${0.001} .value=${0} aria-label=${end ? w.lastTurn : w.position} .valueFormatter=${(v: number) => `${Math.round(v * 100)} %`} @input=${(e: Event) => this.seek(Number((e.target as HTMLElement & { value: number }).value))}></bk-input-slider>`)}</div></div>`
         }
         ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}</div>
       ${

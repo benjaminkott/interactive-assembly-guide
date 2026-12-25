@@ -94,6 +94,17 @@ for (const [where, options, number, says, name] of [
   });
 }
 
+test("wide, a click on a piece of the line goes to every step", async () => {
+  const { page, guide } = await open("side-table", 2);
+  const pieces = guide.locator(".piece");
+  assert.equal(await pieces.count(), 13);
+  for (const i of [1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6]) {
+    await pieces.nth(i).click();
+    assert.equal(await guide.evaluate((g) => g.step), i);
+  }
+  await page.close();
+});
+
 test("a click or a key on the bars goes to every step", async () => {
   const { page, guide, bars } = await open("side-table", 2, PHONE);
   const step = () => guide.evaluate((g) => g.step);

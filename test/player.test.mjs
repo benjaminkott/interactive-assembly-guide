@@ -79,8 +79,6 @@ test("buttons, keys, dots and the address lead through the steps", async () => {
   assert.equal(await title.textContent(), "Turn the hook in");
   await page.keyboard.press("ArrowLeft");
   assert.equal(await title.textContent(), "Screw the plate on");
-  // The lines of the pages are in the bar of a narrow player.
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "2: Turn the hook in" }).click();
   await page.reload();
   await page.locator("assembly-guide canvas").waitFor();
@@ -1439,7 +1437,7 @@ test("the wait and an error stay inside the player, which keeps its size", async
 test("a phone held sideways shows the buttons and the slider whole", async () => {
   const { page } = await open(`http://localhost:${port}/#step-2`, { viewport: { width: 844, height: 390 } });
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
-  for (const s of [".next", ".bar", ".bar bk-button", ".bar bk-input-slider", ".now"]) {
+  for (const s of [".next", ".bar", ".bar bk-button", ".bar bk-input-slider", ".now", ".line"]) {
     const b = await page.locator(`assembly-guide ${s}`).boundingBox();
     assert.ok(b.y + b.height <= 390, `${s} ${b.y + b.height}`);
   }

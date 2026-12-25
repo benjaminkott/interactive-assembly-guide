@@ -12,6 +12,8 @@ export interface Stop {
   share: number;
   /** The reader has left this out. */
   out?: boolean;
+  /** A page that is no step: the first or the last one, of the guide or of a chapter. */
+  edge?: boolean;
   go: () => void;
 }
 /** What the bar says. */
