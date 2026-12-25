@@ -244,12 +244,13 @@ test("the checked-in schema is the format's, and every key is described", async 
   })(schema, "");
   assert.deepEqual(bare, []);
 });
-test("a move has one way, and turns about one axis", () => {
+test("a move has one way; its legs turn about one axis, the poses of a path each about their own", () => {
   const steps = (move) => base({ steps: [{ title: "x", moves: [{ what: "a", ...move }] }] });
   const t = (axis) => ({ turn: { axis, degrees: 90 } });
   refused(steps({ from: [0, 0, 1], legs: [{ by: [0, 0, -1] }] }), /exactly one/);
   refused(steps({ legs: [{ do: "push" }] }), /by, turn or both/);
   refused(steps({ legs: [t([0, 0, 1]), t([1, 0, 0])] }), /one axis/);
+  parseGuide(steps({ path: [t([0, 0, 1]), t([1, 0, 0]), [0, 0, 0]] }));
   parseGuide(
     steps({
       legs: [

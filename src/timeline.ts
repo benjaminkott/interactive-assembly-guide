@@ -1,17 +1,12 @@
 /** What stands where at any moment of a step, worked out from the guide alone. */
-import { MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+import { MathUtils, Matrix4, Vector3 } from "three";
 import { Bends, type Bent, type Shape } from "./bend.js";
+import { matrix, on, piecesOf, type Piece, type Place } from "./turning.js";
 import { cableOf, hands, stood, type Cable, type End, type Phases } from "./wires.js";
 import { endLength, FINISHED, LIT, LOOK_UP, TABLE } from "./ending.js";
 import { chapterOf, type Guide, type Leg, type Move, type Pose, type Track, type View } from "./format.js";
 
-export interface Place {
-  move: Vector3;
-  axis: Vector3;
-  degrees: number;
-  at: Vector3;
-  bent?: Bent;
-}
+export type { Place } from "./turning.js";
 /** Where a part is; a part that bends is bent first and then put there. */
 export class Stand extends Matrix4 {
   bent: Bent | null = null;
@@ -21,6 +16,8 @@ export class Stand extends Matrix4 {
 /** One stretch without a stop. Its times are seconds from the move's beginning. */
 export interface Stretch {
   places: Place[];
+  /** What lies between them, where they turn about more than one axis. */
+  pieces?: Piece[];
   lengths: number[];
   total: number;
   from: number;
@@ -130,14 +127,21 @@ function place(pose: Pose): Place {
     at: new Vector3(...(turn?.at ?? [0, 0, 0])),
   };
 }
-const matrix = (p: Place): Matrix4 => {
-  const q = new Quaternion().setFromAxisAngle(p.axis, MathUtils.degToRad(p.degrees));
-  return new Matrix4().compose(p.move.clone().add(p.at).sub(p.at.clone().applyQuaternion(q)), q, new Vector3(1, 1, 1));
-};
 /** Where a way ends. */
 export const last = (way: Way): Place => way.stretches.at(-1)!.places.at(-1)!;
-/** How far a stretch turns, in degrees with their sign; from TURN on the reader is told. */
-export const angle = (s: Stretch): number => s.places.at(-1)!.degrees - s.places[0]!.degrees;
+/** A piece of a stretch: the place it begins at and the one it ends at, told about one axis. */
+export const pieceAt = (s: Stretch, i: number): Piece => s.pieces?.[i] ?? [s.places[i]!, s.places[i + 1]!];
+/** How far a piece turns, in degrees. */
+export const turns = ([a, b]: Piece): number => b.degrees - a.degrees;
+/** The axis of a stretch and how far it turns about it, in degrees with their sign; from TURN on the reader is told. One that turns about several axes, one after the other, has no such angle. */
+export const angle = (s: Stretch): number =>
+  s.pieces ? together(s.pieces) : s.places.at(-1)!.degrees - s.places[0]!.degrees;
+const together = (pieces: Piece[]): number => {
+  const own = pieces.filter((p) => turns(p));
+  return own.every((p) => p[1].axis.dot(own[0]![1].axis) > 1 - 1e-9) ? own.reduce((sum, p) => sum + turns(p), 0) : 0;
+};
+export const axisOf = (s: Stretch): Vector3 =>
+  (s.pieces?.find((p) => turns(p)) ?? pieceAt(s, s.places.length - 2))[1].axis;
 export const TURN = 10;
 const lasts = (way: Way): number => way.stretches.at(-1)!.to;
 /** The places between stages, from the last one, which ends at home, back to the first. */
@@ -168,6 +172,15 @@ export const ease = (x: number): number => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x +
 /** How far along its stretch a part is, `x` of its time through. */
 const gone = (s: Stretch, size: number, x: number): number =>
   s.snap ? snap(x, Math.min(0.3, (RESIST * size) / (s.total || 1))) : ease(x);
+/** When a part has gone so far along its stretch, in seconds from the beginning of the move. */
+function when(s: Stretch, size: number, far: number): number {
+  let [a, b] = [0, 1];
+  for (let r = 0; r < 30; r++) {
+    const x = (a + b) / 2;
+    [a, b] = gone(s, size, x) < far / s.total ? [x, b] : [a, x];
+  }
+  return s.from + (s.to - s.from) * b;
+}
 /** How far a part may turn between two moments, in degrees; what goes all the way round is a screw, and only its end counts. */
 const APIECE = 5;
 /** How many moments there are at least where several parts move at once, each at its own pace. */
@@ -180,16 +193,10 @@ export function moments(run: Run, size: number): number[] {
     out.add(s.from).add(s.to);
     let sum = 0;
     s.lengths.forEach((length, i) => {
-      const turns = Math.abs(s.places[i + 1]!.degrees - s.places[i]!.degrees);
-      const n = turns < 360 ? Math.max(1, Math.ceil(turns / APIECE)) : 1;
+      const far = Math.abs(turns(pieceAt(s, i)));
+      const n = far < 360 ? Math.max(1, Math.ceil(far / APIECE)) : 1;
       for (let k = 1; k <= n && s.total; k++) {
-        const share = (sum + (length * k) / n) / s.total;
-        let [a, b] = [0, 1];
-        for (let r = 0; r < 30; r++) {
-          const x = (a + b) / 2;
-          [a, b] = gone(s, size, x) < share ? [x, b] : [a, x];
-        }
-        out.add(s.from + (s.to - s.from) * b);
+        out.add(when(s, size, sum + (length * k) / n));
       }
       sum += length;
     });
@@ -668,7 +675,9 @@ export class Timeline {
     }
     // A pose without a turn stands on its neighbour's axis, or the turn would swing round to another one.
     const turned = places.find((p) => p.degrees);
-    if (turned) {
+    // Around more than one axis each piece has its own.
+    const pieces = track.path ? piecesOf(places) : null;
+    if (turned && !pieces) {
       for (const p of places) {
         if (!p.degrees) {
           p.axis.copy(turned.axis);
@@ -678,12 +687,11 @@ export class Timeline {
     }
     const stretches: Stretch[] = [];
     let t = 0;
-    const add = (own: Place[], leg?: Leg) => {
+    const add = (own: Place[], leg?: Leg, mine?: Piece[]) => {
       const lengths = own
         .slice(1)
-        .map((p, i) =>
-          Math.max(p.move.distanceTo(own[i]!.move), (Math.abs(p.degrees - own[i]!.degrees) / 360) * this.size * 0.5),
-        );
+        .map((b, i) => mine?.[i] ?? ([own[i]!, b] satisfies Piece))
+        .map((p) => Math.max(p[1].move.distanceTo(p[0].move), (Math.abs(turns(p)) / 360) * this.size * 0.5));
       const total = lengths.reduce((a, b) => a + b, 0);
       if (stretches.length && !track.path) {
         t += main.legs?.[stretches.length]?.view ? FLIGHT : HOLD;
@@ -691,6 +699,7 @@ export class Timeline {
       const seconds = leg?.seconds ?? MathUtils.clamp(0.5 + 0.35 * lengths.length + (0.6 * total) / this.size, 0.6, 3);
       stretches.push({
         places: own,
+        ...(mine && { pieces: mine }),
         lengths,
         total,
         from: t,
@@ -699,7 +708,7 @@ export class Timeline {
         ...(leg?.do === undefined ? {} : { do: leg.do }),
       });
       const s = stretches.at(-1)!;
-      if (s.do === undefined && Math.abs(angle(s)) >= TURN) {
+      if (s.do === undefined && (Math.abs(angle(s)) >= TURN || s.pieces?.some((p) => Math.abs(turns(p)) >= TURN))) {
         s.do = "turn";
       }
     };
@@ -711,7 +720,8 @@ export class Timeline {
       const begins = [0, ...words.flatMap((word, i) => (i && word !== undefined ? [i] : []))];
       begins.forEach((from, i) => {
         const word = words[from];
-        add(places.slice(from, (begins[i + 1] ?? places.length - 1) + 1), word === undefined ? {} : { do: word });
+        const to = begins[i + 1] ?? places.length - 1;
+        add(places.slice(from, to + 1), word === undefined ? {} : { do: word }, pieces?.slice(from, to));
       });
     } else {
       add(places);
@@ -762,21 +772,23 @@ export class Timeline {
     while (i < now.lengths.length - 1 && s > now.lengths[i]!) {
       s -= now.lengths[i++]!;
     }
-    const a = now.places[i]!;
-    const b = now.places[i + 1]!;
+    const piece = pieceAt(now, i);
+    const [a, b] = piece;
     const k = now.lengths[i] ? Math.min(1, s / now.lengths[i]!) : 1;
     const start = a.bent;
     const end = b.bent ?? (start && { ...start, a: start.bend.shapes.at(-1)! });
     return {
       ...(start && end && k < 1 && { bent: { bend: start.bend, a: start.a, b: end.a, k } }),
       ...(k === 1 && b.bent && { bent: b.bent }),
-      move: a.move.clone().lerp(b.move, k),
-      degrees: MathUtils.lerp(a.degrees, b.degrees, k),
-      axis: b.axis,
-      at: b.at,
+      ...on(piece, k),
     };
   }
 
+  /** When a part has a share of a piece of its stretch behind it, in seconds from the beginning of the move. */
+  reaches(s: Stretch, piece: number, share: number): number {
+    const before = s.lengths.slice(0, piece).reduce((a, b) => a + b, 0);
+    return s.total ? when(s, this.size, before + s.lengths[piece]! * share) : s.to;
+  }
   /** The straight piece of its way that a part is on: its two places, and when it is in the middle of it. `time` counts from the move's beginning. */
   leg(way: Way, time: number): { a: Place; b: Place; index: number; middle: number; stretch: Stretch } | null {
     const stretch = way.stretches.find((s) => time < s.to);
@@ -797,8 +809,8 @@ export class Timeline {
       (t) => on(t) === index,
     );
     return {
-      a: stretch.places[index]!,
-      b: stretch.places[index + 1]!,
+      a: pieceAt(stretch, index)[0],
+      b: pieceAt(stretch, index)[1],
       index: way.stretches.indexOf(stretch) * 100 + index,
       middle: times[times.length >> 1] ?? time,
       stretch,

@@ -165,8 +165,8 @@ A pose with a turn:
 { "move": [0, 0, 50], "turn": { "axis": [0, 0, 1], "degrees": 90, "at": [10, 0, 0] } }
 ```
 
-`axis` is a direction and `at` is a point on the axis; without `at` it is `[0, 0, 0]`. 720 degrees are two turns. One movement turns about one
-axis.
+`axis` is a direction and `at` is a point on the axis; without `at` it is `[0, 0, 0]`. 720 degrees are two turns. The
+[legs](#in-stages-legs) of a movement turn about one axis. On a [path](#around-corners-path) each pose can have its own.
 
 ## A movement
 
@@ -228,6 +228,26 @@ calculates where the first one begins.
 ```
 
 `do` is the word at the arrow until a later pose has a different one. The last pose has no `do`.
+
+Each pose can turn about an axis of its own. This leg lies on its side, is turned on the floor and then stands up:
+
+```json
+{ "what": "leg", "path": [
+  { "move": [200, 0, 20], "turn": { "axis": [0, 1, 0], "degrees": 90 } },
+  { "move": [200, 0, 60], "turn": { "axis": [1, 0, 0], "degrees": 90 } },
+  [0, 0, 60],
+  [0, 0, 0]
+] }
+```
+
+- **The same axis**: the part turns from one angle to the other. From 720 to 0 degrees it turns twice.
+- **Different axes**: the part turns the short way from one pose to the other, never more than half a turn. The point `at` of the later pose
+  goes in a straight line.
+- **Exactly half a turn between different axes** is as short one way as the other. Then the part turns counter-clockwise, seen from
+  above. If the axis of this half turn is level, it is seen from the back; if the axis goes from left to right, from the right.
+- `[0, 0, 1]` and `[0, 0, -1]` are different axes. Write turns about one line with the same axis, and use negative degrees.
+
+A player older than version 0.1.0-alpha.4 does not open a guide with different axes in one `path`.
 
 ### When the part is there: end
 

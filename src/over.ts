@@ -114,7 +114,7 @@ export class Over {
       const d = doing.stretch.do!;
       const turn = Math.abs(angle(doing.stretch));
       const word = typeof d === "string" && (BENDING as readonly string[]).includes(d) ? w[d as "push"] : own(d);
-      hint.textContent = `${doing.round ? (doing.round > 0 ? "↻ " : "↺ ") : ""}${word}${d === "turn" && turn < 360 ? ` ${Math.round(turn)}°` : ""}`;
+      hint.textContent = `${doing.round ? (doing.round > 0 ? "↻ " : "↺ ") : ""}${word}${d === "turn" && turn && turn < 360 ? ` ${Math.round(turn)}°` : ""}`;
       hint.classList.toggle("turning", turn >= TURN);
     }
     host.querySelectorAll<HTMLElement>(".mark").forEach((el, i) => {

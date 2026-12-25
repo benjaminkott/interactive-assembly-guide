@@ -11,12 +11,14 @@ import type { LoadedPart } from "./load.js";
 import { wiresOf } from "./pins.js";
 import { cableOf, doubts } from "./wires.js";
 import { last, Timeline, type Place } from "./timeline.js";
+import { matrix } from "./turning.js";
 
 /** A bend may begin with the finished shape: a cover that is opened and closed again. */
 const inShape = ({ bent }: Place) => !bent || (bent.a.line === bent.bend.shapes.at(-1)!.line && !bent.a.slide);
 const home = (p: Place) => inShape(p) && p.move.length() < 1e-6 && Math.abs(p.degrees % 360) < 1e-6;
 const same = (a: Place, b: Place) =>
-  inShape(a) === inShape(b) && a.move.distanceTo(b.move) < 1e-6 && Math.abs(a.degrees - b.degrees) % 360 < 1e-6;
+  inShape(a) === inShape(b) &&
+  matrix(a).elements.every((x, i) => Math.abs(x - matrix(b).elements[i]!) < (i < 12 ? 1e-6 : 0.02));
 const say = (p: Place) =>
   `[${p.move
     .toArray()

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { Matrix4, Vector3 } from "three";
+import { Matrix4, Quaternion, Vector3 } from "three";
 import { NotThisProduct, bambuGuide } from "../dist/bambu.js";
 import { parseGuide } from "../dist/format.js";
 import { partList } from "./bambu-studio.mjs";
@@ -137,6 +137,38 @@ test("every printed part lies where the product has it, in every step", () => {
     "a part first seen in the last step counts too",
   );
   assert.equal(steps.at(-1).children.length, 3);
+});
+test("a path about several axes keeps all its poses, and no frame turns so far that another way round is as short", () => {
+  const about = (axis, degrees, move) => ({ move, turn: { axis, degrees } });
+  // From half a turn about x to half a turn about y it is half a turn about z.
+  const path = [
+    about([1, 0, 0], 180, [0, 0, 60]),
+    about([0, 1, 0], 180, [0, 0, 40]),
+    about([0, 0, 1], 90, [0, 0, 20]),
+    [0, 0, 0],
+  ];
+  const frames = drawn({ moves: [{ what: "pin, left", path }] });
+  const [last] = frames.slice(-1);
+  const turned = (frame, i) => {
+    const [m, home] = [frame, last].map((f) => new Matrix4().set(...f.volume_transformations[i].transformation));
+    return new Quaternion().setFromRotationMatrix(m.multiply(home.invert()));
+  };
+  const i = frames[0].volume_transformations.findIndex((_, k) => turned(frames[0], k).w < 0.9);
+  assert.ok(i >= 0, "one of them is turned");
+  const all = frames.map((f) => turned(f, i));
+  for (const { turn } of path.slice(0, 3)) {
+    const q = new Quaternion().setFromAxisAngle(new Vector3(...turn.axis), (turn.degrees * Math.PI) / 180);
+    assert.ok(
+      all.some((x) => x.angleTo(q) < 1e-3),
+      `the pose turned about ${turn.axis}`,
+    );
+  }
+  assert.ok(all.slice(1).every((q, k) => q.angleTo(all[k]) < (121 * Math.PI) / 180));
+  // The frame in the middle of the half turn says which way round.
+  const half = new Quaternion()
+    .setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2)
+    .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI));
+  assert.ok(all.some((x) => x.angleTo(half) < 1e-3));
 });
 test("two bodies of one mesh become two volumes and keep their paint", () => {
   const files = unzipSync(bambuGuide(plates(), guide, model(product)).file);

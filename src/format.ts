@@ -260,7 +260,7 @@ const trackShape = {
     )
     .optional()
     .describe(
-      "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+      "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays. Each pose may turn about an axis of its own; between two axes the part turns the short way round",
     ),
   bend: bend
     .optional()
@@ -280,17 +280,15 @@ const oneWay = (t: Ways) =>
   [t.from, t.legs, t.path, t.bend].filter((w) => w !== undefined).length === (t.wire ? 0 : 1) &&
   (t.what === undefined) === (t.wire !== undefined);
 const ONE_WAY = "a movement has what and exactly one of from, legs, path and bend; or a wire alone";
-/** Angles are run through between poses, which has a meaning about one axis only. */
+/** Legs add their angles up, which has a meaning about one axis only. The poses of a path each say it all. */
 const oneAxis = (t: Ways) =>
   new Set(
-    [
-      ...(t.legs ?? []).map((l) => l.turn),
-      ...(t.path ?? []).map((p) => (Array.isArray(p) ? undefined : (p as { turn?: z.infer<typeof turn> }).turn)),
-    ]
+    (t.legs ?? [])
+      .map((l) => l.turn)
       .filter((x) => x !== undefined && x.degrees !== 0)
       .map((x) => JSON.stringify([x!.axis, x!.at ?? [0, 0, 0]])),
   ).size <= 1;
-const ONE_AXIS = "one movement turns about one axis; make it two movements";
+const ONE_AXIS = "the legs of a movement turn about one axis; write it as a path, whose poses may each have their own";
 
 const glue = z
   .strictObject({

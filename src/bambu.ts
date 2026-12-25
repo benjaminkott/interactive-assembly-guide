@@ -25,7 +25,7 @@ import { matches } from "./variant.js";
 import { chaptersOf, chosen, letter, paged, placesOf, plan } from "./choices.js";
 import { needed } from "./paper.js";
 import { answersOf, supplyKey } from "./when.js";
-import { TURN, Timeline, angle, type Mark, type Run, type StepPlan, type Stretch } from "./timeline.js";
+import { TURN, Timeline, angle, axisOf, turns, type Mark, type Run, type StepPlan, type Stretch } from "./timeline.js";
 import { joined, wiresOf } from "./pins.js";
 import { fill, words } from "./words.js";
 
@@ -547,6 +547,16 @@ function moments(timeline: Timeline, plan: StepPlan): number[] {
     for (const way of run.ways) {
       for (const s of way.stretches) {
         const time = (x: number) => run.from + s.from + (s.to - s.from) * x;
+        if (s.pieces) {
+          // About several axes each piece is cut for itself, and every corner is a frame.
+          s.pieces.forEach((piece, i) => {
+            const n = Math.ceil(Math.max(Math.abs(turns(piece)), 1) / 120);
+            for (let k = 1; k <= n; k++) {
+              out.push(run.from + timeline.reaches(s, i, k / n));
+            }
+          });
+          continue;
+        }
         const turn = Math.abs(s.places.at(-1)!.degrees - s.places[0]!.degrees);
         const parts = Math.ceil(Math.max(turn, 1) / 120);
         for (let i = 1; i <= parts; i++) {
@@ -1004,14 +1014,14 @@ export function bambuGuide(
   const doing = (s: Stretch, towards: Vector3): string => {
     const d = s.do;
     const turn = angle(s);
-    const along = s.places.at(-1)!.axis.dot(towards);
+    const along = axisOf(s).dot(towards);
     if (!d) {
       return "";
     }
     const own = typeof d === "string" && DOES.has(d) ? w[d as "push"] : say(d as never, language);
     const round =
       Math.abs(turn) < TURN || Math.abs(along) < 0.15 ? "" : ` ${turn * along < 0 ? w.clockwise : w.anticlockwise}`;
-    return `${own}${d === "turn" && Math.abs(turn) < 360 ? ` ${Math.round(Math.abs(turn))}°` : ""}${round}`;
+    return `${own}${d === "turn" && turn && Math.abs(turn) < 360 ? ` ${Math.round(Math.abs(turn))}°` : ""}${round}`;
   };
   // The finished product, Bambu Studio's overall preview and what it draws see-through round a step. An optional part is in
   // the place it fills, or where the steps leave it when it would stand out of the product there. A bent part has no finished shape here: it is put out of sight inside the product, never beside it.

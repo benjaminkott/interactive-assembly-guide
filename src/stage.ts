@@ -36,7 +36,18 @@ import { GlueStage } from "./glue-stage.js";
 import { DrawnParts } from "./drawn-parts.js";
 import { OutlineStage } from "./outline-stage.js";
 import type { LoadedPart } from "./load.js";
-import { angle, ease, Stand, Timeline, TURN, type Built, type Cue, type Run, type Stretch } from "./timeline.js";
+import {
+  angle,
+  axisOf,
+  ease,
+  Stand,
+  Timeline,
+  TURN,
+  type Built,
+  type Cue,
+  type Run,
+  type Stretch,
+} from "./timeline.js";
 import type { Guide, View } from "./format.js";
 import type { Rect } from "./beside.js";
 import { Sight } from "./arrow.js";
@@ -706,7 +717,7 @@ export class Stage {
     if (going && stretch?.do && !going.round?.index) {
       const box = this.parts.bounds(this.timeline.members(going.ways[0]!.what), this.now);
       const turn = angle(stretch);
-      const axis = facing(stretch.places.at(-1)!.axis, this.timeline.carrier(step, time, going.ways[0]!.what));
+      const axis = facing(axisOf(stretch), this.timeline.carrier(step, time, going.ways[0]!.what));
       const along = this.camera.position.clone().sub(box.getCenter(new Vector3())).normalize().dot(axis);
       const round = Math.abs(turn) < TURN || Math.abs(along) < 0.15 ? 0 : -Math.sign(turn * along);
       const moments = [stretch.from, (stretch.from + stretch.to) / 2, stretch.to].map((t) =>

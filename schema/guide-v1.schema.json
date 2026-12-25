@@ -881,7 +881,7 @@
                   }
                 },
                 "path": {
-                  "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+                  "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays. Each pose may turn about an axis of its own; between two axes the part turns the short way round",
                   "minItems": 2,
                   "type": "array",
                   "items": {
@@ -1063,7 +1063,7 @@
                         }
                       },
                       "path": {
-                        "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+                        "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays. Each pose may turn about an axis of its own; between two axes the part turns the short way round",
                         "minItems": 2,
                         "type": "array",
                         "items": {
@@ -1154,7 +1154,7 @@
                             }
                           },
                           "path": {
-                            "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays",
+                            "description": "Every pose of one flowing movement round corners, or of one that ends somewhere other than its place: the last pose is where it stays. Each pose may turn about an axis of its own; between two axes the part turns the short way round",
                             "minItems": 2,
                             "type": "array",
                             "items": {

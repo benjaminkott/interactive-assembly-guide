@@ -15,6 +15,9 @@ The schema is generated from `src/format.ts` by `npm run schema` and checked in;
 description of every key. Within version 1 a guide that was valid stays valid and means the same: new keys are optional,
 and a player that does not know them leaves them out. Anything else is version 2, in a schema file of its own.
 
+There is one exception, made while this was an alpha version: the poses of a `path` may turn about different axes since
+0.1.0-alpha.4, and an older player does not open such a guide.
+
 A key that takes a place uses the schema's own `vector`. That marks it, and a point's name works there without another line
 of code.
 
