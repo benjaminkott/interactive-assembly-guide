@@ -60,6 +60,9 @@ See [PDF and video](sheet-and-film.md) and [Bambu Studio](bambu-studio.md).
 | `--size <shape>` | `film` | `wide` (1920x1080, the usual one), `tall` (1080x1920), `portrait` (1080x1350), `square` (1080x1080), or numbers: `--size 1280x720`. See [For YouTube, Shorts and Instagram](sheet-and-film.md#for-youtube-shorts-and-instagram) |
 | `--pieces` | `film` | one file of each page, beside `--out` and named after the step |
 | `--no-bar` | `film` | no title bar |
+| `--no-opening` | `film` | the video begins with the parts, not with the finished product and the name of the guide |
+| `--no-brand` | `film` | no "Powered by Interactive Assembly Guide" at the start and at the end |
+| `--opening`, `--brand` | `film --pieces` | the two for pieces, which have neither without these options |
 | `--link <address>` | `sheet` | a QR code for this address |
 | `--no-pictures` | `markdown` | the text only |
 

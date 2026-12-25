@@ -37,12 +37,15 @@ Add `#step-3` to an address to open a step. This works on the pages from `build`
 
 ## The video
 
-- The video plays all steps. A bar shows the step, such as "3 / 8", and its title.
+- The video begins with the finished product beside the name of the guide. It turns a little, then it comes apart into its parts.
+- Then the video plays all steps. A bar shows the step, such as "3 / 8", and its title.
 - At the end the parts come together and the product turns once.
 - `--size` sets the shape: `wide` (1920x1080, without the option too), `tall`, `portrait`, `square`, or numbers such as `1280x720`.
+- At the start and at the end, a small line says "Powered by Interactive Assembly Guide".
+- `--no-opening` begins with the parts, `--no-brand` leaves out the small line, `--no-bar` leaves out the title bar.
 - `--step 3` makes a video of one step, `--step end` of the end, `--chapter 2` of one chapter.
 - With choices, the video shows one way. `--choose strips` selects it.
-- `--pieces` makes one file of each page, `--no-bar` leaves out the title bar.
+- `--pieces` makes one file of each page.
 - Everything that moves is in the picture. Where a view of the guide is too close for the shape, the camera of the video stands further off.
 
 ### For YouTube, Shorts and Instagram
@@ -86,7 +89,8 @@ pieces/table-02-join-rails-and-legs.mp4
 pieces/table-12-finished.mp4
 ```
 
-The files are in the order of the guide, so a video editor sorts them correctly. `--no-bar` leaves room for your own title. With `--step`
+The files are in the order of the guide, so a video editor sorts them correctly. `--no-bar` leaves room for your own title.
+Pieces have no opening and no "Powered by"; `--opening` and `--brand` add them. With `--step`
 or `--chapter`, you get only these pieces.
 
 ## The text

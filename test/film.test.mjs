@@ -80,6 +80,76 @@ test("a piece for each page, each picture for the same time, the index first", a
     assert.ok(bytes.indexOf("moov") < bytes.indexOf("mdat"), file);
   }
 });
+test("a piece has no opening unless it is asked for", async () => {
+  const length = async (name, ...more) => {
+    const args = ["--step", "0", "--pieces", "--size", "240x320", ...more];
+    await command("film", hook, "--out", join(dir, `${name}/hook.mp4`), ...args);
+    return (await told(readFileSync(join(dir, name, "hook-00-overview.mp4")))).times.length;
+  };
+  const [plain, opened] = await Promise.all([length("plain"), length("opened", "--opening")]);
+  assert.equal(plain, 46, "the overview alone stands for a moment");
+  assert.ok(opened > plain + 100);
+});
+test("the opening ends in the overview without a jump, and it and the brand can be left out", async () => {
+  const { page, guide } = await open("shelf-hook");
+  const films = await guide.evaluate(async (g) => {
+    const film = async (options) => {
+      const blob = await g.film({ width: 480, height: 270, format: "webm", ...options });
+      const video = Object.assign(document.createElement("video"), { muted: true, src: URL.createObjectURL(blob) });
+      await new Promise((done, fail) => Object.assign(video, { onloadeddata: done, onerror: fail }));
+      const pen = Object.assign(document.createElement("canvas"), { width: 480, height: 270 }).getContext("2d", {
+        willReadFrequently: true,
+      });
+      /** The grey of each pixel in the middle of a picture's time. */
+      const at = async (picture) => {
+        await new Promise((done) => {
+          video.onseeked = done;
+          video.currentTime = (picture + 0.5) / 25;
+        });
+        pen.drawImage(video, 0, 0);
+        const { data } = pen.getImageData(0, 0, 480, 270);
+        return Array.from({ length: 480 * 270 }, (_, i) => (data[4 * i] + data[4 * i + 1] + data[4 * i + 2]) / 3);
+      };
+      return { at, count: Math.round(video.duration * 25) };
+    };
+    const apart = (a, b) => a.reduce((sum, x, i) => sum + Math.abs(x - b[i]), 0) / a.length;
+    /** Whether something dark stands where the brand line has its place. */
+    const branded = (grey) => grey.some((x, i) => i % 480 < 150 && i >= 480 * 248 && x < 110);
+    const drawn = (grey) => grey.filter((x, i) => i >= 480 * 45 && x < 225).length;
+    const end = g.count + 1;
+    const opened = await film({ steps: [0] });
+    const bare = await film({ steps: [0], brand: false });
+    const plain = await film({ steps: [0], opening: false });
+    const last = await film({ steps: [end] });
+    const without = await film({ steps: [end], brand: false });
+    const seam = opened.count - plain.count;
+    const around = [];
+    for (let i = seam - 2; i < seam + 4; i++) {
+      around.push(await opened.at(i));
+    }
+    const overview = await plain.at(20);
+    const lastOf = (f) => f.at(f.count - 2);
+    return {
+      seam,
+      steps: around.slice(1).map((p, i) => apart(p, around[i])),
+      arrived: apart(around.at(-1), overview),
+      moved: apart(await opened.at(0), overview),
+      brand: {
+        opened: branded(await opened.at(40)),
+        bare: branded(await bare.at(40)),
+        last: branded(await lastOf(last)),
+        without: branded(await lastOf(without)),
+      },
+      larger: drawn(await lastOf(without)) / drawn(await lastOf(last)),
+    };
+  });
+  assert.ok(films.seam > 100 && films.seam < 115, `the opening has ${films.seam} pictures`);
+  assert.ok(Math.max(...films.steps) < 0.8, `from picture to picture: ${films.steps}`);
+  assert.ok(films.arrived < 0.5 && films.moved > 5, `${films.arrived} ${films.moved}`);
+  assert.deepEqual(films.brand, { opened: true, bare: false, last: true, without: false });
+  assert.ok(films.larger > 1.03, `without the line the product is drawn larger: ${films.larger}`);
+  await page.close();
+});
 test("the usual film has 1080 lines, and 720 where the browser cannot encode more", async () => {
   const { page, guide } = await open("shelf-hook");
   const films = await guide.evaluate(async (g) => {

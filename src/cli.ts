@@ -45,7 +45,9 @@ To give it along where no player runs; --lang <language> picks the texts:
   sheet  <folder> --out <file>    .pdf to print, or .html; --link <address> puts a QR code to it on it
   film   <folder> --out <file>    .mp4 or .webm; --size wide (1920x1080), tall for Shorts and Reels, portrait,
                                   square, or numbers like 1280x720; --step <n> for one, --pieces for a
-                                  file of each page beside --out, --no-bar without the title
+                                  file of each page beside --out, --no-bar without the title,
+                                  --no-opening and --no-brand without the finished product at first and
+                                  without "Powered by"; pieces have them only with --opening and --brand
   markdown <folder> --out <file>  .md with a picture for each step beside it; --no-pictures
   bambu  <folder> --into <print.3mf> --out <file>
                                   the print file with the guide in it, for Bambu Studio's Overview
@@ -364,7 +366,10 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     }
     mkdirSync(dirname(resolve(out)), { recursive: true });
     const language = option("--lang") ?? "en";
-    const films = rest.includes("--pieces")
+    const pieces = rest.includes("--pieces");
+    // Pieces are for a video of one's own, which has its own beginning.
+    const wanted = (name: string) => !rest.includes(`--no-${name}`) && (!pieces || rest.includes(`--${name}`));
+    const films = pieces
       ? pages.map((p) => ({ out: pieceOf(out, p, guide, language, pages), steps: [p.page] }))
       : [{ out, steps: pages.map(({ page }) => page) }];
     await served(
@@ -381,6 +386,8 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
               language,
               ...(isShape(asked) ? { shape: asked } : { width: Number(size![1]), height: Number(size![2]) }),
               bar: !rest.includes("--no-bar"),
+              opening: wanted("opening"),
+              brand: wanted("brand"),
             }),
       ways,
     );

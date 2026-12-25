@@ -85,7 +85,15 @@ export const sheet = (
 export const film = (
   url: string,
   films: { out: string; steps: number[] }[],
-  options: { language: string; bar: boolean; shape?: FilmShape; width?: number; height?: number },
+  options: {
+    language: string;
+    bar: boolean;
+    opening: boolean;
+    brand: boolean;
+    shape?: FilmShape;
+    width?: number;
+    height?: number;
+  },
 ): Promise<void> =>
   shown(url, async (page) => {
     for (const { out, steps } of films) {

@@ -6,6 +6,9 @@ What changed for people who use the package, newest first. An alpha version can 
 
 - The player has a download button in its title bar, on every page, instead of buttons far down on the first one.
 - `exports="pdf"` and `exports="video"` offer only that one.
+- The video begins with the finished product and the name of the guide; then the product comes apart into its parts.
+  `--no-opening` leaves this out.
+- "Powered by Interactive Assembly Guide" stands at the start and at the end of the video. `--no-brand` leaves it out.
 
 ## 0.1.0-alpha.4
 

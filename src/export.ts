@@ -23,6 +23,10 @@ export interface FilmOptions {
   smaller?: boolean;
   /** The title bar; true if left out. */
   bar?: boolean;
+  /** Shows the finished product with the guide's name first, where the film begins with the overview; true if left out. */
+  opening?: boolean;
+  /** "Powered by" and the name of this tool, in the opening and on the last page; true if left out. */
+  brand?: boolean;
   /** The pages to film, with the ways the reader has taken: 0 for the overview, one more than there are steps for the end; all of them if left out. */
   steps?: number[];
   /** Is told how far it is, from 0 to 1. */
@@ -670,6 +674,8 @@ export async function film(
     height,
     smaller,
     bar: titled = true,
+    opening = true,
+    brand: branded = true,
     steps,
     progress,
     signal,
@@ -705,7 +711,8 @@ export async function film(
   const wide = of.width - covered.left - covered.right;
   const picture = { ...of, covered };
   const w = words(player.language);
-  const strip = brandTop(picture);
+  /** The model stays above the brand line; without one it has that room too. */
+  const strip = branded ? brandTop(picture) : of.height - covered.bottom;
   const foot = laid(of.height - covered.bottom - strip);
   const size = { width: laid(wide), height: laid(of.height), ratio: scale, calm: false, beyond, foot };
   return unseen(player, source, { ...size, choices: player.ways.join() }, async (twin) => {
@@ -734,8 +741,8 @@ export async function film(
       strong: twin.color("--bk-text-heading"),
       muted: twin.color("--bk-text-muted"),
     };
-    const brand = brandLine(picture, ink, w.poweredBy);
-    const opens = pages[0] === 0;
+    const brand = branded ? brandLine(picture, ink, w.poweredBy) : null;
+    const opens = opening && pages[0] === 0;
     const parts = pages.length + Number(opens);
     /** The last picture of the opening. The first page comes out of it, should anything differ. */
     let before: HTMLCanvasElement | null = null;
@@ -764,7 +771,7 @@ export async function film(
         twin.opening(now.time, { room, beside: name.beside, turn: now.turn, away: now.away, cables: now.cables });
         paint(twin, pen, scale, ground, covered.left, top);
         name.paint(pen, now.words);
-        brand.paint(pen, now.brand);
+        brand?.paint(pen, now.brand);
         if (first) {
           over(pen, first.el, now.bar);
         }
@@ -791,7 +798,7 @@ export async function film(
           paint(twin, pen, scale, ground, covered.left, top);
           bar?.paint(pen, own);
           if (step > twin.count) {
-            brand.paint(pen, eased(twin.seconds, TOGETHER, FADE));
+            brand?.paint(pen, eased(twin.seconds, TOGETHER, FADE));
           }
           const now = before && copied(el);
           // The last picture stands for a moment: it is written again and again, for the apps want the same time for each.
