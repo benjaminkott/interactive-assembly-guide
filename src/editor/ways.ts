@@ -2,7 +2,7 @@
 import type { WrittenGuide } from "../format.js";
 import { dot, long, membersOf, neat, times, unit, wayOf, type Member, type Stage, type V } from "./moves.js";
 import type { Kept, Route } from "./route.js";
-import { find, set, valueOf } from "./text.js";
+import { find, remove, set, valueOf } from "./text.js";
 
 /** The six sides a part can come from, as whoever looks at the front of the product calls them. */
 export const SIDES = [
@@ -51,18 +51,39 @@ export function told(way: Route | { kept: Kept }): string {
 // ── Stages ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const near = (v: V, grid = 0.1) => neat(v, grid);
-/** A screw comes to its hole and is turned in for the last part of its way. */
-export function setTurned(stages: Stage[], turns: number | null, deep: number): Stage[] {
+/** The word and the time a stage gets where nobody chose one. */
+const wordOf = (turned: boolean, i: number) => (turned ? "turn" : i === 0 ? "insert" : "push");
+const TURNING = 2.5;
+/** Whether the file says more about a stage than its way and what the editor writes by itself. */
+const saysMore = ({ leg, turns }: Stage, i: number): boolean =>
+  Object.entries(leg ?? {}).some(
+    ([key, value]) =>
+      value !== undefined &&
+      key !== "by" &&
+      key !== "turn" &&
+      !(key === "do" && value === wordOf(Boolean(turns), i)) &&
+      !(key === "seconds" && turns && value === TURNING),
+  );
+/**
+ * A screw comes to its hole and is turned in for the last part of its way. Not turned any more, that part and the one before
+ * are one again if they go the same way, unless something would be lost that is said about one of them, here or in the
+ * ways of the parts that follow, `also`.
+ */
+export function setTurned(stages: Stage[], turns: number | null, deep: number, also: Stage[][] = []): Stage[] {
   const last = stages.at(-1)!;
   const before = stages.slice(0, -1);
   if (turns === null) {
     if (!last.turns) {
       return stages;
     }
-    const also = before.at(-1);
-    const line = also && dot(unit(also.by), unit(last.by)) > 0.999;
-    const by = line ? neat(last.by.map((x, k) => x + also.by[k]!) as V) : last.by;
-    return [...(line ? before.slice(0, -1) : before), { by }];
+    const ahead = before.at(-1);
+    const more = [stages, ...also].some((all) =>
+      all.slice(-2).some((x, i, two) => saysMore(x, all.length - two.length + i)),
+    );
+    if (ahead && !ahead.turns && !more && dot(unit(ahead.by), unit(last.by)) > 0.999) {
+      return [...before.slice(0, -1), { by: neat(last.by.map((x, k) => x + ahead.by[k]!) as V) }];
+    }
+    return [...before, { by: last.by, ...(more && last.leg && { leg: last.leg }) }];
   }
   if (last.turns) {
     return [...before, { ...last, turns }];
@@ -97,12 +118,17 @@ function valueFor(stages: Stage[], middle: V): { from: V } | { legs: Record<stri
         // Seen from where the part comes, a screw turns clockwise.
         const axis = neat(times(unit(s.by), -1), 1e-4);
         const as = turn && dot(axis, turn.axis as V) < -0.999 ? { axis: times(axis, -1), k: 1 } : { axis, k: -1 };
-        own.turn = { axis: as.axis, degrees: Math.round(as.k * s.turns * 360) + 0, at: turn?.at ?? neat(middle) };
+        own.turn = {
+          ...turn,
+          axis: as.axis,
+          degrees: Math.round(as.k * s.turns * 360) + 0,
+          at: turn?.at ?? neat(middle),
+        };
       }
       const said = word === "turn" && !s.turns ? undefined : word;
-      own.do = said ?? (s.turns ? "turn" : i === 0 ? "insert" : "push");
+      own.do = said ?? wordOf(Boolean(s.turns), i);
       if (s.turns && !s.leg) {
-        own.seconds = 2.5;
+        own.seconds = TURNING;
       }
       return Object.assign(own, rest);
     }),
@@ -147,6 +173,10 @@ function writeWay(text: string, at: Member, stages: Stage[], middle: V): string 
       const turn = value.legs[i]!.turn;
       if (turn && (was.turns !== s.turns || String(was.by) !== String(s.by))) {
         text = set(text, [...leg, "turn"], turn);
+      }
+      if (was.turns && !s.turns) {
+        text = remove(text, [...leg, "turn"]);
+        text = was.leg?.do === "turn" ? remove(text, [...leg, "do"]) : text;
       }
     });
     return text;

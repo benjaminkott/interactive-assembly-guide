@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseGuide } from "../dist/format.js";
+import { resolve } from "../dist/variant.js";
 import { seenIn } from "../dist/editor/shows.js";
 import {
   addPart,
@@ -182,6 +183,127 @@ test("where the first of several goes that have another way, those that followed
     from: [1, 0, 0],
     again: [from("d")],
   });
+});
+
+test("a part that leaves its move stays in the sizes the move is for", () => {
+  const sizes = (more) =>
+    JSON.stringify({
+      ...valueOf(guide(step("A", [{ ...more, ...from("b"), again: ["c"] }]), step("B", [from("e")]))),
+      variants: ["S", "L"],
+    });
+  for (const bound of [{ for: ["L"] }, { not: ["S"] }]) {
+    for (const [nth, name, other] of [
+      [0, "b", "c"],
+      [1, "c", "b"],
+    ]) {
+      const next = read(movePart(sizes(bound), 0, 0, nth, 1));
+      assert.deepEqual(next.steps[1].moves[0], { ...bound, ...from(name) });
+      assert.deepEqual(next.steps[0].moves[0], { ...bound, ...from(other) });
+    }
+  }
+});
+
+test("a cut goes with the part that is cut off", () => {
+  const off = (what) => ({
+    what,
+    path: [
+      [0, 0, 0],
+      [0, 0, 9],
+    ],
+  });
+  const own = guide(step("A", [{ ...off("a"), cut: true, with: [from("b"), off("c")] }]), step("B", [from("e")]));
+  const next = read(movePart(own, 0, 0, 0, 1));
+  assert.deepEqual(next.steps[1].moves[0], { ...off("a"), cut: true });
+  assert.deepEqual(next.steps[0].moves[0], { ...from("b"), with: [off("c")] });
+  assert.deepEqual(read(removePart(own, 0, 0, 0)).steps[0].moves[0], { ...from("b"), with: [off("c")] });
+  const other = read(movePart(own, 0, 0, 1, 1));
+  assert.deepEqual([other.steps[0].moves[0].cut, other.steps[1].moves[0]], [true, from("b")]);
+});
+
+/** A guide in three sizes and with two choices, of steps with bounds. */
+const sized = (steps, more = {}) =>
+  JSON.stringify({
+    ...valueOf(guide(...steps)),
+    variants: ["S", "M", "L"],
+    choices: [
+      { title: "Wall?", ways: [{ name: "screws" }, { name: "strips" }, { name: "nails" }] },
+      { title: "Tray?", ways: [{ name: "tray" }] },
+    ].map((c) => ({ ...c, ways: c.ways.map((w) => ({ title: w.name, ...w })) })),
+    ...more,
+  });
+/** For which sizes and answers a movement brings a part. */
+const comesIn = (g, name) =>
+  ["S", "M", "L"].flatMap((v) =>
+    ["screws", "strips", "nails"].flatMap((a) =>
+      ["tray", "no tray"].flatMap((b) => {
+        const { steps } = resolve(g, v, new Set([a, b])).guide;
+        return steps.some((s) => s.moves?.some((m) => m.what === name)) ? [`${v} ${a} ${b}`] : [];
+      }),
+    ),
+  );
+
+test("a part that leaves a step with sizes or choices comes for the same ones in the other step", () => {
+  const last = step("Z", [from("z")]);
+  for (const [at, own, to, bound] of [
+    [{ for: ["L"] }, {}, {}, { for: ["L"] }],
+    [{ not: ["S"] }, {}, {}, { not: ["S"] }],
+    [{ for: ["L"] }, {}, { for: ["L"] }, {}],
+    [{ for: ["L"] }, {}, { not: ["S", "M"] }, {}],
+    [{ for: ["L"] }, { for: ["screws"] }, {}, { for: ["L", "screws"] }],
+    [{ for: ["M", "L"] }, { for: ["S", "M"] }, {}, { for: ["M"] }],
+    [{ for: ["screws", "strips"] }, { for: ["strips", "nails"], not: ["S"] }, {}, { for: ["strips"], not: ["S"] }],
+    [{ for: ["*"], not: ["tray"] }, { not: ["L"] }, {}, { for: ["*"], not: ["tray", "L"] }],
+    [{ for: ["L"], not: ["nails"] }, {}, { not: ["nails"] }, { for: ["L"], not: ["nails"] }],
+  ]) {
+    const text = sized([step("A", [{ ...own, ...from("a") }, from("b")], at), step("B", [from("e")], to), last]);
+    for (const nth of [0, null]) {
+      const next = read(movePart(text, 0, 0, nth, 1));
+      assert.deepEqual(next.steps[1].moves[0], { ...bound, ...from("a") });
+      assert.deepEqual(comesIn(next, "a"), comesIn(valueOf(text), "a"));
+      assert.ok(comesIn(next, "a").length);
+    }
+  }
+});
+
+test("the sizes of a chapter count like those of its steps", () => {
+  const chapter = (title, more) => ({ chapter: { title, ...more } });
+  const text = sized([
+    step("A", [from("a"), from("b")], chapter("One", { for: ["L"] })),
+    step("B", [from("e")], chapter("Two")),
+  ]);
+  assert.deepEqual(read(movePart(text, 0, 0, 0, 1)).steps[1].moves[0], { for: ["L"], ...from("a") });
+});
+
+test("a part does not go to a step that is missing where the part is needed", () => {
+  const steps = [step("A", [from("a"), from("b")]), step("B", [from("e")], { for: ["L"] })];
+  assert.match(movePart(sized(steps), 0, 0, 0, 1).no, /Step 2 is not there/);
+  // A part that only this size has is not needed elsewhere.
+  const own = sized(steps, { parts: { a: { for: ["L"] } } });
+  assert.deepEqual(read(movePart(own, 0, 0, 0, 1)).steps[1].moves[0], from("a"));
+});
+
+test("a part does not go where a list would show it in every size", () => {
+  const steps = (show) => [
+    step("A", [from("a"), from("b")], { for: ["L"], show: ["a", "b"] }),
+    step("B", [from("e")], { show }),
+  ];
+  assert.match(movePart(sized(steps(["e"])), 0, 0, 0, 1).no, /Step 2 lists/);
+  assert.deepEqual(read(movePart(sized(steps(["a", "e"])), 0, 0, 0, 1)).steps[1].moves[0], {
+    for: ["L"],
+    ...from("a"),
+  });
+  const own = sized(steps(["e"]), { parts: { a: { for: ["L"] } } });
+  assert.deepEqual(read(movePart(own, 0, 0, 0, 1)).steps[1].show, ["e", "a"]);
+});
+
+test("the first of several wires is not moved without the others, and can be taken out", () => {
+  const wire = (n) => ({ wire: { from: `x.${n}`, to: `y.${n}`, color: "red" } });
+  const own = guide(step("A", [{ ...wire(1), with: [wire(2)] }]), step("B", [from("e")]));
+  assert.match(movePart(own, 0, 0, 0, 1).no, /wire/);
+  const second = read(movePart(own, 0, 0, 1, 1));
+  assert.deepEqual([second.steps[0].moves[0], second.steps[1].moves[0]], [wire(1), wire(2)]);
+  assert.deepEqual(read(movePart(own, 0, 0, null, 1)).steps[1].moves[0], { ...wire(1), with: [wire(2)] });
+  assert.deepEqual(read(removePart(own, 0, 0, 0)).steps[0].moves, [wire(2)]);
 });
 
 test("a part added to a step is seen there", () => {

@@ -1,8 +1,9 @@
 /** What can be done to the steps: another order, two made one, one made two, a new one, and parts that go to another step. */
 import type { GuideText, WrittenGuide } from "../format.js";
 import { say } from "../format.js";
+import { alike, both, boundsAt, joinBounds, reachOf, reachOfPart, within, type Bound } from "./bounds.js";
 import type { Edit } from "./history.js";
-import { membersOf, wayOnly, type Member, type V, type WrittenMove, type WrittenStep } from "./moves.js";
+import { membersOf, partsIn, wayOnly, type Member, type V, type WrittenMove, type WrittenStep } from "./moves.js";
 import { settleShows } from "./shows.js";
 import { append, drop, find, guideOf, insert, move, pieceOf, remove, set, type Piece } from "./text.js";
 
@@ -217,13 +218,17 @@ function takeOut(text: string, step: number, m: number, nth: number | null): { t
     const piece = pieceOf(text, path);
     return { text: drop(text, path), moves: [piece] };
   }
-  const { what, wire, from, legs, path: way, bend, with: beside, again, ...rest } = own;
+  const { what, wire, from, legs, path: way, bend, with: beside, again, cut, ...rest } = own;
   const { end, glue } = rest;
   const it = all[nth]!;
   // Drops and lines of glue are for all of the move, so they stay with it.
   const { at, line, ...plain } = glue ?? {};
   const taken = {
+    ...(own.for && { for: own.for }),
+    ...(own.not && { not: own.not }),
     ...trackOf(it),
+    // Only the first one is cut off, so the cut goes where it goes.
+    ...(nth === 0 && cut !== undefined && { cut }),
     ...(end !== undefined && { end }),
     ...(glue && Object.keys(plain).length > 0 && { glue: plain }),
   };
@@ -261,12 +266,91 @@ const trackOf = (it: Member): Record<string, unknown> =>
 /** Gives a part, or all of its move, to another step: last there when that comes earlier, first when it comes later. */
 export function movePart(text: string, step: number, m: number, nth: number | null, to: number): Outcome {
   const guide = guideOf(text);
+  const own = guide.steps[step]!.moves![m]!;
+  if (nth === 0 && own.wire && membersOf(own, step, m).length > 1) {
+    return { no: "The first wire of a movement cannot go to another step alone. Move its wires together." };
+  }
+  const bound = boundIn(guide, step, m, nth, to);
+  if ("no" in bound) {
+    return bound;
+  }
   const out = takeOut(text, step, m, nth);
   const path = ["steps", to, "moves"];
-  const next = find(out.text, path)
-    ? insert(out.text, path, to < step ? (guide.steps[to]!.moves?.length ?? 0) : 0, out.moves)
+  const at = to < step ? (guide.steps[to]!.moves?.length ?? 0) : 0;
+  let next = find(out.text, path)
+    ? insert(out.text, path, at, out.moves)
     : append(set(out.text, path, []), path, out.moves);
-  return settled(guide, next, same(guide.steps.length));
+  for (const key of ["for", "not"] as const) {
+    const names = bound[key];
+    if (names) {
+      next = set(next, [...path, at, key], names);
+    } else if (own[key]) {
+      next = remove(next, [...path, at, key]);
+    }
+  }
+  const done = settled(guide, next, same(guide.steps.length));
+  const early = seenElsewhere(guide, guideOf(done.text), step, m, nth);
+  return early === null
+    ? done
+    : {
+        no: `Step ${early + 1} lists what is seen in it for all its sizes and choices, so the part would be seen where it does not come.`,
+      };
+}
+/** The parts that go, and where each of them is there at all. What has no name, such as a cable, is there everywhere. */
+function goingParts(guide: WrittenGuide, step: number, m: number, nth: number | null) {
+  const all = membersOf(guide.steps[step]!.moves![m]!, step, m).filter((_, i) => nth === null || i === nth);
+  const names = partsIn(
+    guide,
+    all.flatMap((x) => x.what ?? []),
+  );
+  return names.map((name) => ({ name, there: reachOfPart(guide, name) }));
+}
+/** What a movement has to be bound to in another step, so that it is there for the same sizes and choices as before. */
+function boundIn(guide: WrittenGuide, step: number, m: number, nth: number | null, to: number): Bound | { no: string } {
+  const own = guide.steps[step]!.moves![m]!;
+  const [before, after] = [boundsAt(guide, step), boundsAt(guide, to)];
+  const goal = reachOf(guide, [...before, own]);
+  const around = reachOf(guide, after);
+  const parts = goingParts(guide, step, m, nth).map((p) => p.there);
+  const there = parts.length ? parts : [reachOf(guide, [])];
+  if (!there.every((p) => within(both(goal, p), around))) {
+    return { no: `Step ${to + 1} is not there for every size and choice that has this part now.` };
+  }
+  const says = (b: Bound) => there.every((p) => alike(both(reachOf(guide, [...after, b]), p), both(goal, p)));
+  if (says(own)) {
+    return { for: own.for, not: own.not };
+  }
+  const more = before.filter((b) => !within(around, reachOf(guide, [b])));
+  const joined = joinBounds(guide, [...more, own]);
+  return says(joined)
+    ? joined
+    : { no: "The sizes and choices this part is for cannot be written at its movement in the other step." };
+}
+/** A list of what is seen has no sizes. The first step whose list has a part now for a size or choice it did not come in; null for none. */
+function seenElsewhere(
+  before: WrittenGuide,
+  after: WrittenGuide,
+  step: number,
+  m: number,
+  nth: number | null,
+): number | null {
+  const lists = (g: WrittenGuide) => g.steps.map((s) => new Set(partsIn(g, s.show ?? [])));
+  const [was, now] = [lists(before), lists(after)];
+  const around = before.steps.map((_, i) => reachOf(before, boundsAt(before, i)));
+  const goal = both(around[step]!, reachOf(before, [before.steps[step]!.moves![m]!]));
+  const parts = goingParts(before, step, m, nth);
+  const wrong = now.findIndex((list, i) =>
+    parts.some(({ name, there }) => {
+      const seen = both(around[i]!, there);
+      return (
+        list.has(name) &&
+        !was[i]!.has(name) &&
+        !within(seen, goal) &&
+        !around.some((r, k) => was[k]!.has(name) && within(seen, r))
+      );
+    }),
+  );
+  return wrong < 0 ? null : wrong;
 }
 /** Takes a part out of its step; it is in no step then. */
 export function removePart(text: string, step: number, m: number, nth: number | null): Outcome {

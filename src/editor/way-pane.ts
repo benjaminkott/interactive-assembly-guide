@@ -245,6 +245,11 @@ function screw(app: GuideEditor, member: Member, stages: Stage[]) {
   const work = app.work!;
   const write = (next: Stage[]) =>
     app.does(setWay(work.text, work.step!, member.move, member.nth, next, app.follow, work.room));
+  const equal = () =>
+    (app.follow ? work.members() : []).flatMap((m) => {
+      const way = m.move === member.move ? wayOf(m.track) : null;
+      return way && "stages" in way ? [way.stages] : [];
+    });
   const last = stages.length - 1;
   const turned = stages[last]!.turns;
   const deep = () => {
@@ -254,7 +259,7 @@ function screw(app: GuideEditor, member: Member, stages: Stage[]) {
       0.6 * Math.abs(dot([box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z], u.map(Math.abs) as V))
     );
   };
-  return html`<div class=${turned === undefined ? nothing : "stage-row"}><bk-switch size="sm" .checked=${turned !== undefined} label="Turn like a screw" @change=${(e: Event) => write(setTurned(stages, (e.target as HTMLInputElement).checked ? 4 : null, deep()))}></bk-switch>
+  return html`<div class=${turned === undefined ? nothing : "stage-row"}><bk-switch size="sm" .checked=${turned !== undefined} label="Turn like a screw" @change=${(e: Event) => write(setTurned(stages, (e.target as HTMLInputElement).checked ? 4 : null, deep(), equal()))}></bk-switch>
     ${
       turned === undefined
         ? nothing

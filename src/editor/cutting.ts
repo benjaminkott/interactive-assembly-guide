@@ -1,7 +1,7 @@
 /** What is cut out of a sheet or off a board: whether a part can be, the text that says it, and the sheet both were before. */
 import { Matrix4 } from "three";
 import { sharedEdge } from "../cut.js";
-import type { WrittenGuide } from "../format.js";
+import type { GuideText, WrittenGuide } from "../format.js";
 import { looking } from "../layout.js";
 import { around, type Doubt } from "./check.js";
 import { nameThing } from "./joined.js";
@@ -89,7 +89,9 @@ export function setCut(work: Work, member: Member): { text: string } | { no: str
     const from = canChange(route) && route.nodes.length === 2 && !route.nodes[0]!.degrees ? route.nodes[0]!.move : null;
     const free = from?.some((x) => x) && !room.blocked(what, unit(from), there).length;
     // A sheet that is seen from below comes off downwards; one that stands comes off to whoever looks at it.
-    const to = free ? from! : neat(times(edge.normal, room.away(what, edge.normal, there)), 0.1);
+    const to = free
+      ? withDo(asWritten(work, member).from ?? asWritten(work, member).path?.[0], undefined)
+      : neat(times(edge.normal, room.away(what, edge.normal, there)), 0.1);
     const old = (["from", "legs", "path", "bend"] as const).find((k) => member.track[k] !== undefined);
     text = set(text, [...member.path, "path"], [[0, 0, 0], to], old);
   }
@@ -99,6 +101,36 @@ export function setCut(work: Work, member: Member): { text: string } | { no: str
 function leadsAway(member: Member): boolean {
   const route = routeOf(member.track);
   return canChange(route) && isHome(matrixAt(route, 0)) && !isHome(matrixAt(route, route.nodes.length - 1));
+}
+/** The movement as it stands in the file, with the keys of tools: a guide that is read has none of them. */
+const asWritten = (work: Work, member: Member) =>
+  member.path.reduce<unknown>((v, k) => (v as Record<string, unknown>)[k], valueOf(work.text)) as Member["track"];
+type Pose = NonNullable<Member["track"]["path"]>[number];
+const doOf = (pose: unknown) => (pose && typeof pose === "object" ? (pose as { do?: GuideText }).do : undefined);
+/** A pose with this word for the way from there on, or with none. */
+function withDo(pose: unknown, word: GuideText | undefined): Pose {
+  if (Array.isArray(pose)) {
+    return (word === undefined ? pose : { move: pose, do: word }) as Pose;
+  }
+  const { do: _, ...rest } = pose as Record<string, unknown>;
+  const own = Object.keys(rest).length ? rest : { move: [0, 0, 0] };
+  const plain = word === undefined && "move" in own && Object.keys(own).length === 1;
+  return (plain ? own.move : { ...own, ...(word !== undefined && { do: word }) }) as Pose;
+}
+/**
+ * A path the other way round, each word with the stretch it is about. A word holds until the next one and nothing ends it,
+ * so a stretch that had none has the word of the one that comes before it now.
+ */
+function wayBack(path: readonly Pose[]): Pose[] {
+  let word: GuideText | undefined;
+  const words = path.map((pose) => (word = doOf(pose) ?? word));
+  let said: GuideText | undefined;
+  return path.toReversed().map((pose, i) => {
+    const own = words[path.length - 2 - i];
+    const fresh = own !== undefined && JSON.stringify(own) !== JSON.stringify(said);
+    said = own ?? said;
+    return withDo(pose, fresh ? own : undefined);
+  });
 }
 /** The part is not cut off any more. One that lay there before only goes away; any other comes in the way it went. */
 export function takeCut(work: Work, member: Member): string {
@@ -114,8 +146,8 @@ export function takeCut(work: Work, member: Member): string {
   if (lay || !leadsAway(member)) {
     return text;
   }
-  const back = member.track.path!.toReversed();
-  return back.length === 2
+  const back = wayBack(asWritten(work, member).path!);
+  return back.length === 2 && !doOf(back[0])
     ? set(text, [...member.path, "from"], back[0], "path")
     : set(text, [...member.path, "path"], back);
 }

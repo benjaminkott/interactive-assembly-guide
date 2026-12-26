@@ -146,6 +146,29 @@ test("a straight movement with a stop becomes a path; the words of the others st
   ]);
 });
 
+test("the keys of tools stay when a movement is changed", () => {
+  const turn = { axis: [0, 0, 1], degrees: 90, at: [0, 0, 0], "x-in": 2 };
+  const pose = { move: [0, 0, 50], turn, "x-tool": 1 };
+  const further = (r) => moveNode(r, 0, [0, 0, 70]);
+  const round = (r) => turnNode(r, 0, [0, 0, 1], 30, [0, 0, 0]);
+  const written = (move, does) => valueOf(change(guide({ what: "a", ...move }), 0, does).text).steps[0].moves[0];
+  assert.deepEqual(written({ from: pose }, further).from, { ...pose, move: [0, 0, 70] });
+  assert.deepEqual(written({ from: pose }, round).from, { ...pose, turn: { ...turn, degrees: 120 } });
+  assert.deepEqual(written({ from: pose }, (r) => moveNode(addStop(r, 0), 1, [9, 0, 20])).path[0], pose);
+  assert.deepEqual(written({ path: [pose, [0, 0, 0]] }, further).path[0], { ...pose, move: [0, 0, 70] });
+  assert.deepEqual(written({ path: [pose, [0, 0, 0]] }, round).path[0], { ...pose, turn: { ...turn, degrees: 120 } });
+  const leg = { by: [0, 0, -50], turn: { ...turn, axis: [1, 0, 0] }, "x-tool": 1 };
+  const turned = written({ legs: [leg] }, (r) => turnNode(r, 0, [1, 0, 0], -30, [0, 0, 0])).legs[0];
+  assert.deepEqual([turned["x-tool"], turned.turn["x-in"]], [1, 2]);
+  assert.notEqual(turned.turn.degrees, 90);
+  // Where the part is laid down by its step, that place has them too.
+  const text = guide({ what: "a", path: [pose, [0, 0, 0]] });
+  const laid = valueOf(text);
+  laid.steps[0].set = { a: pose };
+  const next = valueOf(change(JSON.stringify(laid), 0, further).text).steps[0];
+  assert.deepEqual(next.set.a, { ...pose, move: [0, 0, 70] });
+});
+
 test("a part turns about its middle, a stop that stands as the start does turns with it, and a stop can turn about a line of its own", () => {
   const middle = [10, 20, 30];
   const text = guide({

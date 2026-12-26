@@ -84,6 +84,66 @@ test("a part is turned in like a screw, clockwise for who sees its head", () => 
   assert.deepEqual(move(back), valueOf(text).steps[0].moves[0]);
 });
 
+test("a part is not turned in any more, also where the stage before goes another way", () => {
+  const legs = (at, side) => [
+    { by: [0, 0, -30], do: "insert" },
+    { by: [0, 12 * side, 0], turn: { axis: [0, -side, 0], degrees: -1080, at }, do: "turn", seconds: 3, "x-tool": 1 },
+  ];
+  const text = guide({ what: "a", legs: legs(AT.a, 1), with: [{ what: "c", legs: legs(AT.c, -1) }] });
+  const next = move(setWay(text, 0, 0, 0, setTurned(stagesOf(text), null, 12), true, places));
+  const plain = (side) => [
+    { by: [0, 0, -30], do: "insert" },
+    { by: [0, 12 * side, 0], seconds: 3, "x-tool": 1 },
+  ];
+  assert.deepEqual([next.legs, next.with[0].legs], [plain(1), plain(-1)]);
+  // A word of its own is not about the turning alone.
+  const own = text.replace('"turn",\n', '"press",\n');
+  assert.notEqual(own, text);
+  const kept = move(setWay(own, 0, 0, 0, setTurned(stagesOf(own), null, 12), false, places));
+  assert.deepEqual([kept.legs[1].do, kept.legs[1].turn], ["press", undefined]);
+});
+
+test("a part that is not turned in any more keeps what is said about its stages", () => {
+  const turn = { axis: [0, -1, 0], degrees: -1080, at: AT.a };
+  const legs = (first, second) => [
+    { by: [0, 28, 0], do: "insert", ...first },
+    { by: [0, 12, 0], turn, do: "turn", seconds: 2.5, ...second },
+  ];
+  const off = (own, also) => {
+    const text = guide(also ? { ...own, with: [also] } : own);
+    const all = also ? [stagesOf(text, 1)] : [];
+    return move(setWay(text, 0, 0, 0, setTurned(stagesOf(text), null, 12, all), true, places));
+  };
+  const view = { turn: 1, tilt: 2 };
+  for (const said of [{ do: "press" }, { do: { en: "Gently" } }, { view }, { seconds: 4 }, { "x-tool": 1 }]) {
+    const [a, b] = legs({}, said);
+    const { turn: _, do: word, ...rest } = b;
+    const last = { ...rest, ...(word !== "turn" && { do: word }) };
+    assert.deepEqual(off({ what: "a", legs: [a, b] }).legs, [a, last]);
+    const first = legs(said, {});
+    assert.deepEqual(off({ what: "a", legs: first }).legs, [first[0], { by: [0, 12, 0], seconds: 2.5 }]);
+    // One stage alone has nothing to be joined with, and keeps it too.
+    assert.deepEqual(off({ what: "a", legs: [b] }).legs, [last]);
+    // What is said about an equal part that follows counts as well.
+    const twin = { what: "b", legs: first };
+    assert.deepEqual(off({ what: "a", legs: legs({}, {}) }, twin).with[0].legs[0], first[0]);
+  }
+  assert.deepEqual(off({ what: "a", legs: legs({}, {}) }), { what: "a", from: [0, -40, 0] });
+  // Two turned stages: the first one goes on turning.
+  const two = off({ what: "a", legs: [{ by: [0, 28, 0], turn, do: "turn" }, legs({}, {})[1]] });
+  assert.deepEqual(two.legs, [
+    { by: [0, 28, 0], turn, do: "turn" },
+    { by: [0, 12, 0], seconds: 2.5 },
+  ]);
+});
+
+test("a screw with other turns keeps what tools have written into it", () => {
+  const turn = { axis: [0, -1, 0], degrees: -360, at: AT.a, "x-tool": 1 };
+  const text = guide({ what: "a", legs: [{ by: [0, 9, 0], turn }] });
+  const next = move(setWay(text, 0, 0, 0, setTurned(stagesOf(text), 2, 12), true, places));
+  assert.deepEqual(next.legs[0].turn, { ...turn, degrees: -720 });
+});
+
 test("a screw turns with its side, and one that is written the other way round stays so", () => {
   const turn = { axis: [0, 1, 0], degrees: 720, at: [1, 2, 3] };
   const text = guide({ what: "a", legs: [{ by: [0, 9, 0], turn }], end: "screw" });

@@ -114,6 +114,35 @@ test("taken away and taken back, the movement is as it was", async () => {
   assert.deepEqual(moves(setCut(own, own.members(0)[2]).text)[2], moves(FIXTURE)[2]);
 });
 
+test("without the cut each word stays with its stretch of the way", async () => {
+  const back = async (path) => {
+    const work = await open(plain({ from: undefined, cut: true, path }));
+    change(work, { text: takeCut(work, work.members(0)[1]) });
+    const { what: _, ...way } = moves(work.text)[1];
+    return way;
+  };
+  const [near, far] = [
+    [0, 0, 20],
+    [0, 30, 40],
+  ];
+  const home = [0, 0, 0];
+  const lift = { move: home, do: "lift" };
+  assert.deepEqual(await back([lift, far]), { path: [{ move: far, do: "lift" }, home] });
+  assert.deepEqual(await back([{ do: "lift" }, far]), { path: [{ move: far, do: "lift" }, home] });
+  // The first word holds until the next one.
+  assert.deepEqual(await back([lift, near, far]), { path: [{ move: far, do: "lift" }, near, home] });
+  assert.deepEqual(await back([lift, { move: near, do: "pull", "x-tool": 1 }, far]), {
+    path: [{ move: far, do: "pull" }, { move: near, "x-tool": 1, do: "lift" }, home],
+  });
+  assert.deepEqual(await back([home, near, far]), { path: [far, near, home] });
+});
+
+test("what tools have written about the start stays when the part is cut off", async () => {
+  const work = await open(plain({ from: { move: [0, 0, 30], "x-tool": 1 } }));
+  change(work, setCut(work, work.members(0)[1]));
+  assert.deepEqual(moves(work.text)[1].path, [[0, 0, 0], { move: [0, 0, 30], "x-tool": 1 }]);
+});
+
 test("without a group a hint offers to make one sheet of them", async () => {
   const work = await open(plain());
   assert.deepEqual(doubts(work), []);

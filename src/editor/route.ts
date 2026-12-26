@@ -296,13 +296,20 @@ export function removeStop(r: Route, i: number): Route | null {
 
 // ── Into the text ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** A turn, with what else stands in the one that is there: the keys of tools stay. */
+const turnValue = ({ axis, at }: Line | Route, degrees: number, raw?: unknown) => ({
+  ...(raw as Raw | undefined),
+  axis,
+  degrees,
+  at,
+});
 const poseValue = ({ move, degrees, line }: Node, r: Route, raw?: unknown): unknown => {
-  const { move: _, turn: __, ...rest } = raw && !Array.isArray(raw) ? (raw as Raw) : ({} as Raw);
+  const { move: _, turn, ...rest } = raw && !Array.isArray(raw) ? (raw as Raw) : ({} as Raw);
   if (!degrees) {
     return Object.keys(rest).length ? { move, ...rest } : move;
   }
   const still = move.every((x) => !x);
-  return { ...(!still && { move }), turn: { axis: (line ?? r).axis, degrees, at: (line ?? r).at }, ...rest };
+  return { ...(!still && { move }), turn: turnValue(line ?? r, degrees, turn), ...rest };
 };
 const sameLine = (a: Line | Route, b: Line | Route) =>
   a === b || (String(a.axis) === String(b.axis) && String(a.at) === String(b.at));
@@ -333,7 +340,7 @@ export function writeRoute(text: string, m: Member, old: Route, next: Route): st
   if (next.form === "from") {
     return sameNode(old.nodes[0], next.nodes[0]!, old, next)
       ? text
-      : set(text, [...m.path, "from"], poseValue(next.nodes[0]!, next));
+      : set(text, [...m.path, "from"], poseValue(next.nodes[0]!, next, own.from));
   }
   const at: Path = [...m.path, next.form];
   const items = valueFor(own, old, next) as unknown[];
@@ -361,12 +368,12 @@ function settle(text: string, path: Path, value: unknown): string {
 /** The whole value of a movement, with the words, cameras and times it has. */
 function valueFor(track: WrittenTrack, old: Route, next: Route): unknown {
   if (next.form === "from") {
-    return poseValue(next.nodes[0]!, next);
+    return poseValue(next.nodes[0]!, next, track.from);
   }
   const more = next.nodes.length - old.nodes.length;
   const i = more ? odd(old.nodes, next.nodes) : Infinity;
   if (next.form === "path") {
-    const raws: readonly unknown[] = track.path ?? [];
+    const raws: readonly unknown[] = track.path ?? [track.from];
     return next.nodes.map((n, k) => {
       const from = more > 0 && k === i ? -1 : k < i ? k : k - more;
       const raw = from < 0 ? undefined : raws[from];
@@ -393,7 +400,7 @@ function valueFor(track: WrittenTrack, old: Route, next: Route): unknown {
     const kept = !fresh && was === degrees && old.axis === next.axis && old.at === next.at;
     return {
       by,
-      ...(degrees && { turn: kept ? turn : { axis: next.axis, degrees, at: next.at } }),
+      ...(degrees && { turn: kept ? turn : turnValue(next, degrees, turn) }),
       ...rest,
     };
   });
@@ -599,7 +606,8 @@ export function changeRoute(text: string, lead: Member, wanted: Route, equal: bo
 function left(text: string, next: Route, o: Origin): string | null {
   const start = next.nodes[0]!;
   if (!o.route || !o.member) {
-    return set(text, o.path, poseValue(start, next));
+    const there = o.path.reduce<unknown>((v, k) => (v as Raw)[k], valueOf(text));
+    return set(text, o.path, poseValue(start, next, there));
   }
   const { route } = o;
   const end = route.nodes.length - 1;
