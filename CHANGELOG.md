@@ -4,6 +4,7 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- New drafts start each assembly with its base in place. The first step lists the base and shows only the parts that go onto it moving.
 - STEP parts with no reference direction now keep their intended orientation instead of turning a quarter turn on import.
 - `check` points out when `set` and the first movement of the same part or group give different starting positions.
 - `new` can suggest inserting a lug sideways and turning it a quarter turn, as on the shelf hook. Check the fit and direction on the parts.

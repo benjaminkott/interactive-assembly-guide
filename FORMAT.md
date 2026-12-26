@@ -212,6 +212,14 @@ to try it without model files:
   Its movement takes precedence over `set` for the same name. In step 2 the group's `from` matches its previous
   position. Both parts turn together and end at their model positions.
 
+**A base that is already in place.** For a plate with one pin, start with `"show": ["plate", "pin"]`,
+`"set": { "plate": [0, 0, 0] }` and `"moves": [{ "what": "pin", "from": [0, 0, 30] }]`.
+The parts list includes the plate and the pin. Only the pin moves.
+
+This works at the start of each assembly. Name the base part or group in both `show` and `set`. It must be new
+and the only stationary part of the assembly in this step. Other parts move into place. Leave the base where it
+is in the steps that follow.
+
 ### Views and poses
 
 A **view** is the camera: `{ "turn": 35, "tilt": 20 }`.

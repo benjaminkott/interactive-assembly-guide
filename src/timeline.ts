@@ -77,6 +77,8 @@ export interface Strung {
   run: Run | null;
 }
 export interface StepPlan {
+  /** The support already in place when work on an assembly begins. */
+  base?: string;
   runs: Run[];
   length: number;
   visible: Set<string>;
@@ -336,6 +338,25 @@ export class Timeline {
         ahead,
         ...(step.view && { said: step.view }),
       };
+      // A new assembly can start with one stationary support. An explicit set and show
+      // distinguish that choice from a part that appears without explanation.
+      if (step.set && step.show && moved.length && !ahead) {
+        const moving = new Set(moved);
+        const still = new Set(
+          [...visible].filter(
+            (n) => !moving.has(n) && guide.parts?.[n]?.kind !== "context" && !guide.parts?.[n]?.optional,
+          ),
+        );
+        if (still.size && [...still].every((n) => !seen.has(n))) {
+          for (const name of Object.keys(step.set)) {
+            const own = this.members(name);
+            if (step.show.includes(name) && own.length === still.size && own.every((n) => still.has(n))) {
+              plan.base = name;
+              break;
+            }
+          }
+        }
+      }
       this.time(plan);
       for (const n of runs.filter((r) => r.waste).flatMap((r) => r.ways.flatMap((w) => this.members(w.what)))) {
         wasted.add(n);
@@ -958,6 +979,12 @@ export class Timeline {
     ];
   }
 
+  /** A stationary base belongs on the parts list, but has no movement or highlight. */
+  needed(index: number): string[] {
+    const { base } = this.steps[index]!;
+    return base === undefined ? this.moved(index) : [base, ...this.moved(index)];
+  }
+
   /**
    * The parts a step puts in their places, to be told from those that stand there. Where nothing stands there yet, the
    * first of several moves lays down what the others go on: a base plate is not new beside the bricks on it.
@@ -987,7 +1014,7 @@ export class Timeline {
   }
   /** The product's pieces as one holds them: the smallest groups that move, and the parts that never do. */
   pieces(): string[] {
-    const all = [...new Set(this.steps.flatMap((_, i) => this.moved(i)))].map((name) => ({
+    const all = [...new Set(this.steps.flatMap((_, i) => this.needed(i)))].map((name) => ({
       name,
       parts: this.members(name),
     }));

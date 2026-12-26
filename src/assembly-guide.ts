@@ -1480,7 +1480,7 @@ export class AssemblyGuide extends LitElement {
         plan?.mark === "start"
           ? this.partsOn(step)
           : s
-            ? this.rows(timeline.moved(step - 1))
+            ? this.rows(timeline.needed(step - 1))
             : end
               ? []
               : [...this.rows(this.pieces()), ...this.cables()],
@@ -1685,7 +1685,7 @@ export class AssemblyGuide extends LitElement {
     return this.stage!.portrait(there, PORTRAIT, new Set(Array.from({ length: end ?? 0 }, (_, i) => i))).toDataURL();
   }
   private rowsNow(): Row[] {
-    return this.step ? this.rows(this.loaded!.timeline.moved(this.step - 1)) : [];
+    return this.step ? this.rows(this.loaded!.timeline.needed(this.step - 1)) : [];
   }
   private has = (r: Row, part: string | null): boolean =>
     part !== null && r.ids.some((id) => this.loaded!.timeline.members(id).includes(part));

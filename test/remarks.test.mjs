@@ -353,7 +353,17 @@ test("what need not come: context, what set lays beside, optional parts, and wha
   assert.deepEqual(uncome(steps, { parts: { b: { kind: "context", box } } }), []);
   assert.deepEqual(uncome(steps, { parts: { b: { optional: true } } }), []);
   assert.deepEqual(uncome([{ ...steps[0], set: { b: [50, 0, 0] } }]), []);
-  assert.deepEqual(uncome([{ ...steps[0], set: { b: [0, 0, 0] } }]), [one]);
+  const ready = { ...steps[0], set: { b: [0, 0, 0] } };
+  assert.deepEqual(uncome([ready]), []);
+  // Beside an existing assembly, a reset to the model position cannot introduce a missing part.
+  assert.deepEqual(
+    uncome([
+      { title: "First", text, moves: [come("c")] },
+      { ...ready, show: ["a", "b", "c"] },
+    ]),
+    [sudden("steps.1", ["b"])],
+  );
+  assert.deepEqual(uncome([{ ...ready, show: ["a", "b", "c"] }]), [sudden("steps.0", ["b", "c"])]);
   assert.deepEqual(
     uncome([{ title: "x", text, moves: [come("a")] }], {
       finish: { add: ["b"] },
