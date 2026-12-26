@@ -4,6 +4,8 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- Mirrored parts of a GLB or 3MF are no longer drawn inside out. A GLB that keeps its positions between other values or as whole
+  numbers (`KHR_mesh_quantization`) is drawn in its true shape, size and place.
 - A part that bends rolls round at an even pace. It no longer starts slowly and rushes through the middle.
 - A band that closes to a ring keeps its shape at both ends. Points beside the joint went with the wrong end and were pulled out of
   the band.

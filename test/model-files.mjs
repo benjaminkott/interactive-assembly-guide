@@ -1,9 +1,9 @@
 /** Small model files for the tests, written by hand: as other programs write them, not as this project does. */
 import { strToU8, zipSync } from "fflate";
 
-/** A GLB with one triangle, which every mesh uses. `nodes` stand as in glTF; `more` goes over the rest of it. */
-export function glb(nodes, more = {}) {
-  const points = new Uint8Array(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]).buffer);
+const triangle = new Uint8Array(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]).buffer);
+/** A GLB with one triangle, which every mesh uses. `nodes` stand as in glTF; `more` goes over the rest of it, `points` are its bytes. */
+export function glb(nodes, more = {}, points = triangle) {
   const json = {
     asset: { version: "2.0" },
     scene: 0,
@@ -12,7 +12,7 @@ export function glb(nodes, more = {}) {
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
     accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [0.01, 0.01, 0] }],
     bufferViews: [{ buffer: 0, byteLength: 36 }],
-    buffers: [{ byteLength: 36 }],
+    buffers: [{ byteLength: points.length }],
     ...more,
   };
   const text = strToU8(JSON.stringify(json));
@@ -29,9 +29,9 @@ export function glb(nodes, more = {}) {
 
 const mesh = `<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="9" y="0" z="0"/><vertex x="0" y="9" z="0"/><vertex x="0" y="0" z="9"/></vertices>
 <triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="0" v2="3" v3="2"/><triangle v1="1" v2="2" v3="3"/></triangles></mesh>`;
-/** An object of a 3MF: `attributes` as they stand in the file, `parts` the ids of others it is put together from. */
-export const object = (id, attributes = "", parts = null) =>
-  `<object id="${id}" ${attributes} type="model">${parts ? `<components>${parts.map((p) => `<component objectid="${p}"/>`).join("")}</components>` : mesh}</object>`;
+/** An object of a 3MF: `attributes` as they stand in the file, `parts` the ids of others it is put together from, moved by `transform`. */
+export const object = (id, attributes = "", parts = null, transform = "1 0 0 0 1 0 0 0 1 0 0 0") =>
+  `<object id="${id}" ${attributes} type="model">${parts ? `<components>${parts.map((p) => `<component objectid="${p}" transform="${transform}"/>`).join("")}</components>` : mesh}</object>`;
 /** A 3MF with these objects, of which `items` are laid out. */
 export const threeMf = (objects, items, unit = "millimeter") =>
   zipSync({

@@ -226,21 +226,38 @@ export async function openGlb(
   return { root: scene ?? new Group(), nodeOf, nameOf };
 }
 
+/**
+ * x, y, z of every triangle's corners, moved by the matrix. The corners are read one by one: a file may keep them between
+ * other values, or as whole numbers that stand for a fraction. A matrix that mirrors turns each triangle inside out, so two
+ * of its corners change places.
+ */
+export function trianglesOf(mesh: Mesh, matrix: Matrix4): Float32Array {
+  const { index } = mesh.geometry;
+  const position = mesh.geometry.getAttribute("position");
+  const order = matrix.determinant() < 0 ? [0, 2, 1] : [0, 1, 2];
+  const out = new Float32Array((index ?? position).count * 3);
+  const v = new Vector3();
+  for (let i = 0; i < out.length / 3; i++) {
+    const corner = i - (i % 3) + order[i % 3]!;
+    v.fromBufferAttribute(position, index ? index.getX(corner) : corner)
+      .applyMatrix4(matrix)
+      .toArray(out, 3 * i);
+  }
+  return out;
+}
 /** One mesh of positions alone: normals and edges are worked out for the drawing. */
 function merged(meshes: Mesh[], base: Matrix4): BufferGeometry {
-  const points: Float32Array[] = meshes.map((m) => {
-    const g = (m.geometry as BufferGeometry).index
-      ? (m.geometry as BufferGeometry).toNonIndexed()
-      : (m.geometry as BufferGeometry).clone();
-    return Float32Array.from(g.applyMatrix4(base.clone().multiply(m.matrixWorld)).getAttribute("position").array);
-  });
+  const all = joined(meshes.map((m) => trianglesOf(m, base.clone().multiply(m.matrixWorld))));
+  return new BufferGeometry().setAttribute("position", new BufferAttribute(all, 3));
+}
+export function joined(points: Float32Array[]): Float32Array {
   const all = new Float32Array(points.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of points) {
     all.set(p, at);
     at += p.length;
   }
-  return new BufferGeometry().setAttribute("position", new BufferAttribute(all, 3));
+  return all;
 }
 function colorOf(mesh: Mesh): string {
   const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;

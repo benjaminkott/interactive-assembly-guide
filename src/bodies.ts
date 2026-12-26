@@ -2,7 +2,7 @@
 import { Matrix4, Vector3, type Mesh, type Object3D } from "three";
 import { strFromU8 } from "fflate";
 import { attribute, glbJson, isZip, modelsIn, unitOf } from "./archive.js";
-import { openGlb } from "./load.js";
+import { joined, openGlb, trianglesOf } from "./load.js";
 import { GuideError } from "./format.js";
 
 /** One thing the hands take: a part, or several that are one product in the file. */
@@ -34,8 +34,7 @@ async function fromGlb(bytes: Uint8Array): Promise<Body[]> {
   const { root, nodeOf, nameOf } = await openGlb(bytes);
   const base = new Matrix4().makeRotationX(Math.PI / 2).scale(new Vector3(1000, 1000, 1000));
   root.updateMatrixWorld(true);
-  const found = new Map<string, { body: Omit<Body, "points">; points: number[][] }>();
-  const v = new Vector3();
+  const found = new Map<string, { body: Omit<Body, "points">; points: Float32Array[] }>();
   root.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) {
@@ -70,20 +69,11 @@ async function fromGlb(bytes: Uint8Array): Promise<Body[]> {
     if (!held.body.parts.includes(part)) {
       held.body.parts.push(part);
     }
-    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
-    const at = g.getAttribute("position");
-    const m = base.clone().multiply(mesh.matrixWorld);
-    const out = new Array<number>(at.count * 3);
-    for (let i = 0; i < at.count; i++) {
-      v.fromBufferAttribute(at, i)
-        .applyMatrix4(m)
-        .toArray(out, 3 * i);
-    }
-    held.points.push(out);
+    held.points.push(trianglesOf(mesh, base.clone().multiply(mesh.matrixWorld)));
   });
   return [...found.values()].map(({ body, points }) => ({
     ...body,
-    points: Float32Array.from(points.length === 1 ? points[0]! : points.flat()),
+    points: joined(points),
   }));
 }
 
@@ -149,8 +139,10 @@ function from3mf(bytes: Uint8Array): Body[] {
       if (!out) {
         found.set(name, (out = []));
       }
+      // A transform that mirrors turns the triangles inside out.
+      const corners = m.determinant() < 0 ? ["v1", "v3", "v2"] : ["v1", "v2", "v3"];
       for (const [t] of o.xml.matchAll(/<triangle\s[^>]*>/g)) {
-        for (const c of ["v1", "v2", "v3"]) {
+        for (const c of corners) {
           const i = 3 * Number(attr(t, c));
           out.push(points[i]!, points[i + 1]!, points[i + 2]!);
         }

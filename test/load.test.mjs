@@ -5,7 +5,7 @@ import { parseGuide } from "../dist/format.js";
 import { plain3mf } from "../dist/bambu.js";
 import { bodiesOf } from "../dist/bodies.js";
 import { loadParts } from "../dist/load.js";
-import { object, threeMf } from "./model-files.mjs";
+import { glb, object, threeMf } from "./model-files.mjs";
 
 /** The file as Node reads a small one: a piece of a larger block of memory, with other bytes around it. */
 const amid = (path) => {
@@ -62,3 +62,79 @@ test("a 3MF in another unit than millimetres is read in millimetres, by the chec
     assert.ok(Math.abs(widest(body.points) - 9 * mm) < 1e-3 * mm, unit);
   }
 });
+
+/** The corners of the part "a", as the player and as the draft read them. */
+const corners = async (file, bytes) => {
+  const guide = parseGuide({ format: "assembly-guide", version: 1, title: "T", model: file, steps });
+  const played = (await loadParts(guide, async () => bytes)).get("a").geometry.getAttribute("position").array;
+  const [drafted] = await bodiesOf(file, bytes);
+  return { played: rounded(played), drafted: rounded(drafted.points) };
+};
+const rounded = (points) => [...points].map((x) => Math.round(x * 100) / 100 + 0);
+const both = (points) => ({ played: points, drafted: points });
+
+test("a GLB that keeps positions and normals side by side gives the corners alone", async () => {
+  const values = new Float32Array([0, 0, 0, 0, 0, 1, 0.01, 0, 0, 0, 0, 1, 0, 0.01, 0, 0, 0, 1]);
+  const accessor = { bufferView: 0, componentType: 5126, count: 3, type: "VEC3" };
+  const file = glb(
+    [{ name: "a", mesh: 0 }],
+    {
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 } }] }],
+      accessors: [
+        { ...accessor, min: [0, 0, 0], max: [0.01, 0.01, 0] },
+        { ...accessor, byteOffset: 12 },
+      ],
+      bufferViews: [{ buffer: 0, byteLength: 72, byteStride: 24 }],
+    },
+    new Uint8Array(values.buffer),
+  );
+  assert.deepEqual(await corners("m.glb", file), both([0, 0, 0, 10, 0, 0, 0, 0, 10]));
+});
+
+test("a GLB with positions as whole numbers has its true size and place", async () => {
+  // 32767 stands for 1, and the node makes 20 mm of it and moves it by 5 mm.
+  const values = new Int16Array([0, 0, 0, 0, 32767, 0, 0, 0, 0, 32767, 0, 0]);
+  const file = glb(
+    [{ name: "a", mesh: 0, scale: [0.02, 0.02, 0.02], translation: [0.005, 0, 0] }],
+    {
+      extensionsUsed: ["KHR_mesh_quantization"],
+      extensionsRequired: ["KHR_mesh_quantization"],
+      accessors: [
+        {
+          bufferView: 0,
+          componentType: 5122,
+          normalized: true,
+          count: 3,
+          type: "VEC3",
+          min: [0, 0, 0],
+          max: [32767, 32767, 0],
+        },
+      ],
+      bufferViews: [{ buffer: 0, byteLength: 24, byteStride: 8 }],
+    },
+    new Uint8Array(values.buffer),
+  );
+  assert.deepEqual(await corners("m.glb", file), both([5, 0, 0, 25, 0, 0, 5, 0, 20]));
+});
+
+test("a mirrored part keeps its outside outside", async () => {
+  // The triangle of the file faces the front; mirrored left to right it still does.
+  const file = glb([{ name: "a", mesh: 0, scale: [-1, 1, 1] }]);
+  assert.deepEqual(await corners("m.glb", file), both([0, 0, 0, 0, 0, 10, -10, 0, 0]));
+});
+
+test("a part that a 3MF mirrors keeps its outside outside in the draft", async () => {
+  const file = threeMf([object(1), object(2, 'name="a"', [1], "-1 0 0 0 1 0 0 0 1 0 0 0")], [2]);
+  const [{ points }] = await bodiesOf("m.3mf", file);
+  assert.equal(Math.min(...points), -9);
+  assert.ok(volume(points) > 0);
+});
+/** Six times what the triangles enclose: less than nothing where they face inwards. */
+const volume = (p) => {
+  let sum = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = p.slice(i, i + 9);
+    sum += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+  }
+  return sum;
+};
