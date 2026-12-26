@@ -272,16 +272,12 @@ export class Stage {
     s.normalBias = this.size * 0.004;
     const rim = new DirectionalLight("#dfe9ff", 1.1);
     rim.position.set(-2, 2.6, 1.6);
+    const sky = new HemisphereLight("#ffffff", "#cfc7ba", 2.9);
+    // Up is z here: by itself the light would come from the back.
+    sky.position.set(0, 0, 1);
     this.ground.scale.setScalar(this.size * 60);
     this.ground.receiveShadow = true;
-    this.scene.add(
-      new HemisphereLight("#ffffff", "#cfc7ba", 2.9),
-      this.sun,
-      this.sun.target,
-      rim,
-      this.ground,
-      this.layer,
-    );
+    this.scene.add(sky, this.sun, this.sun.target, rim, this.ground, this.layer);
   }
 
   /** Makes everything that goes by the guide. The parts, the light and the camera do not. */
