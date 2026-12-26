@@ -12,6 +12,7 @@ What changed for people who use the package, newest first. An alpha version can 
 - `new` also knows a thumb screw with a wide, flat head by its shape, if its thread is modelled, and lets a thread cut into the wood.
 - The soft light in the picture comes from above, no longer from the back: the front of a model is brighter, its underside a little
   darker.
+- On a phone the title of a step is a little smaller.
 
 ## 0.1.0-alpha.7
 

@@ -157,10 +157,10 @@ export const controlsStyles = css`
   .frame.listing { grid-template-rows: min(var(--picture), 100cqh) minmax(0, 1fr); }
   .frame.listing > .stage { visibility: hidden; }
   .bar { gap: var(--bk-space-3); padding: var(--bk-space-6) var(--bk-space-3) var(--bk-space-2); }
-  .bar > bk-button { margin-bottom: 11px; }
+  .bar > bk-button { margin-bottom: 10px; }
   .where { font-size: 13px; }
   .head { gap: var(--bk-space-2); }
-  .head > * { font-size: 19px; }
+  .head > * { font-size: 17px; }
   .playing, .line:not(.asks) > .piece.here:not(.edge) { flex-basis: 50%; }
 }
 /* As in the room that is kept: a low player leaves out the line over the title. */

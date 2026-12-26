@@ -15,6 +15,12 @@
   --bk-page-section-description-measure: 76ch;
   --gap: var(--bk-space-6);
 }
+/* A phone, upright or on its side, takes the sizes of @bk2k/ui as they are: no text is larger than 16 px but titles. */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  :root {
+    --bk-text-scale: 1;
+  }
+}
 bk-page-section > * + * {
   margin-top: var(--gap);
 }
@@ -208,10 +214,11 @@ bk-page-section[level="1"] {
     padding: var(--bk-space-10) var(--bk-space-4) 0;
   }
   .claim h1 {
-    font-size: clamp(38px, 12.2vw, 88px);
+    font-size: clamp(34px, 11vw, 88px);
   }
   .claim p {
     max-width: 24em;
+    font-size: 16px;
     margin-block: var(--bk-space-4) var(--bk-space-6);
   }
   .claim .hold {

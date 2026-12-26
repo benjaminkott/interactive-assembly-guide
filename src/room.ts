@@ -72,7 +72,7 @@ export const roomStyles = css`
   .room-top { display: block; }
   .room-low { padding: var(--bk-space-4) var(--bk-space-3) calc(var(--bk-space-2) + 30px) calc(2 * var(--bk-space-3) + var(--bk-control-lg)); }
   .room-where { font-size: 13px; }
-  .room-what { gap: var(--bk-space-2); font-size: 19px; }
+  .room-what { gap: var(--bk-space-2); font-size: 17px; }
 }
 /* A low player leaves out the guide's name over the title. */
 @container ${LOW} { .room-where { display: none; } .room-top { height: 44px; } }
