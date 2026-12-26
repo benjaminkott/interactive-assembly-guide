@@ -72,7 +72,8 @@ SCREWS.forEach((x, i) => {
   parts.push({ name: `Screw ${i + 1}`, color: "#8d939c", points: screw, at: [x, 34.45, 40], axis: [0, -1, 0] });
   parts.push({ name: `Wall plug ${i + 1}`, color: "#d9d9d4", points: plug, at: [x, 28.4, 40], axis: [0, -1, 0] });
 });
-[-60, 60].forEach((x, i) => add(`Strip ${i + 1}`, "#f2f2ee", prism(rect(x - 35, BACK, x + 35, 0), 18, 42, 0)));
+// 3 mm of wood stay between a strip and the ring at the back of the screw hole.
+[-57, 57].forEach((x, i) => add(`Strip ${i + 1}`, "#f2f2ee", prism(rect(x - 35, BACK, x + 35, 0), 18, 42, 0)));
 
 // The tray in one piece: a floor, a lip in front, a back, and two pins that go into the rail.
 const side = [
