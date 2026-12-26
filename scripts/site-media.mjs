@@ -404,6 +404,7 @@ async function choosing(name) {
         );
         await settled(p);
         const clip = await bareStage(p);
+        await settled(p); // the cards take the room of the bar that is gone
         const out = join(MEDIA, `${name}-${look}`);
         const film = filming(p, out, { clip });
         // Both ways begin at the same moment, and from here on this script has the clock.
@@ -657,7 +658,7 @@ const PICTURES = {
     // Here the feature is in the words of the player: the first `count` of `what`, in a window where they are 16 by 9.
     const words = async () => {
       for (const [id, guide, step, what, count, width, height] of [
-        ["choices", "examples/key-rail", 2, ".way", 2, 1200, 512],
+        ["choices", "examples/key-rail", 2, ".way", 2, 960, 412],
         ["chapters", "examples/toy-harbour", 0, ".chapter", 3, 460, 1100],
       ]) {
         await Promise.all(
@@ -669,7 +670,7 @@ const PICTURES = {
                   const all = document.querySelector("assembly-guide").renderRoot.querySelectorAll(what);
                   const first = all[0].getBoundingClientRect();
                   const last = all[count - 1].getBoundingClientRect();
-                  const width = first.width + 24;
+                  const width = last.right - first.left + 24;
                   const height = (width * 9) / 16;
                   return { x: first.left - 12, y: (first.top + last.bottom - height) / 2, width, height };
                 },
