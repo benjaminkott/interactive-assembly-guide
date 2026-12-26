@@ -58,8 +58,9 @@ function face(out, points, n, holes) {
   );
   for (const h of own) {
     let depth = 0;
-    h.stages.forEach(([shape, length], i) => {
+    h.stages.forEach(([shape, length, end = shape], i) => {
       const ring = rings(h, shape);
+      const low = rings(h, end);
       const top = depth;
       depth += length;
       const at = (p, d) => lift(p).addScaledVector(n, -d);
@@ -68,7 +69,7 @@ function face(out, points, n, holes) {
         ring.forEach((p, k) => {
           const q = ring[(k + 1) % ring.length];
           const inward = lift(middle).sub(lift(p.clone().add(q).multiplyScalar(0.5)));
-          const wall = [at(p, top), at(q, top), at(q, depth), at(p, depth)];
+          const wall = [at(p, top), at(q, top), at(low[(k + 1) % low.length], depth), at(low[k], depth)];
           if (i !== h.stages.length - 1 || k !== h.port?.edge) {
             return quad(out, ...wall, inward);
           }
@@ -83,15 +84,17 @@ function face(out, points, n, holes) {
       }
       const next = h.stages[i + 1];
       if (next) {
-        fill(ring, [rings(h, next[0])], (p) => at(p, depth), n);
+        if (next[0] !== end) {
+          fill(low, [rings(h, next[0])], (p) => at(p, depth), n);
+        }
       } else if (!h.open) {
-        fill(ring, [], (p) => at(p, depth), n);
+        fill(low, [], (p) => at(p, depth), n);
       }
     });
   }
 }
 
-/** A hole at a point of a face. `dir` points out of the face; `stages` are [shape, depth], the widest first. */
+/** A hole at a point of a face. `dir` points out of the face; `stages` are [shape, depth], the widest first; a cone has its shape at the lower end too. */
 export const hole = (at, dir, stages, open = false) => ({ at: v(...at), dir: v(...dir), stages, open });
 export const drill = (at, dir, r, depth) => hole(at, dir, [[circle(r), depth]]);
 

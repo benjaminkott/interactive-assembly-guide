@@ -1,6 +1,6 @@
-/** The model of the page "Prepare your model": a footstool of four boards and six screws, every part an object with a name. */
+/** The model of the page "Prepare your model": a footstool of four boards and six screws, every part an object with a name. It needs a build first. */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { woodScrew } from "./screws.mjs";
+import { hardware } from "./hardware.mjs";
 import { circle, drill, glb, hole, prism } from "./solids.mjs";
 
 const box = (x0, y0, z0, x1, y1, z1, holes = []) =>
@@ -16,44 +16,36 @@ const box = (x0, y0, z0, x1, y1, z1, holes = []) =>
     1,
     holes,
   );
-const HEAD = 4.3;
+const HEAD = 4.25;
 const SHANK = 2.3;
-/** A hole through a board of `thick` for a screw whose head ends flush; `out` points out of the face the head is in. */
+const shank = circle(SHANK);
+/** The head of a screw is 8 mm wide and lies on the cone of its hole, this far below the face. */
+const SUNK = 0.1;
+/** The holes that the threads cut into: wider than the core of 2.5 mm, deeper than the 17.1 mm that the tips reach. */
+const PILOT = [1.4, 18];
+/** A hole through a board of `thick` with a cone of 90 degrees for the head; `out` points out of the face the head is in. */
 const countersunk = (at, out, thick) => [
   hole(
     at,
     out,
     [
-      [circle(HEAD), 3],
-      [circle(SHANK), thick - 3],
+      [circle(HEAD), HEAD - SHANK, shank],
+      [shank, thick - HEAD + SHANK],
     ],
     true,
   ),
   hole(
     at.map((a, i) => a - out[i] * thick),
     out.map((a) => -a),
-    [[circle(SHANK), 0]],
+    [[shank, 0]],
     true,
   ),
 ];
-/**
- * A countersunk chipboard screw 4 x 35 with a thread all the way up. Thread 4 mm, core 2.5, head 8, cross PZ2: common products (their
- * lists say 7.9 to 8 and 2.5). Pitch 1.8 and the 90 degrees of the head: usual, assumed here.
- */
-const SCREW = woodScrew({
-  long: 35,
-  r: 2,
-  core: 1.25,
-  pitch: 1.8,
-  head: [4, 2.72],
-  neck: 1.4,
-  cross: [2.2, 2.4],
-  n: 20,
-});
-/** It with its head at `top`, pointing into the direction `into`. */
+const SCREW = await hardware("countersunk-chipboard-screw-4x35");
+/** It in a hole that begins at `top`, pointing into the direction `into`. */
 const screw = (top, into) => ({
   points: SCREW,
-  at: top.map((a, i) => a + into[i] * 35),
+  at: top.map((a, i) => a + into[i] * (SUNK + 35)),
   axis: into.map((a) => -a),
   x: into[2] ? [1, 0, 0] : [0, 1, 0],
 });
@@ -68,7 +60,7 @@ const side = (s, name) => ({
   name,
   color: DARK,
   points: box(Math.min(s * 130, s * 148), -90, 0, Math.max(s * 130, s * 148), 90, 202, [
-    ...[-60, 60].map((y) => drill([s * 139, y, 202], [0, 0, 1], SHANK, 17)),
+    ...[-60, 60].map((y) => drill([s * 139, y, 202], [0, 0, 1], ...PILOT)),
     ...countersunk([s * 148, 71, 30], [s, 0, 0], 18),
   ]),
 });
@@ -79,8 +71,8 @@ const parts = [
     name: "Rail",
     color: WOOD,
     points: box(-130, 62, 0, 130, 80, 60, [
-      drill([-130, 71, 30], [-1, 0, 0], SHANK, 17),
-      drill([130, 71, 30], [1, 0, 0], SHANK, 17),
+      drill([-130, 71, 30], [-1, 0, 0], ...PILOT),
+      drill([130, 71, 30], [1, 0, 0], ...PILOT),
     ]),
   },
   {

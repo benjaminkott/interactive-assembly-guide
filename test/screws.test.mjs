@@ -8,6 +8,7 @@ const screws = {
   socket: [socketScrew({ long: 14, r: 2, pitch: 1, head: [4.5, 3], key: [2.2, 2] }), 17, 4.5],
   "screw head": [screwHead({ head: [2, 0.8], cross: [1.25, 0.6] }), 0.8, 2],
   "chipboard screw 4 x 20": [await hardware("countersunk-chipboard-screw-4x20"), 20, 4],
+  "chipboard screw 4 x 35": [await hardware("countersunk-chipboard-screw-4x35"), 35, 4],
   "chipboard screw 4 x 50": [await hardware("countersunk-chipboard-screw-4x50"), 50, 4],
   "wall plug": [await hardware("wall-plug-6x30-with-rim"), 30, 5.080354],
   "furniture screw 7 x 60": [await hardware("furniture-connecting-screw-7x60"), 60, 5],

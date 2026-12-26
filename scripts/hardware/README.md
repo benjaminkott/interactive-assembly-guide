@@ -17,6 +17,7 @@ each colour.
 | File | What it is | Sizes | Assumed |
 |---|---|---|---|
 | `countersunk-chipboard-screw-4x20.stl` | chipboard screw 4 x 20, countersunk, with a cross | 20 long, thread 4 and core 2.5, head 8 wide and 2.5 high | pitch of the thread, shape of the tip |
+| `countersunk-chipboard-screw-4x35.stl` | chipboard screw 4 x 35, countersunk, with a cross | 35 long, thread 4 and core 2.5, head 8 wide and 2.5 high | pitch of the thread, shape of the tip |
 | `countersunk-chipboard-screw-4x50.stl` | chipboard screw 4 x 50, countersunk, with a cross | 50 long, thread 4 and core 2.5, head 8 | plain shank, pitch of the thread, shape of the tip |
 | `wall-plug-6x30-with-rim.stl` | wall plug 6 x 30 with a rim, for a hole of 6 | 30 long, body 6, bore 2.6, rim 9.7 wide and 0.6 thick, barbs up to 10 wide | shape of the ribs, the barbs and the slits |
 | `fluted-wooden-dowel-8x30.stl` | wooden dowel 8 x 30 with grooves, both ends alike | 30 long, 8 wide | shape of the grooves and the ends |
