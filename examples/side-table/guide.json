@@ -52,13 +52,13 @@
     "screw-lower-back-left": { "name": "Screw 7 × 60", "kind": "bought" },
     "screw-lower-back-right": { "name": "Screw 7 × 60", "kind": "bought" },
     "cam-bolt-front-left": { "name": "Cam bolt", "kind": "bought" },
-    "cam-front-left": { "name": "Cam", "kind": "bought" },
+    "cam-front-left": { "name": "Cam", "kind": "bought", "down": [0, -1, 0] },
     "cam-bolt-front-right": { "name": "Cam bolt", "kind": "bought" },
-    "cam-front-right": { "name": "Cam", "kind": "bought" },
+    "cam-front-right": { "name": "Cam", "kind": "bought", "down": [0, -1, 0] },
     "cam-bolt-back-left": { "name": "Cam bolt", "kind": "bought" },
-    "cam-back-left": { "name": "Cam", "kind": "bought" },
+    "cam-back-left": { "name": "Cam", "kind": "bought", "down": [0, 1, 0] },
     "cam-bolt-back-right": { "name": "Cam bolt", "kind": "bought" },
-    "cam-back-right": { "name": "Cam", "kind": "bought" }
+    "cam-back-right": { "name": "Cam", "kind": "bought", "down": [0, 1, 0] }
   },
   "groups": {
     "frame": { "name": "Frame", "parts": ["left-side", "right-side", "shelf", "front-rail", "back-rail"] },

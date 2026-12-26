@@ -30,10 +30,9 @@ const CUTS = {
 
 /**
  * The threaded rod, open at its upper end, and the ring it ends in there. `r` and `core` are the radius at the crest and at the root,
- * `neck` the one below the head.
+ * `neck` the one below the head. A `pointed` one ends in a tip, the others are blunt.
  */
-function rod(out, { long, r, core, pitch, cut, neck = core, n }) {
-  const pointed = cut === "wood";
+function rod(out, { long, r, core, pitch, cut, pointed = false, neck = core, n }) {
   const point = 2.6 * r;
   const runout = Math.min(1.1 * pitch, long / 4);
   const radius = (z, height) => {
@@ -72,7 +71,7 @@ function rod(out, { long, r, core, pitch, cut, neck = core, n }) {
 }
 
 /** A cross whose four arms reach to `reach` and are `wide`, with the corner between two of them cut off. */
-const cross = (reach, wide) => {
+export const cross = (reach, wide) => {
   const w = wide / 2;
   return [0, 1, 2, 3].flatMap((q) =>
     [
@@ -92,7 +91,7 @@ const cross = (reach, wide) => {
   );
 };
 /** The holes for the tool, from the face down: [outline, depth]. */
-const DRIVES = {
+export const DRIVES = {
   cross: (size, deep) => [
     [cross(size, size * 0.42), 0],
     [cross(size * 0.55, size * 0.34), deep * 0.75],
@@ -118,24 +117,55 @@ function top(out, edge, drive) {
   level(out, rings.at(-1), null, true);
 }
 
-/** A countersunk wood screw with a cross. Its length is that of the whole screw; `head` is [radius, height of the cone]. */
-export function woodScrew({ long, r, core = r * 0.66, pitch, head: [wide, high], n = 24 }) {
+/**
+ * A countersunk screw for wood. Its length is that of the whole screw; `head` is [radius, height of the cone]. `shank` is how much below
+ * the head has no thread, and `neck` its radius. The hole for the tool is a `cross` of [radius to the ends of its arms, depth], or
+ * one for a hex key: `key` is [radius to the corners, depth]. A screw for a hole that is drilled before is not `pointed`.
+ */
+export function woodScrew({
+  long,
+  r,
+  core = r * 0.66,
+  pitch,
+  head: [wide, high],
+  shank = 0,
+  neck = r * 0.96,
+  cross = [wide * 0.62, high * 0.95],
+  key,
+  pointed = true,
+  n = 24,
+}) {
   const out = [];
-  const neck = rod(out, { long: long - high, r, core, pitch, cut: "wood", neck: r * 0.96, n });
+  const end = rod(out, { long: long - high - shank, r, core, pitch, cut: "wood", pointed, neck, n });
   const edge = [ring(circle(wide, n), long - 0.12), ring(circle(wide, n), long)];
-  skin(out, [neck, ...edge]);
-  top(out, edge[1], DRIVES.cross(wide * 0.62, high * 0.95));
+  skin(out, [end, ...(shank ? [ring(circle(neck, n), long - high)] : []), ...edge]);
+  top(out, edge[1], key ? DRIVES.hex(...key) : DRIVES.cross(...cross));
   return out;
 }
 
-/** The rod of a machine screw below a head that is given by its rings, the lowest first. */
-function machine({ long, r, core = r * 0.78, pitch, n = 24 }, outlines, drive) {
+/** The rod of a machine screw below a head that is given by its rings, the lowest first: [outline, height above the rod]. */
+export function machine({ long, r, core = r * 0.78, pitch, n = 24 }, outlines, drive) {
   const out = [];
   const neck = rod(out, { long, r, core, pitch, cut: "machine", n });
   const rings = outlines.map(([outline, z]) => ring(outline, long + z));
   level(out, rings[0], neck, false);
   skin(out, rings);
   top(out, rings.at(-1), drive);
+  return out;
+}
+
+/** Only the low round head of a screw that is already in its place, with a cross. `head` is [radius, height]. */
+export function screwHead({ head: [wide, high], cross, n = 24 }) {
+  const out = [];
+  const rings = [
+    [wide, 0],
+    [wide, 0.5 * high],
+    [0.93 * wide, 0.8 * high],
+    [0.78 * wide, high],
+  ].map(([a, z]) => ring(circle(a, n), z));
+  level(out, rings[0], null, false);
+  skin(out, rings);
+  top(out, rings.at(-1), DRIVES.cross(...cross));
   return out;
 }
 

@@ -1,5 +1,5 @@
 /** Plain solids for the example models: triangles, corner by corner, and the GLB they are written to. Numbers are millimetres, z up. */
-import { Matrix4, ShapeUtils, Vector2, Vector3 } from "three";
+import { Matrix4, Quaternion, ShapeUtils, Vector2, Vector3 } from "three";
 
 export const v = (x, y, z) => new Vector3(x, y, z),
   Z = v(0, 0, 1);
@@ -190,17 +190,21 @@ export function loft(outlines) {
   return out;
 }
 
-/** Puts a mesh made along z so that z points along `axis` and it starts at `from`; `x` says where its x goes. */
-export function placed(points, from, axis, x) {
+/** Turns z to `axis`, and x to `x`. */
+function turned(axis, x) {
   const k = v(...axis);
   const i = x ? v(...x) : v(k.y, k.z, k.x);
-  const m = new Matrix4().makeBasis(i, k.clone().cross(i), k).setPosition(...from);
+  return new Matrix4().makeBasis(i, k.clone().cross(i), k);
+}
+/** Puts a mesh made along z so that z points along `axis` and it starts at `from`; `x` says where its x goes. */
+export function placed(points, from, axis, x) {
+  const m = turned(axis, x).setPosition(...from);
   return points.map((p) => p.clone().applyMatrix4(m));
 }
 
 /**
  * glTF counts in metres with y up, and its colours are linear. A part has its `points`, and may say where they stand with
- * `at`; or it has several `pieces` of that kind. Points that are used again are written once.
+ * `at`, and how they are turned with `axis` and `x` as in `placed`; or it has several `pieces` of that kind. Points that are used again are written once.
  */
 export function glb(parts) {
   const colors = [...new Set(parts.map((p) => p.color))];
@@ -239,9 +243,14 @@ export function glb(parts) {
     }
     return known.get(key);
   };
-  const node = ({ points, at }, color) => ({
+  const rotation = (axis, x) => {
+    const q = new Quaternion().setFromRotationMatrix(turned(axis, x));
+    return [q.x, q.z, -q.y, q.w];
+  };
+  const node = ({ points, at, axis, x }, color) => ({
     mesh: meshOf(points, color),
     ...(at ? { translation: [at[0] / 1000, at[2] / 1000, -at[1] / 1000] } : {}),
+    ...(axis ? { rotation: rotation(axis, x) } : {}),
   });
   const nodes = parts.map((p) => ({ name: p.name, ...(p.pieces ? {} : node(p, p.color)) }));
   parts.forEach((p, i) => {

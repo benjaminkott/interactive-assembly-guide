@@ -3,6 +3,8 @@
  * finished place. Run it with `node scripts/example-key-rail.mjs`. The wall is at y = 0, the rail stands in front of it.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
+import { wallPlug } from "./fittings.mjs";
+import { woodScrew } from "./screws.mjs";
 import { circle, drill, glb, hole, lathe, placed, prism } from "./solids.mjs";
 
 const rect = (x0, y0, x1, y1) => [
@@ -41,61 +43,40 @@ add(
     ...[-80, 80].map((x) => drill([x, -10, 60], [0, 0, 1], 3, 12)),
   ]),
 );
+const peg = lathe([
+  [0, 0],
+  [3.9, 0],
+  [3.9, 40],
+  [6, 42],
+  [6, 47],
+  [4.5, 49],
+  [0, 49],
+]);
 PEGS.forEach((x, i) =>
-  add(
-    `Peg ${i + 1}`,
-    "#e3c597",
-    placed(
-      lathe([
-        [0, 0],
-        [3.9, 0],
-        [3.9, 40],
-        [6, 42],
-        [6, 47],
-        [4.5, 49],
-        [0, 49],
-      ]),
-      [x, FRONT + 11, PEG],
-      [0, -1, 0],
-    ),
-  ),
+  parts.push({ name: `Peg ${i + 1}`, color: "#e3c597", points: peg, at: [x, FRONT + 11, PEG], axis: [0, -1, 0] }),
 );
 
+/**
+ * A countersunk chipboard screw of 4 mm. Thread 4 mm, core 2.5, head 8, cross PZ2: common products (their lists say 7.9 to 8 and
+ * 2.5). Pitch 1.8, a thread of 30 mm with a plain shank of 2.8 above it, and the 90 degrees of the head: usual, assumed here. It is
+ * sold with 45 and 50 mm; the 48 mm are those of the example.
+ */
+const screw = woodScrew({
+  long: 48,
+  r: 2,
+  core: 1.25,
+  pitch: 1.8,
+  head: [4, 2.72],
+  shank: 15,
+  neck: 1.4,
+  cross: [2.2, 2.4],
+  n: 18,
+});
+const plug = wallPlug();
 SCREWS.forEach((x, i) => {
-  add(
-    `Screw ${i + 1}`,
-    "#8d939c",
-    placed(
-      lathe([
-        [0, 0],
-        [1.2, 3],
-        [2.2, 6],
-        [2.2, 44],
-        [4.2, 47],
-        [4.2, 48],
-        [1.6, 48],
-        [1.6, 46.5],
-        [0, 46.5],
-      ]),
-      [x, 33.5, 40],
-      [0, -1, 0],
-    ),
-  );
-  add(
-    `Wall plug ${i + 1}`,
-    "#d9d9d4",
-    placed(
-      lathe([
-        [0, 0],
-        [2.4, 0],
-        [3, 3],
-        [3, 36],
-        [0, 36],
-      ]),
-      [x, 36, 40],
-      [0, -1, 0],
-    ),
-  );
+  parts.push({ name: `Screw ${i + 1}`, color: "#8d939c", points: screw, at: [x, 33.5, 40], axis: [0, -1, 0] });
+  // flush with the wall; the tip of the screw comes out at its end, as it should
+  parts.push({ name: `Wall plug ${i + 1}`, color: "#d9d9d4", points: plug, at: [x, 30, 40], axis: [0, -1, 0] });
 });
 [-60, 60].forEach((x, i) => add(`Strip ${i + 1}`, "#f2f2ee", prism(rect(x - 35, BACK, x + 35, 0), 18, 42, 0)));
 

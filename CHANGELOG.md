@@ -18,6 +18,8 @@ What changed for people who use the package, newest first. An alpha version can 
   show once only, and where to take time.
 - The screws of the shelf hook and of the coat rail have a real thread and a hole for the tool, and the USB cable of the
   weather sensor has a real USB-C plug that fits the socket on its board.
+- The screws of the key rail, the side table, the footstool and the cabinet light look real too, in the sizes they are sold in. So do
+  the wall plugs, the cams and their bolts, and the cams stand upright on the first page.
 - `new` also knows a screw whose thread is really modelled, not only one drawn as a smooth rod.
 
 ## 0.1.0-alpha.6

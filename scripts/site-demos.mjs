@@ -1,6 +1,6 @@
 /** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a light with its wires. */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { socketScrew, thumbScrew } from "./screws.mjs";
+import { screwHead, socketScrew, thumbScrew } from "./screws.mjs";
 import { circle, drill, glb, hole, lathe, placed, prism, v } from "./solids.mjs";
 
 const write = (name, parts) => {
@@ -183,9 +183,12 @@ write("wires", [
     points: [...box(-14, -38, 0, 16, -20, 9, 2, 0.8), ...box(-8, -20.5, 0, 10, -14, 6, 0.6, 0.4)],
   },
   {
+    // The heads of two terminal screws M2.5, 4 mm wide as on small switches; the rest is inside. All assumed: the place gives the size.
     name: "switch-screws",
     color: "#8d949c",
-    points: [-4, 6].flatMap((x) => placed(prism(circle(2, 20), 0, 0.8, 0.2), [x, -17, 6], [0, 0, 1], [1, 0, 0])),
+    points: [-4, 6].flatMap((x) =>
+      placed(screwHead({ head: [2, 0.8], cross: [1.25, 0.6] }), [x, -17, 6], [0, 0, 1], [1, 0, 0]),
+    ),
   },
   { name: "switch-rocker", color: "#c8553d", points: box(-8, -34, 9, 10, -25, 11.5, 1, 0.8) },
   {

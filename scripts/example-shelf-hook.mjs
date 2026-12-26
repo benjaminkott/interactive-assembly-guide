@@ -135,8 +135,8 @@ const screw = woodScrew({ long: 19.4, r: 2, pitch: 1.8, head: [4, 2.4] });
   writeFileSync(new URL(`screw-${name}.stl`, folder), stl(points));
 });
 
-// The hook was made in OpenSCAD. Between the back of its lugs and its collar, it has points at two heights only: the front of the
-// lugs and the back of the collar.
+// Between the back of its lugs and its collar, the hook has points at two heights only: the front of the lugs and the back of the
+// collar.
 const hook = readFileSync(new URL("hook.stl", folder));
 for (let at = 84; at < hook.length; at += 50) {
   for (let k = 1; k < 4; k++) {

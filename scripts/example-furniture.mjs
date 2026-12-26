@@ -6,7 +6,9 @@
  * seen from above, pulled up) with chamfered edges, and holes that are drilled into any of its flat faces.
  */
 import { writeFileSync } from "node:fs";
-import { circle, drill, glb, hole, lathe, placed, prism, v } from "./solids.mjs";
+import { cam, camBolt } from "./fittings.mjs";
+import { woodScrew } from "./screws.mjs";
+import { circle, drill, glb, hole, lathe, prism, v } from "./solids.mjs";
 
 /**
  * The lower part of a cam's hole: round, 7.5 wide, but for a flat wall 5.8 from its middle, through which the bolt's bore
@@ -42,7 +44,8 @@ const ends = [
   ["back", 1],
 ];
 const parts = [];
-const add = (name, color, points) => parts.push({ name, color, points });
+/** Equal parts share their points: `place` says where they stand, as `glb` takes it. */
+const add = (name, color, points, place = {}) => parts.push({ name, color, points, ...place });
 
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
@@ -212,7 +215,7 @@ const dowel = lathe([
   [3, 30],
   [0, 30],
 ]);
-const putDowel = (name, from, axis) => add(`Dowel ${name}`, "#a8733f", placed(dowel, from, axis));
+const putDowel = (name, from, axis) => add(`Dowel ${name}`, "#a8733f", dowel, { at: from, axis });
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
     const where = `${end} ${side}`;
@@ -229,75 +232,43 @@ for (const [side, sx] of sides) {
   }
 }
 
-// A screw 7 x 60 with a hex socket, its tip at 0 and its head at the top.
-const thread = Array.from({ length: 13 }, (_, i) => [
-  [2.5, 4 + 3 * i],
-  [3.5, 5.5 + 3 * i],
-]).flat();
-const screw = [
-  ...lathe([[0, 0], [2, 0], ...thread, [2.5, 43], [3.5, 44], [3.5, 55], [0, 55]]),
-  ...prism(circle(4.8), 55, 60, 0.6, [hole([0, 0, 60], [0, 0, 1], [[circle(2.4, 6), 3.5]])]),
-];
+/**
+ * A screw 7 x 60 for furniture (Confirmat), its tip at 0 and its head at the top. Thread 7 mm, core 4.6, head 10, hex key 4: common
+ * products. Pitch 3 and the plain 12 mm: usual, assumed here. The head is 5 mm high, so that it sits on the bottom of the sunk hole.
+ */
+const screw = woodScrew({
+  long: 60,
+  r: 3.5,
+  core: 2.3,
+  pitch: 3,
+  head: [5, 5],
+  shank: 12,
+  neck: 3.5,
+  key: [4 / Math.sqrt(3), 3.5],
+  pointed: false,
+});
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
     for (const [n, z] of [
       ["upper", 420],
       ["lower", 148],
     ]) {
-      add(`Screw ${n} ${end} ${side}`, "#8f969e", placed(screw, [sx * LEG, sy * (LEG + 22 - 65), z], [0, sy, 0]));
+      add(`Screw ${n} ${end} ${side}`, "#8f969e", screw, { at: [sx * LEG, sy * (LEG + 22 - 65), z], axis: [0, sy, 0] });
     }
   }
 }
 
-// The cam bolt goes 11 mm into the leg; its head ends up in the middle of the cam.
-const bolt = [
-  ...lathe([
-    [0, 0],
-    [1.8, 0],
-    [2.5, 1.5],
-    [1.9, 3],
-    [2.5, 4.5],
-    [1.9, 6],
-    [2.5, 7.5],
-    [1.9, 9],
-    [2.5, 11],
-    [4.4, 11],
-    [4.4, 12.5],
-    [3, 12.5],
-    [3, 31],
-    [4.5, 31],
-    [4.5, 35],
-    [0, 35],
-  ]),
-];
-// The cam: a lid with a cross in it, over a hook that leaves the bolt's way open while it turns half round.
-const cross = [
-  [1.3, 1.3],
-  [1.3, 4.8],
-  [-1.3, 4.8],
-  [-1.3, 1.3],
-  [-4.8, 1.3],
-  [-4.8, -1.3],
-  [-1.3, -1.3],
-  [-1.3, -4.8],
-  [1.3, -4.8],
-  [1.3, -1.3],
-  [4.8, -1.3],
-  [4.8, 1.3],
-];
-const arc = (r, from, to) =>
-  Array.from({ length: 9 }, (_, i) => {
-    const a = ((from + ((to - from) * i) / 8) * Math.PI) / 180;
-    return [r * Math.cos(a), r * Math.sin(a)];
-  });
-const cam = [
-  ...prism(circle(7.4), 11, 14, 0.4, [hole([0, 0, 14], [0, 0, 1], [[cross, 2.5]])]),
-  ...prism([...arc(7.4, 220, 320), ...arc(5, 320, 220)], 0, 11, 0),
-];
+// The cam bolt goes 11 mm into the leg; its head ends up in the middle of the cam, 22 mm from the end of the rail.
+const bolt = camBolt();
+const lock = cam({ lower: false });
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
-    add(`Cam bolt ${end} ${side}`, "#a9b0b8", placed(bolt, [sx * (FACE + 11), sy * LEG, 428], [-sx, 0, 0]));
-    add(`Cam ${end} ${side}`, "#7d858f", placed(cam, [sx * (FACE - 22), sy * (LEG + 5), 428], [0, -sy, 0], [sx, 0, 0]));
+    add(`Cam bolt ${end} ${side}`, "#a9b0b8", bolt, { at: [sx * (FACE + 11), sy * LEG, 428], axis: [-sx, 0, 0] });
+    add(`Cam ${end} ${side}`, "#7d858f", lock, {
+      at: [sx * (FACE - 22), sy * (LEG + 5), 428],
+      axis: [0, -sy, 0],
+      x: [sx, 0, 0],
+    });
   }
 }
 
