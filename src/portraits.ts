@@ -4,6 +4,7 @@
  */
 import {
   Box3,
+  type BufferAttribute,
   type BufferGeometry,
   DirectionalLight,
   HemisphereLight,
@@ -13,6 +14,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   OrthographicCamera,
+  Raycaster,
   Scene,
   Vector3,
   Vector4,
@@ -34,7 +36,8 @@ export class Portraits {
   ) {}
 
   /**
-   * Parts alone, as they are when finished, filling a square of `size` pixels, seen from where most of their shape shows.
+   * Parts alone, as they are when finished, filling a square of `size` pixels, seen from where most of their shape shows:
+   * a screw from the end the tool goes in, and a part that the guide lays on a side not from that side.
    * With `built` they stand as in the product, seen from the front, with the cables of these steps. What else lies far apart in the product, a pair of straps for instance, is laid side by side. Drawn in a corner of the stage's own canvas, which is drawn again before the browser shows it.
    */
   draw(names: string[], size: number, now: Map<string, Stand>, built?: ReadonlySet<number>): HTMLCanvasElement {
@@ -70,12 +73,10 @@ export class Portraits {
     const ratio = r.getPixelRatio();
     const { width, height } = r.domElement;
     const side = Math.min(size, width, height);
-    const shoot = ([turn, tilt]: readonly [number, number], x: number, y: number, side: number) => {
-      const a = MathUtils.degToRad(turn);
-      const e = MathUtils.degToRad(tilt);
+    const shoot = (seen: View, x: number, y: number, side: number) => {
       const box = new Box3();
       const v = new Vector3();
-      camera.position.set(Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e));
+      camera.position.copy(from(seen));
       camera.lookAt(0, 0, 0);
       camera.updateMatrixWorld();
       // Its faces, not its edges: a round part has none where it is widest.
@@ -112,13 +113,16 @@ export class Portraits {
         paint(true);
         shoot([CONTENTS.turn, CONTENTS.tilt], 0, 0, side);
       } else {
-        const across = Math.ceil(VIEWS.length / 2);
+        const down = own.length === 1 && this.timeline.down(names[0]!, names);
+        const front = (own.length === 1 && toolEnd(copies[0]!.face)) || (down && new Vector3(...down).negate());
+        const views = front ? VIEWS.filter((v) => from(v).dot(front) > 0) : VIEWS;
+        const across = Math.ceil(views.length / 2);
         const small = Math.min(72, Math.floor(Math.min(width / across, height / 2)));
-        VIEWS.forEach((v, i) => shoot(v, (i % across) * small, Math.floor(i / across) * small, small));
+        views.forEach((v, i) => shoot(v, (i % across) * small, Math.floor(i / across) * small, small));
         const { pen } = flat(small * across, small * 2);
         pen.drawImage(r.domElement, 0, height - 2 * small, small * across, small * 2, 0, 0, small * across, small * 2);
         // How much of its shape a view shows: the steps from one pixel to the next, all over the picture.
-        const shown = VIEWS.map(([, tilt], i) => {
+        const shown = views.map(([, tilt], i) => {
           const { data } = pen.getImageData((i % across) * small, (1 - Math.floor(i / across)) * small, small, small);
           const at = (x: number, y: number) => {
             const k = 4 * (y * small + x);
@@ -137,7 +141,7 @@ export class Portraits {
           return tilt < 0 ? sum * 0.85 : sum; // from below only where there is clearly more to see
         });
         paint(true);
-        shoot(VIEWS[shown.indexOf(Math.max(...shown))]!, 0, 0, side);
+        shoot(views[shown.indexOf(Math.max(...shown))]!, 0, 0, side);
       }
       const out = flat(size, size);
       out.pen.imageSmoothingQuality = "high";
@@ -161,14 +165,59 @@ export class Portraits {
   }
 }
 
-/** Where a part alone may be seen from: turn and tilt. */
-const VIEWS = [-28, 62, 152, 242].flatMap((turn) => [24, 58, -40].map((tilt) => [turn, tilt] as const));
+type View = readonly [turn: number, tilt: number];
+/** Where a part alone may be seen from. */
+const VIEWS = [-28, 62, 152, 242].flatMap((turn) => [24, 58, -40].map((tilt): View => [turn, tilt]));
+/** The way from the part to the eye. */
+const from = ([turn, tilt]: View) =>
+  new Vector3(0, -1, 0)
+    .applyAxisAngle(new Vector3(-1, 0, 0), MathUtils.degToRad(tilt))
+    .applyAxisAngle(new Vector3(0, 0, 1), MathUtils.degToRad(turn));
 /** What every part looks like while its view is chosen: the same part is seen from the same side in every colour and look. */
 const PLAIN = { face: "#d8d8d8", edge: "#000000", opacity: 0.3 };
 const flat = (width: number, height: number) => {
   const el = Object.assign(document.createElement("canvas"), { width, height });
   return { el, pen: el.getContext("2d", { willReadFrequently: true })! };
 };
+/**
+ * Where the end of a screw looks that the tool goes into: a long round part along x, y or z with a hole in the middle of one
+ * end, which is not the narrower one and not open right through. Null for any other part.
+ */
+function toolEnd(geometry: BufferGeometry): Vector3 | null {
+  const at = geometry.getAttribute("position");
+  const box = new Box3().setFromBufferAttribute(at as BufferAttribute);
+  const size = box.getSize(new Vector3());
+  const [thin, wide, long] = size.toArray().sort((a, b) => a - b) as [number, number, number];
+  const axis = (["x", "y", "z"] as const).find((k) => size[k] === long)!;
+  if (long < 1.2 * wide || thin < 0.95 * wide) {
+    return null;
+  }
+  // A little beside the middle, where the edges of its triangles meet.
+  const mid = box.getCenter(new Vector3()).addScalar(wide / 1000);
+  const v = new Vector3();
+  const reach = [0, 0];
+  for (let i = 0; i < at.count; i++) {
+    v.fromBufferAttribute(at, i).sub(mid);
+    const h = v[axis] / long;
+    v[axis] = 0;
+    const r = v.length();
+    if (r > 0.55 * wide) {
+      return null;
+    }
+    if (Math.abs(h) > 0.4) {
+      reach[+(h > 0)] = Math.max(reach[+(h > 0)]!, r);
+    }
+  }
+  const mesh = new Mesh(geometry);
+  const ends = [-1, 1].flatMap((way, i) => {
+    const out = new Vector3();
+    out[axis] = way;
+    const [hit] = new Raycaster(mid.clone().addScaledVector(out, long), out.clone().negate()).intersectObject(mesh);
+    const deep = hit ? hit.distance - long / 2 : 0;
+    return deep > 0.05 * wide && reach[i]! > 0.9 * reach[1 - i]! ? [out] : [];
+  });
+  return ends.length === 1 ? ends[0]! : null;
+}
 /** Lays bodies that are apart side by side: gives a mesh back as it is, or a copy with its bodies moved. */
 function gathered(boxes: Box3[]): (geometry: BufferGeometry) => BufferGeometry {
   const own = bodies(boxes);

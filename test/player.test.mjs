@@ -738,6 +738,33 @@ test("a part shows the same side in the light and in the dark look", async () =>
     assert.deepEqual(other, [], `${name}: seen from another side in the dark`);
   }
 });
+test("a screw shows the end the tool goes into, and a part not the side it lies on", async () => {
+  const { page, problems, guide } = await open(single("side-table"));
+  const other = await guide.evaluate(async (g) => {
+    const size = 80;
+    const outline = async (id) => {
+      const image = new Image();
+      image.src = g.portrait(id, size);
+      await image.decode();
+      const pen = Object.assign(document.createElement("canvas"), { width: size, height: size }).getContext("2d");
+      pen.drawImage(image, 0, 0);
+      return pen.getImageData(0, 0, size, size).data.filter((_, i) => i % 4 === 3);
+    };
+    const share = (x, y) => x.filter((v, i) => v > 127 !== y[i] > 127).length / x.filter((v) => v > 127).length;
+    const cam = await outline("cam-front-right");
+    delete g.stage.timeline.guide.parts["cam-front-right"].down;
+    return {
+      // The same screw the other way round in the product, which shows most of its shape from the head.
+      screw: share(await outline("screw-upper-front-left"), await outline("screw-upper-back-left")),
+      // Without its "down" the cam shows the side with more shape, where the tool does not go in.
+      cam: share(cam, await outline("cam-front-right")),
+    };
+  });
+  assert.ok(other.screw < 0.05, `screw: ${other.screw}`);
+  assert.ok(other.cam > 0.1, `cam: ${other.cam}`);
+  assert.deepEqual(problems, []);
+  await page.close();
+});
 test("a step shows its parts, each in a picture of its own, and choosing one marks it on the stage", async () => {
   const { page, problems } = await open(`http://localhost:${port}/#step-1`, { reducedMotion: "reduce" });
   const tiles = page.locator("assembly-guide .tile");

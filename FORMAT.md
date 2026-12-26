@@ -129,7 +129,8 @@ The first page shows all parts on a table. By itself, each part lies on its larg
 large, the closed one is down and the open one is up. A part without a flat side, such as a screw, lies on its long side.
 
 If a different side is right, write `down`. It is a direction in the finished product: the side of the part that looks that way
-there is on the table. `[1, 0, 0]` is its right side, `[0, 0, -1]` its lower side.
+there is on the table. `[1, 0, 0]` is its right side, `[0, 0, -1]` its lower side. The small picture of a part in the lists does
+not show this side either.
 
 Parts that move only as a group lie on the table as one piece. Then `down` of the group applies. Without it, `down` of the first
 of its parts that has one applies, or else the largest flat side of the whole piece.
