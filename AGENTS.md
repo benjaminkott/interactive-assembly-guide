@@ -26,12 +26,16 @@ as the converter to Bambu Studio, is an optional extra: texts say so, and nothin
 ```sh
 npm run lint                            # format and rules; npm run format rewrites the files
 npm run build
-node --test test/<what you changed>.test.mjs
-npm test                                # everything, once at the end
+node --test test/<what you changed>.test.mjs > <a file> 2>&1    # then print only the failures and the last lines
 ```
 
-Many tests draw in Chrome and keep several processor cores busy: run one full suite at a time on a machine. Do not make a test
-looser so that it passes. Say what you did not check.
+Run the one or few test files that cover your change, once, when the change is complete. Texts and styles alone need none. After
+a fix repeat only what failed.
+
+Do not run the full suite on your own machine: many tests draw in Chrome and keep several processor cores busy. It runs on GitHub
+when a branch is pushed, and has to be green before the branch lands on `main` and before a release.
+
+Do not make a test looser so that it passes. Say what you did not check.
 
 ## Rules
 

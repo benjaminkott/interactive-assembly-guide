@@ -1,9 +1,9 @@
-# Checks format and rules, then builds and runs all tests, on four computers at once.
+# Checks format and rules, then builds and runs all tests, on four computers at once: every branch when it is pushed, before it lands.
 name: Test
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
 permissions:
