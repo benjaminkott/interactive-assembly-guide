@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { cuesOf, linesOf } from "../site/lines.js";
+import { cuesOf, linesOf } from "../site/lines.ts";
 import { LOOPS } from "../scripts/site-loops.ts";
 import { chosen, everyPick } from "../dist/choices.js";
 

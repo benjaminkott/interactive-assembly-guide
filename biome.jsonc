@@ -5,7 +5,7 @@
       "src/**/*.ts",
       "scripts/**/*.{ts,mjs}",
       "test/**/*.mjs",
-      "site/**/*.{ts,js,css}",
+      "site/**/*.{ts,css}",
       "editor/*.css",
       "package.json",
       "**/tsconfig.json",

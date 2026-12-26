@@ -4,12 +4,10 @@
     "rootDir": "..",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "noEmit": true,
-    "allowJs": true,
-    "checkJs": false,
     "declaration": false,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../site/*.ts"]
 }

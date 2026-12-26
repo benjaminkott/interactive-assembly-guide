@@ -1,17 +1,26 @@
 /** Reads JSON as its writer sees it: what is wrong in plain words with its line, and on which line everything stands. */
 class Wrong extends Error {
-  constructor(message, at) {
+  at: number;
+  constructor(message: string, at: number) {
     super(message);
     this.at = at;
   }
 }
 
+/** On which line each path of a guide stands. */
+export type Lines = Map<string, number>;
+export interface Mistake {
+  line: number;
+  message: string;
+}
 /** `lines` has the line of every path, such as "steps.0.moves"; `wrong` is there where the text cannot be read. */
-export function readJson(text) {
+export function readJson(
+  text: string,
+): { lines: Lines; wrong: Mistake } | { lines: Lines; wrong?: undefined; value: unknown } {
   let i = 0;
   let end = 0;
-  const lines = new Map();
-  const line = (at) => text.slice(0, at).split("\n").length;
+  const lines: Lines = new Map();
+  const line = (at: number) => text.slice(0, at).split("\n").length;
   const space = () => {
     while (/\s/.test(text[i] ?? "")) {
       i++;
@@ -20,10 +29,10 @@ export function readJson(text) {
   const took = () => {
     end = i;
   };
-  const fail = (message, at = i) => {
+  const fail: (message: string, at?: number) => never = (message, at = i) => {
     throw new Wrong(message, at);
   };
-  const string = (what) => {
+  const string = (what: string): string => {
     const from = i++;
     for (; i < text.length && text[i] !== '"'; i++) {
       if (text[i] === "\n") {
@@ -44,7 +53,7 @@ export function readJson(text) {
       return fail(`${what} has a character that has to be written with a backslash`, from);
     }
   };
-  const list = (open, close, one) => {
+  const list = (open: string, close: string, one: (n: number) => void) => {
     const from = i++;
     for (let n = 0; ; n++) {
       space();
@@ -80,7 +89,7 @@ export function readJson(text) {
       fail(`“${text[i]}” is not expected here`);
     }
   };
-  const value = (path) => {
+  const value: (path: string) => void = (path) => {
     space();
     lines.set(path, line(i));
     const c = text[i];
@@ -149,10 +158,10 @@ export function readJson(text) {
   return { lines, value: JSON.parse(text) };
 }
 /** The line of the place a problem names at its beginning, or of the nearest above it that is there. */
-export function lineOf(lines, problem) {
+export function lineOf(lines: Lines, problem: string) {
   for (let p = /^([\w$. -]+?):/.exec(problem)?.[1]; p; p = p.includes(".") ? p.slice(0, p.lastIndexOf(".")) : "") {
     if (lines.has(p)) {
-      return lines.get(p);
+      return lines.get(p)!;
     }
   }
   return null;

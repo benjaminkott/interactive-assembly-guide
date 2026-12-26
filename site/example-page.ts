@@ -1,8 +1,8 @@
 /** The page of an example: a link to a step opens it in the player, which reads the address, and brings the player into view. */
-export function start(table) {
-  const player = document.querySelector("assembly-guide");
+export function start(table: HTMLElement) {
+  const player = document.querySelector("assembly-guide")!;
   table.addEventListener("click", (e) => {
-    const link = e.target.closest("a[data-step]");
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a[data-step]");
     if (!link) {
       return;
     }

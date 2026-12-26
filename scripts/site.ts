@@ -5,7 +5,7 @@ import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { marked, Renderer } from "marked";
-import { compact, linesHtml } from "../site/lines.js";
+import { compact, linesHtml } from "../site/lines.ts";
 import { chaptersOf, chosen, everyPick, numbered, numberOf, type Place, placesOf } from "../dist/choices.js";
 import type { Guide } from "../dist/format.js";
 import { demos } from "../site/demos.ts";
@@ -26,7 +26,7 @@ const read = (f: string) => readFileSync(f, "utf8");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(media, { recursive: true });
 const { metafile } = await build({
-  entryPoints: { main: "site/main.js" },
+  entryPoints: { main: "site/main.ts" },
   outdir: out,
   bundle: true,
   splitting: true,

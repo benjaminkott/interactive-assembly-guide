@@ -430,7 +430,7 @@ bk-accordion-item > p {
 .loop[data-shown] video {
   opacity: 1;
 }
-/* What a film's ground lacks beside a picture's, as loops.js has measured it; added to the film alone, not to the room above and below it. */
+/* What a film's ground lacks beside a picture's, as loops.ts has measured it; added to the film alone, not to the room above and below it. */
 .loop {
   isolation: isolate;
 } /* its ground has to be a full colour: light over nothing is black */

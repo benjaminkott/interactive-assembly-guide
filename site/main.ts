@@ -46,11 +46,11 @@ import "@bk2k/ui/icons/folder-open.js";
 import "@bk2k/ui/icons/light-mode.js";
 import "@bk2k/ui/icons/play-arrow.js";
 import "@bk2k/ui/icons/rotate-right.js";
-import { setTheme } from "@bk2k/ui/theme.js";
-import { colors } from "./colors.js";
-import { loops } from "./loops.js";
+import { setTheme, type Theme } from "@bk2k/ui/theme.js";
+import { colors } from "./colors.ts";
+import { loops } from "./loops.ts";
 
-const $ = (id) => document.getElementById(id);
+const $ = (id: string) => document.getElementById(id);
 const KEY = "assembly-guide-theme";
 requestAnimationFrame(() => delete document.documentElement.dataset.loading);
 
@@ -60,7 +60,9 @@ if (theme) {
   for (const item of theme.querySelectorAll("bk-menu-item")) {
     item.checked = item.value === now;
   }
-  theme.addEventListener("select", (e) => setTheme(e.detail.value, { storageKey: KEY }));
+  theme.addEventListener("select", (e) =>
+    setTheme((e as CustomEvent<{ value: Theme }>).detail.value, { storageKey: KEY }),
+  );
 }
 void loops();
 colors(document);
@@ -72,7 +74,7 @@ if (article) {
   await customElements.whenDefined("bk-prose");
   await Promise.all(all.map((p) => p.updateComplete));
   for (const p of all) {
-    colors(p.shadowRoot);
+    colors(p.shadowRoot!);
   }
 }
 
@@ -80,7 +82,7 @@ if (article) {
 const player = document.querySelector("assembly-guide");
 if (player) {
   await import("../dist/index.js");
-  const host = player.closest(".player");
+  const host = player.closest<HTMLElement>(".player")!;
   const ready = () => {
     host.dataset.ready = "";
   };
@@ -90,9 +92,10 @@ if (player) {
     ready();
   }
 }
-if ($("shows")) {
-  (await import("./examples.js")).start($("shows"));
+const shows = $("shows");
+if (shows) {
+  (await import("./example-page.ts")).start(shows);
 }
 if ($("text")) {
-  (await import("./try.js")).start();
+  (await import("./try.ts")).start();
 }

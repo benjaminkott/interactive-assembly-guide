@@ -1,35 +1,41 @@
 /** The page to try a guide on: the text of a guide and the player, one of them at a time at the full width, and one line above both that says what is wrong. */
 import { confirmDialog } from "@bk2k/ui/confirm.js";
-import { GuideError, parseGuide } from "../dist/index.js";
+import type { Read } from "../dist/archive.js";
+import { type Guide, GuideError, parseGuide } from "../dist/index.js";
 import { EXAMPLES } from "./examples.ts";
-import { lineOf, readJson } from "./json.js";
-const $ = (id) => document.getElementById(id);
+import { type Lines, lineOf, type Mistake, readJson } from "./json.ts";
+import { loadedOf } from "./loaded.ts";
+
+/** What is wrong, with its line where there is one. */
+type Told = Pick<Mistake, "message"> & Partial<Mistake>;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 export function start() {
-  const text = $("text");
-  const base = $("base");
-  const view = $("view");
+  const text = $<HTMLElementTagNameMap["bk-input-text"]>("text");
+  const base = $<HTMLElementTagNameMap["bk-select"]>("base");
+  const view = $<HTMLElementTagNameMap["bk-segmented"]>("view");
   const desk = $("desk");
   const state = $("state");
-  const gutter = $("gutter").firstElementChild;
-  const player = document.querySelector("assembly-guide");
-  let read;
-  let timer;
+  const gutter = $("gutter").firstElementChild as HTMLElement;
+  const files = $<HTMLInputElement>("files");
+  const player = document.querySelector("assembly-guide")!;
+  let read: Read;
+  let timer: ReturnType<typeof setTimeout>;
   let first = "";
   let example = "shelf-hook";
   let latest = 0;
-  let lines = new Map();
-  let area;
+  let lines: Lines = new Map();
+  let area: HTMLTextAreaElement;
 
   // ── The text and its line numbers ───────────────────────────────────────────────────────────────────────────────────
 
-  const number = (wrong = []) => {
+  const number = (wrong: (number | undefined)[] = []) => {
     const count = text.value.split("\n").length;
     if (gutter.childElementCount !== count) {
       gutter.replaceChildren(
         ...Array.from({ length: count }, (_, i) =>
-          Object.assign(document.createElement("div"), { textContent: i + 1 }),
+          Object.assign(document.createElement("div"), { textContent: `${i + 1}` }),
         ),
       );
     }
@@ -41,11 +47,11 @@ export function start() {
     gutter.style.translate = `0 ${-area.scrollTop}px`;
   };
   void text.updateComplete.then(() => {
-    area = text.shadowRoot.querySelector("textarea");
+    area = text.shadowRoot!.querySelector("textarea")!;
     area.addEventListener("scroll", follow);
   });
   /** Brings a line into view with the caret on it; `mark` selects it. */
-  const goTo = (line, mark) => {
+  const goTo = (line: number, mark = false) => {
     const all = text.value.split("\n");
     const from = all.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
     area.setSelectionRange(from, mark ? from + all[line - 1].length : from);
@@ -63,11 +69,11 @@ export function start() {
   };
   /** The step of guide.json that the player shows; -1 on a page that is no step. */
   const stepOfPlayer = () => {
-    const { pages, from } = player.loaded ?? {};
+    const { pages, from } = loadedOf(player) ?? {};
     const page = pages?.[player.step - 1];
-    return page && !page.place.kind ? from[player.step - 1] : -1;
+    return page && !page.place.kind ? from![player.step - 1] : -1;
   };
-  const show = async (to) => {
+  const show = async (to: string) => {
     if (desk.dataset.view === to) {
       return;
     }
@@ -80,8 +86,8 @@ export function start() {
       }
       return;
     }
-    const { pages, from } = player.loaded ?? {};
-    const page = inText < 0 ? 0 : (pages?.findIndex((p, i) => !p.place.kind && from[i] === inText) ?? -1) + 1;
+    const { pages, from } = loadedOf(player) ?? {};
+    const page = inText < 0 ? 0 : (pages?.findIndex((p, i) => !p.place.kind && from![i] === inText) ?? -1) + 1;
     if (page) {
       player.step = page;
       await player.updateComplete;
@@ -92,17 +98,17 @@ export function start() {
       player.toggle();
     }
   };
-  view.addEventListener("change", (e) => void show(e.target.value));
+  view.addEventListener("change", () => void show(view.value));
 
   // ── What is wrong ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-  const button = (label, onClick) => {
-    const b = Object.assign(document.createElement("bk-button"), { size: "sm", textContent: label });
+  const button = (label: string, onClick: () => void) => {
+    const b = Object.assign(document.createElement("bk-button"), { size: "sm" as const, textContent: label });
     b.addEventListener("click", onClick);
     return b;
   };
   /** The line above both views: one problem at a time, with a button that goes to its place in the text. */
-  const say = (list, more = "", at = 0) => {
+  const say = (list: Told[], more = "", at = 0): void => {
     number(list.map((x) => x.line));
     text.invalid = list.length > 0;
     const one = list[at];
@@ -113,7 +119,7 @@ export function start() {
     note.textContent = one
       ? `${one.message.replace(/[^.]$/, "$&.")}${more && ` ${more}`}`
       : "No errors. The player shows this text.";
-    const go = (line) =>
+    const go = (line: number) =>
       button(`Go to line ${line}`, () => {
         void show("text");
         goTo(line, true);
@@ -128,26 +134,26 @@ export function start() {
     );
   };
   /** The line of a name that a problem has in quotes, such as a file that is not there. */
-  const lineWith = (message) => {
+  const lineWith = (message: string) => {
     const [, name] = /“(.+?)”/.exec(message) ?? [];
     return name ? text.value.split("\n").findIndex((line) => line.includes(JSON.stringify(name))) + 1 : 0;
   };
   const play = async () => {
     const mine = ++latest;
-    const last = player.source && "The player shows the last correct text.";
+    const last = player.source ? "The player shows the last correct text." : "";
     const now = readJson(text.value);
     if (now.wrong) {
       return say([now.wrong], last);
     }
     ({ lines } = now);
     const { value } = now;
-    const told = (all) =>
+    const told = (all: unknown[]) =>
       all.map(String).map((message) => ({ message, line: lineOf(lines, message) ?? lineWith(message) }));
-    let guide;
+    let guide: Guide;
     try {
       guide = parseGuide(value);
     } catch (e) {
-      return say(told(e.problems), last);
+      return say(told((e as GuideError).problems), last);
     }
     try {
       const step = player.step;
@@ -159,11 +165,11 @@ export function start() {
       }
     } catch (e) {
       if (mine === latest) {
-        say(told(e instanceof GuideError ? e.problems : e.message.split("\n")));
+        say(told(e instanceof GuideError ? e.problems : (e as Error).message.split("\n")));
       }
     }
   };
-  const put = (own) => {
+  const put = (own: string) => {
     first = text.value = own;
     number();
     void text.updateComplete.then(() => {
@@ -173,8 +179,8 @@ export function start() {
     player.step = 0;
     void play();
   };
-  const missing = (file) => new Error(`The file “${file}” is not there. Correct the name in guide.json.`);
-  const load = async (name) => {
+  const missing = (file: string) => new Error(`The file “${file}” is not there. Correct the name in guide.json.`);
+  const load = async (name: string) => {
     const from = new URL(`examples/${name}/`, location.href);
     const own = await (await fetch(new URL("guide.json", from))).text();
     example = name;
@@ -201,8 +207,8 @@ export function start() {
     clearTimeout(timer);
     timer = setTimeout(play, 600);
   });
-  base.addEventListener("change", async (e) => {
-    const to = e.target.value;
+  base.addEventListener("change", async () => {
+    const to = base.value;
     if (await mayGo()) {
       void load(to);
     } else {
@@ -211,15 +217,15 @@ export function start() {
   });
   $("open").addEventListener("click", async () => {
     if (await mayGo()) {
-      $("files").click();
+      files.click();
     }
   });
-  $("files").addEventListener("change", async (e) => {
-    const all = [...e.target.files];
+  files.addEventListener("change", async () => {
+    const all = [...files.files!];
     const main = all
       .filter((f) => f.name === "guide.json")
       .sort((a, b) => a.webkitRelativePath.length - b.webkitRelativePath.length)[0];
-    e.target.value = "";
+    files.value = "";
     if (!all.length) {
       return;
     }
@@ -227,9 +233,9 @@ export function start() {
       return say([{ message: "This folder has no guide.json. The command “assembly-guide new <folder>” makes one." }]);
     }
     const root = main.webkitRelativePath.slice(0, -"guide.json".length);
-    const files = new Map(all.map((f) => [f.webkitRelativePath.slice(root.length), f]));
+    const own = new Map(all.map((f) => [f.webkitRelativePath.slice(root.length), f]));
     read = async (file) => {
-      const f = files.get(file);
+      const f = own.get(file);
       if (!f) {
         throw missing(file);
       }

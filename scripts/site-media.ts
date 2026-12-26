@@ -29,7 +29,7 @@ import { ALL, LOOPS, MEDIA, REEL } from "./site-loops.ts";
 
 declare global {
   /** What the pages of this script have. */
-  var cuesOf: typeof import("../site/lines.js").cuesOf;
+  var cuesOf: typeof import("../site/lines.ts").cuesOf;
   interface Window {
     Reel: typeof Reel;
     reel: Reel;
@@ -64,7 +64,7 @@ mkdirSync(MEDIA, { recursive: true });
 
 const work = mkdtempSync(join(tmpdir(), "site-media-"));
 await build({
-  stdin: { contents: `import "./dist/index.js"; export { cuesOf } from "./site/lines.js";`, resolveDir: "." },
+  stdin: { contents: `import "./dist/index.js"; export { cuesOf } from "./site/lines.ts";`, resolveDir: "." },
   outfile: join(work, "player.js"),
   bundle: true,
   format: "esm",

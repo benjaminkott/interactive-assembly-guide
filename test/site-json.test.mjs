@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { lineOf, readJson } from "../site/json.js";
+import { lineOf, readJson } from "../site/json.ts";
 
 const wrong = (text) => readJson(text).wrong?.message;
 test("a mistake in the text is told in plain words, with its line", () => {
