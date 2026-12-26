@@ -22,7 +22,7 @@ import {
   type Read,
   modelsIn,
 } from "./archive.js";
-import { unitOf } from "./threemf.js";
+import { forLoader, unitOf } from "./threemf.js";
 import { clashes } from "./variant.js";
 import { GuideError, parseGuide, partNames, Problem, unknownNames, type Guide } from "./format.js";
 
@@ -148,7 +148,7 @@ function block(a: readonly number[], b: readonly number[]): BufferGeometry {
 
 /** The loaders take a whole block of memory. A Buffer of Node may be a piece of one, and its own slice() copies nothing. */
 async function parse(file: string, bytes: Uint8Array): Promise<Map<string, LoadedPart>> {
-  const buffer = new Uint8Array(bytes).buffer;
+  let source = bytes;
   const kind = file.split(".").at(-1)!.toLowerCase();
   let unit = 1;
   try {
@@ -156,11 +156,14 @@ async function parse(file: string, bytes: Uint8Array): Promise<Map<string, Loade
       throw new GuideError(["this is no GLB"]);
     } else if (kind === "3mf") {
       // The loader unpacks all of it and looks at no size.
-      unit = unitOf(modelsIn(bytes));
+      const files = modelsIn(bytes);
+      unit = unitOf(files);
+      source = forLoader(bytes, files);
     }
   } catch (e) {
     throw e instanceof GuideError ? new GuideError([`${file}: ${e.message}`]) : e;
   }
+  const buffer = new Uint8Array(source).buffer;
   if (kind === "stl") {
     return new Map([
       [

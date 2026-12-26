@@ -113,6 +113,40 @@ test("3MF: the main model is the one the archive names, whatever it is called", 
   const [body] = await bodiesOf("m.3mf", file);
   assert.equal(Math.max(...body.points), 9);
 });
+test("3MF: the player draws the main model that check reads, wherever it lies among others", () => {
+  const model = (id, name) => unzipSync(threeMf([object(id, `name="${name}"`)], [id]))["3D/3dmodel.model"];
+  const relations = (...targets) =>
+    strToU8(
+      `<Relationships>${targets.map(([to, type]) => `<Relationship Target="${to}" Type="http://example.com/${type}"/>`).join("")}</Relationships>`,
+    );
+  const piece = strFromU8(model(3, "")).replace(/<item.*?>/, "");
+  const whole = strFromU8(unzipSync(threeMf([object(4, 'name="Lid"', [3])], [4]))["3D/3dmodel.model"])
+    .replace("<model", '<model xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06"')
+    .replace('objectid="3"', 'p:path="/Parts/piece.model" objectid="3"');
+  const files = {
+    "first of two": {
+      "_rels/.rels": relations(["/3D/main.model", "3dmodel"]),
+      "3D/main.model": model(1, "Lid"),
+      "3D/z.model": model(2, "Other"),
+    },
+    "named after another": {
+      "_rels/.rels": relations(["/3D/Objects/x.model", "other"], ["/3D/3dmodel.model", "3dmodel"]),
+      "3D/Objects/x.model": model(2, "Other"),
+      "3D/3dmodel.model": model(1, "Lid"),
+    },
+    "not in 3D, with a piece from a third": {
+      "_rels/.rels": relations(["/Model/main.model", "3dmodel"]),
+      "3D/3dmodel.model": model(2, "Other"),
+      "Model/main.model": strToU8(whole),
+      "Parts/piece.model": strToU8(piece),
+    },
+  };
+  for (const [name, content] of Object.entries(files)) {
+    const file = zipSync(content);
+    assert.deepEqual(objectNames(file), ["Lid"], name);
+    assert.deepEqual(inPlayer(`${name}.3mf`, file, ["Lid"]), ["Lid"], name);
+  }
+});
 test("3MF: an object that is a piece of itself is read once, and one of endless pieces is refused", () => {
   assert.deepEqual(objectNames(threeMf([object(1, 'name="a"'), object(2, 'name="b"', [1, 2])], [2])), ["a"]);
   const doubled = Array.from({ length: 40 }, (_, i) => object(i + 2, "", [i + 1, i + 1]));

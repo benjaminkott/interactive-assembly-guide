@@ -4,6 +4,8 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- The player shows the same model of a 3MF as `check` reads, also when the file holds several models or its main model has an unusual
+  name or place. Some of these files did not open, or showed another model.
 - Mirrored parts of a GLB or 3MF are no longer drawn inside out. A GLB that keeps its positions between other values or as whole
   numbers (`KHR_mesh_quantization`) is drawn in its true shape, size and place.
 - Editor: what you type stays in its field until the guide has it. A text in two languages no longer jumps to the other one when you

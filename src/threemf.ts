@@ -2,7 +2,7 @@
  * What a 3MF lays out: its named objects, each where the file puts it. One reading for the names, the draft, the check and
  * the converter; it needs no browser. The player draws with the loader of three.js, which follows the same places.
  */
-import { strFromU8 } from "fflate";
+import { strFromU8, strToU8, zipSync } from "fflate";
 import { Matrix4, Vector3 } from "three";
 import { GuideError } from "./format.js";
 
@@ -105,6 +105,49 @@ function mainOf(files: Files): string | undefined {
   return (
     models.find((f) => f.toLowerCase() === target) ?? models.find((f) => /^3D\/3dmodel\.model$/i.test(f)) ?? models[0]
   );
+}
+
+/** The main model, and every model that it takes objects from. */
+function usedIn(files: Files, main: string): string[] {
+  const used = new Set([main]);
+  for (const path of used) {
+    const xml = strFromU8(files[path]!);
+    for (const { tag } of [...tags(xml, "component"), ...tags(xml, "item")]) {
+      const other = attribute(tag, "p:path")?.replace(/^\//, "");
+      if (other !== undefined && files[other]) {
+        used.add(other);
+      }
+    }
+  }
+  return [...used];
+}
+/**
+ * A 3MF for the loader of three.js. That one takes the first relationship to any model for the main one, and reads only the last
+ * model that lies in 3D/ itself. A file in which this is not the model that `check` reads is packed again, with the usual names
+ * and without the models that nothing uses; every other file stays as it is.
+ */
+export function forLoader(bytes: Uint8Array, files: Files): Uint8Array {
+  const main = mainOf(files);
+  if (main === undefined) {
+    return bytes;
+  }
+  const [, ...others] = usedIn(files, main);
+  const first = [...tags(strFromU8(files[RELATIONS] ?? new Uint8Array()), "Relationship")]
+    .map(({ tag }) => attribute(tag, "Target") ?? "")
+    .find((target) => /\.model$/i.test(target));
+  const top = Object.keys(files).filter((f) => /^3D\/[^/]*\.model$/.test(f));
+  if (first === `/${main}` && top.at(-1) === main && others.every((f) => /^3D\/.*\/[^/]*\.model$/.test(f))) {
+    return bytes;
+  }
+  const out: Files = {
+    [RELATIONS]: strToU8('<Relationships><Relationship Target="/3D/3dmodel.model"/></Relationships>'),
+  };
+  // What others are put together from comes before them. The loader finds objects by their number alone, so the paths may change.
+  others.reverse().forEach((f, i) => {
+    out[`3D/Objects/${i}.model`] = files[f]!;
+  });
+  out["3D/3dmodel.model"] = files[main]!;
+  return zipSync(out, { level: 0 });
 }
 
 /** The units a 3MF may be in, in millimetres. */
