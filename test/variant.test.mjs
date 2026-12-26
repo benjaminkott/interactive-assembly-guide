@@ -175,3 +175,26 @@ test("equal parts that a size does not have are left out, and the next one takes
     ],
   );
 });
+test("a size gives a part a file in place of its box, or a box in place of its file", () => {
+  const box = [
+    [0, 0, 0],
+    [1, 1, 1],
+  ];
+  const own = (part, ...changes) =>
+    parseGuide(
+      {
+        format: "assembly-guide",
+        version: 1,
+        title: "T",
+        variants: ["s", "m"],
+        parts: { a: part },
+        changes: changes.map((a) => ({ for: ["m"], parts: { a } })),
+        steps: [{ title: "x", show: ["a"] }],
+      },
+      "m",
+    ).parts.a;
+  assert.deepEqual(own({ box, color: "#112233" }, { file: "a.stl" }), { file: "a.stl", color: "#112233" });
+  assert.deepEqual(own({ file: "a.stl" }, { box }), { box });
+  assert.deepEqual(own({ box }, { file: "a.stl" }, { box }), { box });
+  assert.deepEqual(own({ box }, { name: "A" }), { box, name: "A" });
+});

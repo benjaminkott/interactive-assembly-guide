@@ -44,6 +44,12 @@ export function matches(pattern: string, name: string): boolean {
 const without = <T extends object, K extends string>(o: T, ...keys: K[]) =>
   Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k as K))) as Omit<T, K>;
 
+/** A part with what a size changes about it. It has either a file or a box: the one that is named takes the other's place. */
+const over = (part: WrittenPart, change: Partial<WrittenPart>): WrittenPart => ({
+  ...(change.file ? without(part, "box") : change.box ? without(part, "file") : part),
+  ...change,
+});
+
 /** The keys that tools have put there for themselves. */
 const toolKeys = (of: object): string[] => Object.keys(of).filter((key) => key.startsWith("x-"));
 
@@ -74,6 +80,7 @@ export const takenBy = (
   part.object && !part.box && (part.file === undefined || part.file === model) ? part.object : undefined;
 
 type Step = WrittenGuide["steps"][number];
+type WrittenPart = NonNullable<WrittenGuide["parts"]>[string];
 type WrittenMove = NonNullable<Step["moves"]>[number];
 type WrittenTrack = NonNullable<WrittenMove["with"]>[number];
 
@@ -267,14 +274,16 @@ export function settle(
   const parts = Object.fromEntries(
     Object.entries(guide.parts ?? {}).map(([id, p]) => {
       const more = changes.flatMap(([c, path]) =>
-        c.parts && Object.hasOwn(c.parts, id) ? [[c.parts[id]!, [...path, "parts", id]] as [object, Path]] : [],
+        c.parts && Object.hasOwn(c.parts, id)
+          ? [[c.parts[id]!, [...path, "parts", id]] as [Partial<WrittenPart>, Path]]
+          : [],
       );
       return [
         id,
-        comes(Object.assign({}, p, ...more.map(([own]) => own)) as typeof p, [
-          ...keysAt(p, ["parts", id]),
-          ...more.flatMap(([own, path]) => keysAt(own, path)),
-        ]),
+        comes(
+          more.reduce((was, [own]) => over(was, own), { ...p }),
+          [...keysAt(p, ["parts", id]), ...more.flatMap(([own, path]) => keysAt(own, path))],
+        ),
       ];
     }),
   );

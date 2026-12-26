@@ -411,3 +411,28 @@ test("many parts may come together where the new ones have a line round them", (
   assert.ok(said(steps).some((s) => s.includes("more than two hands")));
   assert.deepEqual(said(steps, { outline: "new" }), []);
 });
+test("a part, a group or a pose under the name of a text is no text in a language", () => {
+  const box = [
+    [0, 0, 0],
+    [1, 1, 1],
+  ];
+  const title = { en: "x", de: "y" };
+  const steps = [{ title, text: title, show: ["a", "b", "c"] }];
+  const keys = ["text", "name", "title", "intro", "do", "end", "chapter"];
+  const context = { kind: "context", color: "#112233" };
+  assert.doesNotMatch(
+    about(steps, { parts: Object.fromEntries(keys.map((key) => [key, { ...context, file: "a.stl" }])) }),
+    /no text in/,
+  );
+  assert.doesNotMatch(
+    about(steps, { groups: Object.fromEntries(keys.map((key) => [key, { name: "G", parts: ["a", "b"] }])) }),
+    /no text in/,
+  );
+  // Their own names are texts all the same, also of a part called "parts".
+  for (const key of ["text", "parts"]) {
+    assert.match(
+      about(steps, { parts: { [key]: { ...context, box, name: { en: "only" } } } }),
+      new RegExp(`parts\\.${key}\\.name: no text in de`),
+    );
+  }
+});

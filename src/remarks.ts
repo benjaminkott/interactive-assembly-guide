@@ -595,7 +595,10 @@ function unclear(guide: Guide, points: Map<string, ArrayLike<number>>, color: (p
 }
 
 const TEXTS = new Set(["title", "intro", "text", "name"]);
-function collect(value: unknown, where: Path, out: [Path, GuideText][]): void {
+/** What holds things under names of the author's own; such a name may be "text" too. */
+const KEYED = new Set(["parts", "groups", "points", "set"]);
+/** `named` says that the keys of `value` are such names. */
+function collect(value: unknown, where: Path, out: [Path, GuideText][], named = false): void {
   if (typeof value !== "object" || value === null) {
     return;
   }
@@ -603,6 +606,7 @@ function collect(value: unknown, where: Path, out: [Path, GuideText][]): void {
     const key = Array.isArray(value) ? Number(k) : k;
     const at = [...where, key];
     const plain =
+      !named &&
       typeof v === "object" &&
       v !== null &&
       !Array.isArray(v) &&
@@ -618,7 +622,7 @@ function collect(value: unknown, where: Path, out: [Path, GuideText][]): void {
     ) {
       out.push([at, v as GuideText]);
     } else {
-      collect(v, at, out);
+      collect(v, at, out, !named && !Array.isArray(v) && KEYED.has(k));
     }
   }
 }

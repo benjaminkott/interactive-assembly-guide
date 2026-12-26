@@ -351,3 +351,46 @@ test("what a step brings is what it moves, but not the base it lays down first",
     [["b"], ["c"], [], ["a"]],
   );
 });
+test("a part that a group reaches twice moves once", () => {
+  const half = { turn: { axis: [0, 0, 1], degrees: 90, at: [0, 0, 0] } };
+  const steps = [
+    { title: "x", moves: [{ what: "all", from: [0, 0, 50] }] },
+    { title: "y", moves: [{ what: "all", from: half }] },
+  ];
+  for (const groups of [
+    { all: { parts: ["a", "drawer"] }, drawer: { parts: ["b", "a"] } },
+    { all: { parts: ["b", "a", "a"] } },
+  ]) {
+    const t = make(steps, groups);
+    assert.deepEqual(at(t, 0, 0, "a"), [0, 0, 50]);
+    assert.deepEqual(at(t, 1, 0, "a", [10, 0, 0]), [0, 10, 0]);
+    assert.deepEqual(at(t, 1, 0, "b", [10, 0, 0]), [0, 10, 0]);
+  }
+  const t = make(steps, { all: { parts: ["a", "drawer"] }, drawer: { parts: ["b", "a"] } });
+  assert.deepEqual(t.members("all"), ["a", "b"]);
+});
+test("of two groups with the same parts the outer one carries, whatever else has moved", () => {
+  const quarter = { turn: { axis: [0, 0, 1], degrees: 90, at: [0, 0, 0] } };
+  const groups = {
+    all: { parts: ["a", "drawer"] },
+    drawer: { parts: ["b", "a"] },
+    other: { parts: ["c", "d"] },
+  };
+  const set = { drawer: [10, 0, 0], other: [0, 0, 5], all: quarter };
+  const names = Object.keys(set);
+  for (const order of names.flatMap((x) => names.filter((y) => y !== x).map((y) => [x, y]))) {
+    const all = [...order, ...names.filter((n) => !order.includes(n))];
+    const t = new Timeline(
+      parseGuide({
+        format: "assembly-guide",
+        version: 1,
+        title: "T",
+        groups,
+        steps: [{ title: "x", set: Object.fromEntries(all.map((n) => [n, set[n]])), show: ["a", "b", "c", "d"] }],
+      }),
+      new Set(["a", "b", "c", "d"]),
+      100,
+    );
+    assert.deepEqual(at(t, 0, 0, "a"), [0, 10, 0], all.join());
+  }
+});

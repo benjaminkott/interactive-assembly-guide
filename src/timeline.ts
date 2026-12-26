@@ -5,6 +5,7 @@ import { matrix, on, piecesOf, type Piece, type Place } from "./turning.js";
 import { cableOf, hands, stood, type Cable, type End, type Phases } from "./wires.js";
 import { endLength, FINISHED, LIT, LOOK_UP, TABLE } from "./ending.js";
 import { chapterOf, type Guide, type Leg, type Move, type Pose, type Track, type View } from "./format.js";
+import { partsOf } from "./variant.js";
 
 export type { Place } from "./turning.js";
 /** Where a part is; a part that bends is bent first and then put there. */
@@ -737,9 +738,9 @@ export class Timeline {
     );
   }
 
+  /** The parts that something is made of, each once, in the order the guide names them. */
   members(name: string): string[] {
-    const group = this.guide.groups && Object.hasOwn(this.guide.groups, name) ? this.guide.groups[name] : undefined;
-    return group ? group.parts.flatMap((n) => this.members(n)) : this.parts.has(name) ? [name] : [];
+    return partsOf(this.guide, [name]).filter((n) => this.parts.has(n));
   }
 
   /** The stages of what moves along stop with those of the `main` one. */
@@ -951,17 +952,17 @@ export class Timeline {
     return this.compose(first);
   }
 
-  /** 1 for a group that holds the other one, or the part: both may have the same parts, and the outer one carries. */
-  private above(a: string, b: string): number {
-    const inside = (this.guide.groups && Object.hasOwn(this.guide.groups, a) && this.guide.groups[a]!.parts) || [];
-    return inside.some((n) => n === b || this.above(n, b)) ? 1 : 0;
+  /** How many groups are inside each other in it. Two may have the same parts, and then the outer one carries. */
+  private depth(name: string): number {
+    const { groups = {} } = this.guide;
+    return Object.hasOwn(groups, name) ? 1 + Math.max(0, ...groups[name]!.parts.map((n) => this.depth(n))) : 0;
   }
   private outerFirst(
     places: Map<string, Place>,
   ): { name: string; members: string[]; m: Matrix4; bent: Bent | undefined }[] {
     return [...places]
       .map(([name, p]) => ({ name, members: this.members(name), m: matrix(p), bent: p.bent }))
-      .sort((a, b) => b.members.length - a.members.length || this.above(b.name, a.name) - this.above(a.name, b.name));
+      .sort((a, b) => b.members.length - a.members.length || this.depth(b.name) - this.depth(a.name));
   }
   private compose(places: Map<string, Place>, only: Iterable<string> = this.parts): Map<string, Stand> {
     const out = new Map([...only].map((n) => [n, new Stand()]));

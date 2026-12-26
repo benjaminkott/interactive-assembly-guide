@@ -368,3 +368,12 @@ test("a model file of another kind is told apart from a path that leads elsewher
   assert.match(said("../chair.3mf"), /a file is a relative path/);
   assert.match(said("/chair.obj"), /a file is a relative path/);
 });
+test("a text of another country goes before English", () => {
+  assert.equal(say({ en: "Hook", "de-AT": "Haken" }, "de-DE"), "Haken");
+  assert.equal(say({ en: "Hook", "de-AT": "Haken" }, "de"), "Haken");
+  assert.equal(say({ en: "Hook", "de-AT": "Haken" }, "DE-de"), "Haken");
+  assert.equal(say({ "de-CH": "first", "de-AT": "second", en: "Hook" }, "de-DE"), "first");
+  assert.equal(say({ "de-CH": "other", de: "base", "de-AT": "exact" }, "de-AT"), "exact");
+  assert.equal(say({ "de-CH": "other", de: "base", en: "Hook" }, "de-AT"), "base");
+  assert.equal(say({ "de-AT": "Haken", en: "Hook" }, "fr-FR"), "Hook");
+});

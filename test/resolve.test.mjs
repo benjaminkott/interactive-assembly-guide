@@ -227,7 +227,7 @@ test("a point may stand wherever the schema says so, in every such key", () => {
   // Every key that takes a place is written once with a name, found by walking the schema itself.
   const turn = { axis: "p", degrees: 90, at: "p" };
   const g = guide({
-    points: { p: [1, 2, 3] },
+    points: { p: [1, 2, 3], q: [1, 2, 9], r: [1, 8, 9] },
     parts: {
       a: { box: ["p", "p"], explode: "p", down: "p", pins: [{ names: ["1", "2"], at: "p", by: "p", out: "p" }] },
       b: box,
@@ -243,7 +243,7 @@ test("a point may stand wherever the schema says so, in every such key", () => {
           { what: "a", legs: [{ by: "p", turn }], end: "glue", glue: { line: ["p", "p"] } },
           {
             what: "a",
-            bend: { line: ["p", "p"], from: [{ line: ["p", "p"], move: "p" }] },
+            bend: { line: ["p", "q", "r"], from: [{ line: ["p", "q", "r"], move: "p" }] },
             again: [{ what: "b", from: "p" }],
           },
           { wire: { from: "p", to: "a.1", color: "red" } },
@@ -254,7 +254,7 @@ test("a point may stand wherever the schema says so, in every such key", () => {
   const own = resolveGuide(g);
   assert.deepEqual(lines(own.problems), []);
   const text = JSON.stringify(own.guide);
-  assert.equal(text.match(/"p"/g).length, 1, "the mark's text stays");
+  assert.equal(text.match(/"[pqr]"/g).length, 1, "the mark's text stays");
   // And every key the schema marks is among those above, so that a new one is not forgotten here.
   const named = new Set();
   const walk = (schema, key) => {
@@ -298,4 +298,54 @@ test("the examples have no problems, and resolving needs neither a page nor thre
     Object.keys(metafile.inputs).filter((file) => /node_modules\/(?!zod\/)/.test(file)),
     [],
   );
+});
+test("a bend that no part can follow is told at its place", () => {
+  const bent = [
+    [0, 0, 0],
+    [0, 0, 10],
+    [0, 10, 10],
+  ];
+  const straight = [
+    [0, 0, 0],
+    [0, 0, 20],
+  ];
+  const told = (
+    bend,
+    moves = [
+      { what: "b", from: [0, 0, 9] },
+      { what: "a", bend },
+    ],
+  ) => {
+    const g = guide({ steps: [{ title: "w" }, { title: "x", moves }] });
+    const all = lines(problemsOf(g));
+    assert.deepEqual(lines(resolveGuide(g).problems), all);
+    return all;
+  };
+  const at = 'steps.1.moves.1.bend: "a": ';
+  const nowhere = [
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  const noLength = `${at}a line of bend has no length: all its points are in one place`;
+  assert.deepEqual(told({ line: bent, from: [{ line: nowhere }] }), [noLength]);
+  assert.deepEqual(told({ line: nowhere, from: [{ line: bent }] }), [noLength]);
+  const hair = [
+    [0, 0, 0],
+    [0.005, 0, 0],
+  ];
+  assert.deepEqual(told({ line: bent, from: [{ line: hair }] }), [noLength]);
+  assert.deepEqual(told({ line: straight, from: [{ slide: 4 }] }), [
+    `${at}the lines of bend are all straight; use from, legs or path`,
+  ]);
+  const aside = [
+    [0, 0, 0],
+    [5, 0, 20],
+  ];
+  const plane = `${at}the lines of bend do not lie in one plane`;
+  assert.deepEqual(told({ line: bent, from: [{ line: aside }] }), [plane]);
+  assert.deepEqual(told({ line: bent, from: [{ line: straight }] }), []);
+  const beside = [
+    { what: "b", from: [0, 0, 9], with: [{ what: "a", bend: { line: bent, from: [{ line: nowhere }] } }] },
+  ];
+  assert.deepEqual(told(null, beside), [noLength.replace("moves.1.bend", "moves.0.with.0.bend")]);
 });

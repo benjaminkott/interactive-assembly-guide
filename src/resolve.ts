@@ -1,6 +1,15 @@
 /** A guide for one size and one way of each choice, and everything that is wrong with it. Needs neither a page nor the drawing. */
+import { planeOf } from "./bend-lines.js";
 import { lostSteps, picksOf, someAnswers } from "./choices.js";
-import { readGuide, unknownKeys, unknownNames, variantsOf, type Guide, type WrittenGuide } from "./format.js";
+import {
+  readGuide,
+  unknownKeys,
+  unknownNames,
+  variantsOf,
+  type Guide,
+  type Track,
+  type WrittenGuide,
+} from "./format.js";
 import { GuideError, once, Problem, type Path } from "./problem.js";
 import { clashes, placeOf, settle } from "./variant.js";
 
@@ -80,6 +89,26 @@ function names(guide: Guide, objects: Objects, missing?: Set<string>): Problem[]
   return model ? [...problems, ...unknownNames(guide, model)] : problems;
 }
 
+/** Movements that bend along lines a part cannot follow. */
+function unbendable(guide: Guide): Problem[] {
+  return guide.steps.flatMap((step, i) =>
+    (step.moves ?? []).flatMap((move, k) => {
+      const at: Path = ["steps", i, "moves", k];
+      const tracks: [Pick<Track, "what" | "bend">, Path][] = [
+        [move, at],
+        ...(move.with ?? []).map((t, n): [Track, Path] => [t, [...at, "with", n]]),
+        ...(move.again ?? []).map((t, n): [Track, Path] => [t, [...at, "again", n]]),
+      ];
+      return tracks.flatMap(([t, path]) => {
+        const plane = t.bend && planeOf(t.bend);
+        return typeof plane === "string"
+          ? [new Problem(placeOf(guide, [...path, "bend"]), `"${t.what}": ${plane}`, "format")]
+          : [];
+      });
+    }),
+  );
+}
+
 /** What only shows once the choices are made: steps nobody ever sees, and answers that leave no step. */
 function answers(guide: Guide): Problem[] {
   const problems: Problem[] = [];
@@ -107,7 +136,7 @@ export function resolveGuide(
     const written = readGuide(data);
     problems.push(...unknownKeys(data));
     const open = settle(written, options.variant);
-    problems.push(...open.problems);
+    problems.push(...open.problems, ...unbendable(open.guide));
     if (!open.guide.choices) {
       problems.push(...clashes(open.guide));
     }
@@ -160,6 +189,7 @@ export function problemsOf(data: unknown, options: { variant?: string; objects?:
     if (!own.length) {
       own.push(...answers(guide));
     }
+    own.push(...unbendable(guide));
     if (options.objects && (options.variant === undefined || variant === options.variant)) {
       const needed = options.variant !== undefined || variant === all[0];
       own.push(...names(guide, options.objects, needed ? undefined : missing));

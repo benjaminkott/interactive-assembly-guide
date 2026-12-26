@@ -18,6 +18,12 @@ What changed for people who use the package, newest first. An alpha version can 
 - When a draft moves a part through another, `new` points to the step and move to correct. The warning in the guide names both parts.
 - TypeScript projects can import the player in strict mode without installing the types for three.js separately.
 - The package includes all four model files for the shelf hook. You can try the commands with it before making your own guide.
+- A part that a group names twice, itself and through another group, moves once with it. It went twice as far, or turned twice.
+- A reader of `de-DE` sees a text that is given in `de-AT`. The controls were German already, but the text was English.
+- `check` names the step and movement of a `bend` whose lines are all straight, do not lie in one plane or have no length. A line without
+  length stopped the player with an error that said nothing.
+- A size can give a part a `file` in place of its `box`, or a `box` in place of its `file`. The box was shown in both cases.
+- `check` no longer misses a language in parts and groups that are called `text`, `name`, `title` or `intro`.
 
 ## 0.1.0-alpha.8
 

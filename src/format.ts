@@ -997,10 +997,15 @@ export function languages(guide: Guide): Set<string> {
     texts.flatMap((t) => (t && typeof t === "object" ? Object.keys(t) : [])).map((l) => l.split("-")[0]!.toLowerCase()),
   );
 }
-/** A text in the wanted language, else its base language, else English, else the first there is. */
+/** A text in the wanted language, else its base language, else that of another country, else English, else the first there is. */
 export function say(value: GuideText | undefined, language: string): string {
   if (value === undefined || typeof value === "string") {
     return value ?? "";
   }
-  return value[language] ?? value[language.split("-")[0]!] ?? value.en ?? Object.values(value)[0] ?? "";
+  const baseOf = (l: string) => l.split("-")[0]!.toLowerCase();
+  const base = baseOf(language);
+  const near = Object.keys(value).find((l) => baseOf(l) === base);
+  return (
+    value[language] ?? value[base] ?? (near === undefined ? value.en : value[near]) ?? Object.values(value)[0] ?? ""
+  );
 }

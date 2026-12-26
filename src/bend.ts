@@ -1,5 +1,6 @@
 /** Parts that bend on their way: a roller fed round a corner, a strip printed flat. Lengths along the line stay what they are. */
 import { Box3, Vector3, type BufferAttribute } from "three";
+import { EPS, linesOf, planeOf } from "./bend-lines.js";
 import { GuideError, type Bend } from "./format.js";
 
 /** A straight or turning piece of a line: its length, and its direction at both ends. */
@@ -43,7 +44,6 @@ export interface Coords {
 }
 
 const FINE = (2 * Math.PI) / 180;
-const EPS = 1e-4;
 /** mm between the ends of a line that count as a ring. */
 const CLOSED = 0.5;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -157,24 +157,16 @@ export class Bends {
   private closed: boolean;
 
   constructor(bend: Bend, what: string) {
-    const lines = [bend.line, ...bend.from.map((f) => f.line ?? bend.line)].map((l) => l.map((p) => new Vector3(...p)));
+    const plane = planeOf(bend);
+    if (typeof plane === "string") {
+      throw new GuideError([`"${what}": ${plane}`]);
+    }
+    const lines = linesOf(bend).map((l) => l.map((p) => new Vector3(...p)));
     const first = lines[0]!;
-    const steps = lines.flatMap((l) => l.slice(1).map((p, i) => p.clone().sub(l[i]!))).filter((d) => d.length() > EPS);
-    const u = steps[0]?.normalize();
-    const n = steps
-      .map((d) => d.clone().cross(u!).negate())
-      .find((c) => c.length() > EPS)
-      ?.normalize();
-    if (!u || !n) {
-      throw new GuideError([`"${what}": the lines of bend are all straight; use from, legs or path`]);
-    }
-    if (lines.some((l) => l.some((p) => Math.abs(p.clone().sub(first[0]!).dot(n)) > 0.01))) {
-      throw new GuideError([`"${what}": the lines of bend do not lie in one plane`]);
-    }
     this.origin = first[0]!;
-    this.u = u;
-    this.n = n;
-    this.v = n.clone().cross(u);
+    this.u = new Vector3(...plane.u);
+    this.v = new Vector3(...plane.v);
+    this.n = new Vector3(...plane.n);
     const flats = lines.map((l) =>
       flat(
         l.map((p) => this.into(p)),
@@ -188,7 +180,7 @@ export class Bends {
         p.to += turn;
       }
     }
-    const keys = [bend.line, ...bend.from.map((f) => f.line ?? bend.line)].map((l) => JSON.stringify(l));
+    const keys = linesOf(bend).map((l) => JSON.stringify(l));
     this.home = curve(flats[0]!);
     this.closed = first.length > 3 && first[0]!.distanceTo(first.at(-1)!) < CLOSED;
     this.shapes = [
