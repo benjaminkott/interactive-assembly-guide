@@ -87,8 +87,15 @@ export class Shapes {
     return [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0];
   }
   frame(of: Value | number | undefined): Frame {
-    const a = this.text.args(of, "AXIS2_PLACEMENT_3D") ?? this.#need(of, "AXIS1_PLACEMENT");
-    return frame(this.point(a[1]), a[2] ? this.direction(a[2]) : [0, 0, 1], a[3] ? this.direction(a[3]) : null);
+    const placement = this.text.args(of, "AXIS2_PLACEMENT_3D");
+    const a = placement ?? this.#need(of, "AXIS1_PLACEMENT");
+    const z: Vec = a[2] ? this.direction(a[2]) : [0, 0, 1];
+    let x = a[3] ? this.direction(a[3]) : null;
+    if (placement && !x) {
+      // STEP first_proj_axis projects world X onto the plane, or world Y when Z is parallel to X.
+      x = z[1] === 0 && z[2] === 0 ? [0, 1, 0] : [1, 0, 0];
+    }
+    return frame(this.point(a[1]), z, x);
   }
 
   curve(of: Value | number | undefined, depth = 0): Curve {

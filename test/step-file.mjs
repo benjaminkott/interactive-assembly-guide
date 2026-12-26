@@ -1,8 +1,8 @@
 /** Writes small STEP files for the tests: assemblies of blocks, made here, so that no foreign file is needed. */
 
 /**
- * `parts`: what there is, `{ name, blocks: [[from, to], …], color? }`, in the file's unit. `placed`: `[part, x, y, z, name?]`, a copy each, or
- * `{ name, placed: [...] }` for an assembly in the assembly. Without `placed` the first part stands alone.
+ * `parts`: what there is, `{ name, blocks: [[from, to], …], color? }`, in the file's unit. `placed`: `[part, x, y, z, name?, axis?, reference?]`, a copy each, or
+ * `{ name, placed: [...] }` for an assembly in the assembly. Use null for an omitted direction. Without `placed` the first part stands alone.
  */
 export function stepFile({ parts, placed, name = "Product", inches = false }) {
   const lines = [];
@@ -14,7 +14,8 @@ export function stepFile({ parts, placed, name = "Product", inches = false }) {
   const num = (x) => (Number.isInteger(x) ? `${x}.` : String(x));
   const point = (p) => add(`CARTESIAN_POINT('',${list(p.map(num))})`);
   const way = (p) => add(`DIRECTION('',${list(p.map(num))})`);
-  const frame = (at, z = [0, 0, 1], x = [1, 0, 0]) => add(`AXIS2_PLACEMENT_3D('',${point(at)},${way(z)},${way(x)})`);
+  const frame = (at, z = [0, 0, 1], x = [1, 0, 0]) =>
+    add(`AXIS2_PLACEMENT_3D('',${point(at)},${z ? way(z) : "$"},${x ? way(x) : "$"})`);
   const app = add("APPLICATION_CONTEXT('automotive design')");
   add(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,${app})`);
   const pc = add(`PRODUCT_CONTEXT('',${app},'mechanical')`);
@@ -114,10 +115,10 @@ export function stepFile({ parts, placed, name = "Product", inches = false }) {
   const assembly = (title, all) => {
     const own = all.map((x) =>
       Array.isArray(x)
-        ? { of: made.get(x[0]), at: x.slice(1, 4), name: x[4] ?? "" }
+        ? { of: made.get(x[0]), at: x.slice(1, 4), name: x[4] ?? "", axis: x[5], reference: x[6] }
         : { of: assembly(x.name, x.placed), at: [0, 0, 0], name: x.name },
     );
-    const frames = own.map(({ at }) => frame(at));
+    const frames = own.map(({ at, axis, reference }) => frame(at, axis, reference));
     const whole = product(title, frames, "SHAPE_REPRESENTATION");
     own.forEach(({ of, name: called }, i) => {
       const use = add(

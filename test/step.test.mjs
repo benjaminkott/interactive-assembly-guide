@@ -56,6 +56,50 @@ const json = (glb) =>
       .toString(),
   );
 
+test("omitted STEP directions keep copies on their intended axes after conversion", async () => {
+  const file = stepFile({
+    parts: [
+      {
+        name: "Rail",
+        blocks: [
+          [
+            [0, 0, 0],
+            [40, 10, 5],
+          ],
+        ],
+      },
+    ],
+    placed: [
+      ["Rail", 10, 20, 30, "", null, null],
+      ["Rail", 60, 20, 30, "", [1, 0, 0], null],
+      ["Rail", 80, 20, 30, "", [0, 0, 1], [0, 1, 0]],
+    ],
+  });
+  const made = await readStep(file);
+  const bodies = await bodiesOf("rails.glb", made.glb);
+  assert.deepEqual(made.left, []);
+  assert.deepEqual(
+    bodies.map(({ points }) => [0, 1, 2].map((k) => extent(points, k))),
+    [
+      [
+        [10, 50],
+        [20, 30],
+        [30, 35],
+      ],
+      [
+        [60, 65],
+        [20, 60],
+        [30, 40],
+      ],
+      [
+        [70, 80],
+        [20, 60],
+        [30, 35],
+      ],
+    ],
+  );
+});
+
 test("every solid becomes a named part at its place, a repeated one with one shape", async () => {
   const made = await readStep(stepFile(stool));
   const bodies = await bodiesOf("a.glb", made.glb);
