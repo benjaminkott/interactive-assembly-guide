@@ -1,13 +1,13 @@
 /**
  * Writes the plate and the two screws of examples/shelf-hook, and moves the lugs and the collar in hook.stl. Run it with
- * `node scripts/example-shelf-hook.mjs`. The plate is 32 x 5 x 68 mm, its back lies at y = 0 against the shelf.
+ * `node scripts/example-shelf-hook.mjs` after a build. The plate is 32 x 5 x 68 mm, its back lies at y = 0 against the shelf.
  *
  * The hook goes in with its two lugs level, through the slot. Behind the slot there is a pocket, open to the back, in which the
  * lugs turn upright: it has only the two quarters that they pass, so its ends stop them. A bump on its floor makes the click.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2, Vector3 } from "three";
-import { woodScrew } from "./screws.mjs";
+import { hardware } from "./hardware.mjs";
 import { placed } from "./solids.mjs";
 
 /** How far a part that moves stays away from the plate. */
@@ -18,6 +18,12 @@ const LUG = { front: -3.2, half: 2.2, reach: 9 };
 const FLOOR = LUG.front - PLAY;
 const SLOT = { half: 2.5, round: 4.5, reach: 10 };
 const SCREWS = [-22, 22];
+/**
+ * The hole for a screw: 8.4 mm wide at the front for the head of 8, then a cone of 90 degrees down to 4.4. The head lies on the
+ * cone, 0.4 mm below the front.
+ */
+const HOLE = { head: 4.2, thread: 2.2, cone: FRONT + 0.35 };
+const HEAD = FRONT + 0.4;
 
 const rad = Math.PI / 180;
 const on = (r, degrees) => [r * Math.cos(degrees * rad), r * Math.sin(degrees * rad)];
@@ -90,14 +96,16 @@ const wall = (a, ya, b, yb, inwards) =>
   });
 
 const edge = bump(-16, 16, -34, 34);
-const heads = SCREWS.map((z) => circle(4.42, z));
-const holes = SCREWS.map((z) => circle(2.2, z));
+const heads = SCREWS.map((z) => circle(HOLE.head, z));
+const holes = SCREWS.map((z) => circle(HOLE.thread, z));
 face(edge, [slot, ...heads], FRONT, -1);
 face(edge, [pocket, ...holes], 0, 1);
 wall(edge, FRONT, edge, 0, false);
 heads.forEach((head, i) => {
-  wall(head, FRONT, holes[i], -2.4, true);
-  wall(holes[i], -2.4, holes[i], 0, true);
+  const end = HOLE.cone + HOLE.head - HOLE.thread;
+  wall(head, FRONT, head, HOLE.cone, true);
+  wall(head, HOLE.cone, holes[i], end, true);
+  wall(holes[i], end, holes[i], 0, true);
 });
 wall(slot, FRONT, slot, FLOOR, true);
 wall(pocket, FLOOR, pocket, 0, true);
@@ -127,11 +135,10 @@ const stl = (points) => {
 };
 writeFileSync(new URL("plate.stl", folder), stl(out));
 
-/** They stand in the plate, their heads a little below its front and their tips in the shelf. */
-const TIP = 15;
-const screw = woodScrew({ long: 19.4, r: 2, pitch: 1.8, head: [4, 2.4] });
+// The screws are 20 mm long: their tips are 15.4 mm deep in the shelf.
+const screw = await hardware("countersunk-chipboard-screw-4x20");
 ["bottom", "top"].forEach((name, i) => {
-  const points = placed(screw, [0, TIP, SCREWS[i]], [0, -1, 0], [1, 0, 0]);
+  const points = placed(screw, [0, HEAD + 20, SCREWS[i]], [0, -1, 0], [1, 0, 0]);
   writeFileSync(new URL(`screw-${name}.stl`, folder), stl(points));
 });
 
