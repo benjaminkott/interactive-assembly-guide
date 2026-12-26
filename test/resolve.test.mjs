@@ -229,7 +229,7 @@ test("a point may stand wherever the schema says so, in every such key", () => {
   const g = guide({
     points: { p: [1, 2, 3] },
     parts: {
-      a: { box: ["p", "p"], explode: "p", pins: [{ names: ["1", "2"], at: "p", by: "p", out: "p" }] },
+      a: { box: ["p", "p"], explode: "p", down: "p", pins: [{ names: ["1", "2"], at: "p", by: "p", out: "p" }] },
       b: box,
     },
     wires: [{ from: "a.1", to: "p", via: ["p"], color: "red" }],
@@ -272,7 +272,7 @@ test("a point may stand wherever the schema says so, in every such key", () => {
   walk(guideSchema, "");
   assert.deepEqual(
     [...named].sort(),
-    ["at", "axis", "box", "by", "explode", "from", "line", "move", "out", "path", "set", "to", "via"].sort(),
+    ["at", "axis", "box", "by", "down", "explode", "from", "line", "move", "out", "path", "set", "to", "via"].sort(),
   );
 });
 test("the examples have no problems, and resolving needs neither a page nor three.js", async () => {

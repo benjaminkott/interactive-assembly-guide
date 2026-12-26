@@ -923,6 +923,12 @@ export class Timeline {
   }
   private putOn = new Map<number, ReadonlySet<string>>();
 
+  /** The side the guide lays a piece on: a group's own word goes before that of its parts. */
+  down(piece: string, parts: string[]): [number, number, number] | undefined {
+    const { groups = {}, parts: own = {} } = this.guide;
+    const said = Object.hasOwn(groups, piece) ? groups[piece]!.down : undefined;
+    return said ?? parts.map((n) => own[n]?.down).find((d) => d !== undefined);
+  }
   /** The product's pieces as one holds them: the smallest groups that move, and the parts that never do. */
   pieces(): string[] {
     const all = [...new Set(this.steps.flatMap((_, i) => this.moved(i)))].map((name) => ({

@@ -1,118 +1,293 @@
 /** All parts laid out on a table, at their true size and in their true number, and the way from there into the product. */
 import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+import { ConvexHull } from "three/addons/math/ConvexHull.js";
 import type { Bent } from "./bend.js";
 import { bodies } from "./shells.js";
 import { GATHER } from "./ending.js";
 import { Stand } from "./timeline.js";
 
-/** A part as the table needs it: its points, and the boxes of the bodies it is made of. `bent` is the shape it has before it is built in. */
+/**
+ * A part as the table needs it: its points, and the boxes of the bodies it is made of. `index` says which points make
+ * its triangles; without it, every three do. `bent` is the shape it has before it is built in.
+ */
 export interface Loose {
   name: string;
   points: ArrayLike<number>;
   shells: Box3[];
   bent: Bent | null;
+  index?: ArrayLike<number> | null;
+  color?: string;
 }
-/** Something to lay down: what it is alike with, and the room it takes. */
+/** What the hands take, and the side of it that lies on the table where the guide says so: a direction in the product. */
+export interface Taken {
+  parts: Loose[];
+  down?: Vector3 | null;
+}
+/** Something to lay down: what it is alike with, its look among those, and the room it takes. */
 export interface Lying {
   id: string;
-  kind: string;
+  kind: number;
+  look?: string;
   box: Box3;
 }
 
-/** How something lies: what is tall or stands on its edge lies down, and the long side goes across. */
-export function straight(points: Vector3[]): Matrix4 {
-  const size = new Box3().setFromPoints(points).getSize(new Vector3());
-  const down = new Matrix4();
-  if (size.z > 1.5 * Math.max(size.x, size.y) || (size.y < size.z / 3 && size.y <= size.x)) {
-    down.makeRotationX(-Math.PI / 2);
-  } else if (size.x < size.z / 3) {
-    down.makeRotationY(Math.PI / 2);
+/** What turns a direction down to the table. */
+function lower(down: Vector3): Matrix4 {
+  const own = down.clone().normalize();
+  // Turned right over, the long side that goes across still does.
+  return own.z > 0.999
+    ? new Matrix4().makeRotationX(Math.PI)
+    : new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(own, new Vector3(0, 0, -1)));
+}
+
+interface Side {
+  /** Out of the part. */
+  way: Vector3;
+  area: number;
+}
+/** The flat sides of a hull: its triangles of one direction together. */
+function sidesOf(hull: ConvexHull): Side[] {
+  const sides: (Side & { sum: Vector3 })[] = [];
+  for (const { normal, area } of [...hull.faces].sort((a, b) => b.area - a.area)) {
+    let side = sides.find((s) => s.way.dot(normal) > 0.9995);
+    if (!side) {
+      sides.push((side = { way: normal.clone(), area: 0, sum: new Vector3() }));
+    }
+    side.area += area;
+    side.sum.addScaledVector(normal, area);
   }
-  const laid = points.map((p) => p.clone().applyMatrix4(down));
+  return sides.map(({ sum, area }) => ({ way: sum.normalize(), area }));
+}
+
+/**
+ * The side a part lies on by itself, as it comes off a printer: its largest flat one. Among sides about as large it is
+ * the closed one, so that openings and what stands out look up, and then the one that is down in the product. None
+ * where the part would stand like a tower, or is round. `faces` are its triangles, three points each.
+ */
+export function flatSide(hull: ConvexHull, points: Vector3[], faces: Vector3[]): Vector3 | null {
+  const all = sidesOf(hull);
+  const reach = (way: Vector3) => points.reduce((most, p) => Math.max(most, p.dot(way)), -Infinity);
+  const shadow = (way: Vector3) => all.reduce((sum, s) => sum + s.area * Math.max(0, s.way.dot(way)), 0);
+  const sides = all.filter(({ way, area }) => {
+    const height = reach(way) + reach(way.clone().negate());
+    return height <= 1.7 * Math.sqrt(area) && area >= 0.3 * shadow(way);
+  });
+  const largest = Math.max(...sides.map((s) => s.area));
+  const a = new Vector3();
+  const b = new Vector3();
+  /** How much of what is seen from a side touches the table there: of a cup's open side only the rim. */
+  const closed = ({ way, area }: Side) => {
+    const edge = reach(way) - 0.02 * Math.sqrt(area);
+    let sum = 0;
+    for (let i = 0; i < faces.length; i += 3) {
+      const [p, q, r] = [faces[i]!, faces[i + 1]!, faces[i + 2]!];
+      if (p.dot(way) > edge && q.dot(way) > edge && r.dot(way) > edge) {
+        sum += Math.max(0, a.subVectors(q, p).cross(b.subVectors(r, p)).dot(way)) / 2;
+      }
+    }
+    return Math.min(1, sum / shadow(way));
+  };
+  const near = sides
+    .filter((s) => s.area >= 0.7 * largest)
+    .map((s) => {
+      const other = all.find((o) => o.way.dot(s.way) < -0.9995);
+      return { way: s.way, firm: closed(s) - (other ? closed(other) : 0) };
+    });
+  const firmest = Math.max(...near.map((s) => s.firm));
+  // What is left alike is told apart by its direction, so that equal parts lie alike.
+  const rank = ({ way }: { way: Vector3 }) => -way.z + 0.1 * way.y + 0.01 * way.x;
+  return near.filter((s) => s.firm > firmest - 0.25).sort((x, y) => rank(y) - rank(x))[0]?.way ?? null;
+}
+
+/** How something lies that has no flat side, or bends: what is tall or stands on its edge lies down. */
+function fallen(points: Vector3[]): Matrix4 {
+  const size = new Box3().setFromPoints(points).getSize(new Vector3());
+  if (size.z > 1.5 * Math.max(size.x, size.y) || (size.y < size.z / 3 && size.y <= size.x)) {
+    return new Matrix4().makeRotationX(-Math.PI / 2);
+  }
+  return size.x < size.z / 3 ? new Matrix4().makeRotationY(Math.PI / 2) : new Matrix4();
+}
+
+/** Enough of the outermost points to find the flat sides by; a finely meshed ball has far too many. */
+function outermost(points: Vector3[]): Vector3[] {
+  const most = 1200;
+  if (points.length <= most) {
+    return points;
+  }
+  const box = new Box3().setFromPoints(points);
+  const cell = box.getSize(new Vector3()).length() / 400 || 1;
+  const cells = new Map<number, Vector3>();
+  for (const p of points) {
+    const [x, y, z] = [p.x - box.min.x, p.y - box.min.y, p.z - box.min.z].map((v) => Math.round(v / cell));
+    const key = (x! * 512 + y!) * 512 + z!;
+    if (!cells.has(key)) {
+      cells.set(key, p);
+    }
+  }
+  const few = [...cells.values()];
+  if (few.length <= most) {
+    return few;
+  }
+  // The farthest one each way, the ways spread evenly over a ball.
+  const out = new Set<Vector3>();
+  for (let i = 0; i < most; i++) {
+    const z = 1 - (2 * i + 1) / most;
+    const r = Math.sqrt(1 - z * z);
+    const x = r * Math.cos(i * 2.399963);
+    const y = r * Math.sin(i * 2.399963);
+    let far = -Infinity;
+    let best = few[0]!;
+    for (const p of few) {
+      const d = p.x * x + p.y * y + p.z * z;
+      if (d > far) {
+        far = d;
+        best = p;
+      }
+    }
+    out.add(best);
+  }
+  return [...out];
+}
+
+/** How something lies: on the side `down`, or else on its flat side where its `faces` are given; and the long side goes across. */
+export function straight(points: Vector3[], faces: Vector3[] | null = null, down: Vector3 | null = null): Matrix4 {
+  const hull = faces && points.length > 3 ? new ConvexHull().setFromPoints(outermost(points)) : null;
+  const corners = hull?.faces.length ? [...new Set(hull.faces.flatMap((f) => cornersOf(f)))] : points;
+  const side = down ?? (hull?.faces.length ? flatSide(hull, corners, faces!) : null);
+  const turned = side ? lower(side) : fallen(points);
+  const laid = corners.map((p) => p.clone().applyMatrix4(turned));
   const at = new Vector3();
   const look = (turn: number) => {
     const box = new Box3();
     const m = new Matrix4().makeRotationZ(turn);
-    let sum = 0;
     for (const p of laid) {
-      at.copy(p).applyMatrix4(m);
-      box.expandByPoint(at);
-      sum += at.y;
+      box.expandByPoint(at.copy(p).applyMatrix4(m));
     }
-    const wide = box.max.x - box.min.x;
-    const deep = box.max.y - box.min.y;
-    return { turn, wide, deep, lean: sum / laid.length - (box.min.y + box.max.y) / 2 };
+    return { turn, box, wide: box.max.x - box.min.x, deep: box.max.y - box.min.y };
   };
   let best: ReturnType<typeof look> | null = null;
-  for (let k = 0; k < 8; k++) {
-    const own = look((k * Math.PI) / 8);
-    if (own.wide >= own.deep * 0.999 && (!best || own.wide * own.deep < best.wide * best.deep * 0.99)) {
+  // The long edges are tried too: what is turned against the product's axes lies straight all the same.
+  const edges = (hull?.faces ?? [])
+    .flatMap((f) => cornersOf(f).map((p, i, own) => at.subVectors(own[(i + 1) % own.length]!, p).clone()))
+    .sort((a, b) => b.length() - a.length())
+    .slice(0, 12)
+    .map((e) => e.transformDirection(turned))
+    .filter((e) => Math.hypot(e.x, e.y) > 0.5 && Math.abs(e.x) > 1e-6)
+    .map((e) => -Math.atan(e.y / e.x));
+  const eighths = Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 8);
+  for (const [i, turn] of [...eighths, ...edges.flatMap((e) => [e, e + Math.PI / 2])].entries()) {
+    const own = look(turn);
+    const less = i < eighths.length ? 0.99 : 0.95;
+    if (own.wide >= own.deep * 0.999 && (!best || own.wide * own.deep < best.wide * best.deep * less)) {
       best = own;
     }
   }
   if (!best) {
-    return down;
+    return turned;
   }
   // Parts of one kind lie the same way round, a bow's belly to the back.
-  const turn = best.lean < -0.02 * best.deep ? best.turn + Math.PI : best.turn;
-  return new Matrix4().makeRotationZ(turn).multiply(down);
+  const m = new Matrix4().makeRotationZ(best.turn).multiply(turned);
+  const lean = points.reduce((sum, p) => sum + at.copy(p).applyMatrix4(m).y, 0) / points.length;
+  const over = lean - (best.box.min.y + best.box.max.y) / 2 < -0.02 * best.deep;
+  return over ? new Matrix4().makeRotationZ(Math.PI).multiply(m) : m;
+}
+function cornersOf(face: ConvexHull["faces"][number]): Vector3[] {
+  const out: Vector3[] = [];
+  let edge = face.edge;
+  do {
+    out.push(edge.head().point);
+    edge = edge.next;
+  } while (edge !== face.edge);
+  return out;
 }
 
-/** Lays things in rows round [0, 0], on the ground: those of one kind in a block, the deepest blocks at the back. */
+/**
+ * Lays things on the ground round [0, 0], to be read like a page: those of one kind in a block, the blocks in the order
+ * they are given, from the back left to the front right. The blocks of a row have their front edges in line.
+ */
 export function lay(items: Lying[], aspect: number): Map<string, Vector3> {
-  const kinds = new Map<string, (Lying & { size: Vector3 })[]>();
-  const sizeOf = (b: Box3) => b.getSize(new Vector3());
+  const kinds = new Map<number, (Lying & { size: Vector3 })[]>();
   for (const x of items) {
-    kinds.set(x.kind, [...(kinds.get(x.kind) ?? []), { ...x, size: sizeOf(x.box) }]);
+    kinds.set(x.kind, [...(kinds.get(x.kind) ?? []), { ...x, size: x.box.getSize(new Vector3()) }]);
   }
-  const all = [...kinds.values()];
-  const area = all.flat().reduce((sum, { size }) => sum + size.x * size.y, 0);
+  const area = [...kinds.values()].flat().reduce((sum, { size }) => sum + size.x * size.y, 0);
   const gap = 0.3 * Math.sqrt(area / items.length);
-  const blocks = all
-    .map((own) => {
-      const wide = Math.max(...own.map(({ size }) => size.x));
+  const between = 2 * gap;
+  const all = [...kinds.values()].map((own) => {
+    const looks = [...new Set(own.map((x) => x.look))];
+    return {
+      own: own.sort((a, b) => looks.indexOf(a.look) - looks.indexOf(b.look)),
+      wide: Math.max(...own.map(({ size }) => size.x)),
       // What stands up hides what lies behind it, so it gets room there.
-      const deep = Math.max(...own.map(({ size }) => size.y + Math.max(0, 0.75 * size.z - gap)));
-      const across = Math.max(1, Math.round(Math.sqrt(((own.length * (deep + gap)) / (wide + gap)) * 1.2)));
-      return {
-        own,
-        wide,
-        deep,
+      deep: Math.max(...own.map(({ size }) => size.y + Math.max(0, 0.75 * size.z - gap))),
+    };
+  });
+  type Block = (typeof all)[number] & { across: number; width: number; depth: number };
+  type Row = { width: number; depth: number; own: [number, Block][] };
+  /** The rows when none is wider than `most`, and equal parts go in lines one behind the other as far as `depth`. */
+  const rowsOf = (most: number, depth: number): Row[] => {
+    const rows: Row[] = [];
+    for (const kind of all) {
+      const { own, wide, deep } = kind;
+      const lines = Math.max(1, Math.floor((depth + gap) / (deep + gap) + 1e-6));
+      const fit = Math.max(1, Math.floor((most + gap) / (wide + gap) + 1e-6));
+      const across = Math.min(fit, Math.ceil(own.length / lines));
+      const block = {
+        ...kind,
         across,
-        width: Math.min(across, own.length) * (wide + gap) - gap,
+        width: across * (wide + gap) - gap,
         depth: Math.ceil(own.length / across) * (deep + gap) - gap,
       };
-    })
-    .sort((a, b) => b.depth - a.depth);
-  const between = 2 * gap;
-  const room = blocks.reduce((sum, b) => sum + (b.width + between) * (b.depth + between), 0);
-  const most = Math.max(...blocks.map((b) => b.width), Math.sqrt(room * aspect * 0.85));
-  const rows: { width: number; depth: number; own: [number, (typeof blocks)[number]][] }[] = [];
-  for (const block of blocks) {
-    let row = rows.find((r) => r.width + block.width <= most);
-    if (!row) {
-      rows.push((row = { width: 0, depth: block.depth, own: [] }));
+      let row = rows.at(-1);
+      if (!row || row.width + between + block.width > most * 1.0001) {
+        rows.push((row = { width: -between, depth: 0, own: [] }));
+      }
+      row.own.push([row.width + between, block]);
+      row.width += between + block.width;
+      row.depth = Math.max(row.depth, block.depth);
     }
-    row.own.push([row.width, block]);
-    row.width += block.width + between;
+    return rows;
+  };
+  const deepOf = (rows: Row[]) => rows.reduce((sum, r) => sum + r.depth + between, -between);
+  const least = Math.max(...all.map((k) => k.wide));
+  const side = Math.sqrt(area * aspect);
+  const depths = [...new Set(all.flatMap((k) => k.own.map((_, i) => (i + 1) * (k.deep + gap) - gap)))];
+  let rows: Row[] = [];
+  let best = Infinity;
+  // Of all these pages the one that is seen largest, rather with full lines.
+  for (let i = 0; i <= 40; i++) {
+    const most = Math.max(least, side * (0.8 + i * 0.06));
+    for (const depth of depths.length > 40
+      ? depths.filter((_, k) => k % Math.ceil(depths.length / 40) === 0)
+      : depths) {
+      const own = rowsOf(most, depth);
+      const ragged = own.flatMap((r) => r.own).filter(([, b]) => b.own.length % b.across).length;
+      const size = Math.max(Math.max(...own.map((r) => r.width)) / (aspect * 0.85), deepOf(own)) * (1 + 0.03 * ragged);
+      if (size < best * 0.999) {
+        best = size;
+        rows = own;
+      }
+    }
   }
   const out = new Map<string, Vector3>();
-  let back = (rows.reduce((sum, r) => sum + r.depth + between, 0) - between) / 2;
+  const left = -Math.max(...rows.map((r) => r.width)) / 2;
+  let back = deepOf(rows) / 2;
   for (const row of rows) {
-    const left = -(row.width - between) / 2;
+    const front = back - row.depth;
     for (const [from, { own, wide, deep, across }] of row.own) {
-      own.forEach(({ id, box, size }, i) =>
+      const lines = Math.ceil(own.length / across);
+      own.forEach(({ id, box }, i) =>
         out.set(
           id,
           new Vector3(
-            left + from + (i % across) * (wide + gap) + (wide - size.x) / 2 - box.min.x,
-            back - Math.floor(i / across) * (deep + gap) - deep - box.min.y,
+            left + from + (i % across) * (wide + gap) - box.min.x,
+            front + (lines - 1 - Math.floor(i / across)) * (deep + gap) - box.min.y,
             -box.min.z,
           ),
         ),
       );
     }
-    back -= row.depth + between;
+    back = front - between;
   }
   return out;
 }
@@ -138,11 +313,12 @@ export class Table {
   /** What a part turns about on its way: the middle of the body it belongs to, in the product. */
   private middles = new Map<string, Vector3>();
 
-  /** `pieces` are what the hands take, each with its parts. `at` is where the middle of the table is, on the ground. */
-  constructor(pieces: Loose[][], aspect: number, at: Vector3) {
+  /** `pieces` are what the hands take, in the order the steps do. `at` is where the middle of the table is, on the ground. */
+  constructor(pieces: Taken[], aspect: number, at: Vector3) {
     const lying: Lying[] = [];
     const laid: { piece: Loose[]; turn: Matrix4; body: number[]; middles: Vector3[]; first: number[] }[] = [];
-    pieces.forEach((piece, k) => {
+    const kinds: Vector3[] = [];
+    pieces.forEach(({ parts: piece, down }, k) => {
       const boxes: Box3[] = [];
       const first = piece.map((p) => {
         const n = boxes.length;
@@ -152,28 +328,41 @@ export class Table {
       const groups = clusters(boxes);
       const body = boxes.map((_, i) => groups.findIndex((g) => g.includes(i)));
       const points: Vector3[][] = groups.map(() => []);
-      piece.forEach((p, n) => {
-        const own = p.bent ? [] : p.shells;
-        eachPoint(p.points, own, (v, shell) => points[body[first[n]! + shell]!]!.push(v.clone()));
-      });
       const wholes = groups.map((g) => g.reduce((all, i) => all.union(boxes[i]!), new Box3()));
       const size = (b: Box3) => b.getSize(new Vector3()).length();
       const largest = wholes.reduce((best, b, i) => (size(b) > size(wholes[best]!) * 1.001 ? i : best), 0);
-      const turn = straight(points[largest]!);
+      const faces: Vector3[] = [];
+      piece.forEach((p, n) => {
+        const all: Vector3[] = [];
+        const of: number[] = [];
+        eachPoint(p.points, p.bent ? [] : p.shells, (v, shell) => {
+          const own = body[first[n]! + shell]!;
+          const at = v.clone();
+          points[own]!.push(at);
+          all.push(at);
+          of.push(own);
+        });
+        for (let i = 0; i < (p.index ?? all).length; i++) {
+          const corner = p.index ? p.index[i]! : i;
+          const lead = p.index ? p.index[i - (i % 3)]! : i - (i % 3);
+          if (of[lead] === largest) {
+            faces.push(all[corner]!);
+          }
+        }
+      });
+      const turn = straight(points[largest]!, piece.some((p) => p.bent) ? null : faces, down);
       points.forEach((own, i) => {
         const box = new Box3();
         for (const p of own) {
           box.expandByPoint(p.applyMatrix4(turn));
         }
-        lying.push({
-          id: `${k} ${i}`,
-          kind: box
-            .getSize(new Vector3())
-            .toArray()
-            .map((x) => Math.round(x * 2))
-            .join(),
-          box,
-        });
+        const size = box.getSize(new Vector3());
+        const slack = 0.01 * Math.max(size.x, size.y, size.z);
+        let kind = kinds.findIndex((o) => size.toArray().every((x, n) => Math.abs(x - o.getComponent(n)) <= slack));
+        if (kind < 0) {
+          kind = kinds.push(size) - 1;
+        }
+        lying.push({ id: `${k} ${i}`, kind, look: piece[0]!.color, box });
       });
       laid.push({ piece, turn, body, first, middles: wholes.map((b) => b.getCenter(new Vector3())) });
     });

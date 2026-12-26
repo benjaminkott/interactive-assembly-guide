@@ -4,6 +4,10 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- On the first page the parts lie on their largest flat side, as they come off a printer: a wheel on its face, not on its
+  round edge. `down` on a part or a group says it where another side is right. [How it works](FORMAT.md#the-side-a-part-lies-on)
+- The parts on the first page are in the order of the steps, from the back left to the front right. Equal parts are together
+  in straight rows.
 - The model follows the pointer at once when you turn it, also on a slow computer, where it lagged far behind before. Turning
   also takes less work.
 - The model can be moved too: with the right or the middle mouse button, with Shift and the left one, with two fingers, or

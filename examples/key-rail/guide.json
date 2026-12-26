@@ -7,6 +7,7 @@
   "model": "key-rail.glb",
   "parts": {
     "Rail": { "explode": [0, -90, 0] },
+    "Letter tray": { "down": [0, 0, -1] },
     "Wall": { "box": [[-170, 0, -70], [170, 40, 190]], "color": "#e4e2dc", "kind": "context" },
     "Peg 1": { "name": "Peg" },
     "Peg 2": { "name": "Peg" },

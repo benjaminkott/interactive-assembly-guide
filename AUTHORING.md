@@ -123,6 +123,9 @@ movement of that step.** Parts from earlier steps can stand there.
   the same side need room between them.
 - **A part that holds others** needs a movement that is easy to see: "Take the short pin. It holds the bed on the truck."
 - **No `through` on a part in the step where it first comes.** The reader would not recognise it.
+- **Look at the first page** (`look guide --step 0`). There all parts lie on the table, each on its largest flat side, in the order of the
+  steps. A printed part must lie as it comes off the printer. If one lies on a different side, or is hard to recognise, write `down` on it: the
+  side that lies on the table, as a direction in the finished product: `"cover": { "down": [1, 0, 0] }`.
 - At the end, each part comes from where its first movement began. Give the base `"explode": [0, 0, 0]` in `parts`, so that it stays.
 
 The rule is not for `context` parts, `optional` parts and parts that `set` puts beside the product. `check` names all others.
@@ -387,6 +390,7 @@ Most guides need none of these. FORMAT.md has the keys and a complete example of
 Look at the pictures from `look`, one step after the other:
 
 - [ ] The titles alone tell the whole work, and the first page says which size is built.
+- [ ] On the first page every part lies as the reader has it in front of them, a printed one as it was printed.
 - [ ] Nothing is explained twice. Equal subassemblies are built once, then come in finished.
 - [ ] Every new part comes in with a movement, the base too, and the text says which part to take.
 - [ ] At the beginning and at the end of each step, everything lies on the floor or on something.

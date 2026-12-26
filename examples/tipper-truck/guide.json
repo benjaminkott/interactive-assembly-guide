@@ -21,7 +21,7 @@
     "Headlights": { "explode": [0, -50, 45] },
     "Roof band": { "explode": [0, -20, 75] },
     "Beacon": { "explode": [0, -20, 90] },
-    "Bed": { "explode": [0, 20, 50] },
+    "Bed": { "explode": [0, 20, 50], "down": [0, 0, -1] },
     "Tarp": { "explode": [0, 20, 75] },
     "Tailgate": { "explode": [0, 55, 50] },
     "Tail lamps": { "explode": [0, 70, 50] },

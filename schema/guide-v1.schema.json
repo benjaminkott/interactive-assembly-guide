@@ -168,6 +168,10 @@
                 "explode": {
                   "description": "The side it comes from when the parts come together at the end; left out, it follows the steps",
                   "$ref": "#/$defs/vector"
+                },
+                "down": {
+                  "description": "The side it lies on when the parts are on the table, as a direction in the finished product: [1, 0, 0] lays it on its right side. Left out, its largest flat side",
+                  "$ref": "#/$defs/vector"
                 }
               },
               "additionalProperties": false,
@@ -318,6 +322,10 @@
           "explode": {
             "description": "The side it comes from when the parts come together at the end; left out, it follows the steps",
             "$ref": "#/$defs/vector"
+          },
+          "down": {
+            "description": "The side it lies on when the parts are on the table, as a direction in the finished product: [1, 0, 0] lays it on its right side. Left out, its largest flat side",
+            "$ref": "#/$defs/vector"
           }
         },
         "additionalProperties": false,
@@ -346,6 +354,10 @@
               "type": "string"
             },
             "description": "Parts, or other groups"
+          },
+          "down": {
+            "description": "The side it lies on when its parts are on the table as one piece, as a direction in the finished product; it goes before what its parts say",
+            "$ref": "#/$defs/vector"
           }
         },
         "required": [

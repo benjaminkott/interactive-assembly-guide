@@ -52,7 +52,11 @@ export const waysOf = (choice: { ways: { name: string; parts?: string[] | undefi
   choice.ways.length === 1 ? [...choice.ways, { name: `no ${choice.ways[0]!.name}`, parts: undefined }] : choice.ways;
 
 /** The parts something is made of: itself, or what is in the group. */
-export function partsOf(guide: Pick<Guide, "groups">, names: string[], seen = new Set<string>()): string[] {
+export function partsOf(
+  guide: { groups?: Record<string, { parts: string[] }> },
+  names: string[],
+  seen = new Set<string>(),
+): string[] {
   return names.flatMap((n) => {
     if (seen.has(n)) {
       return [];

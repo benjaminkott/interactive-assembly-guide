@@ -407,29 +407,53 @@ export class Stage {
     const { end } = this.timeline;
     const left = new Set(step === null ? [...this.product, ...(end?.pieces.flat() ?? [])] : this.visible(step));
     const pieces: string[][] = [];
+    const downs = new Map<string[], Vector3>();
     for (const name of this.timeline.pieces()) {
       const own = this.timeline.members(name).filter((n) => left.has(n));
       if (own.length) {
         pieces.push(own);
+        const down = this.timeline.down(name, own);
+        if (down) {
+          downs.set(own, new Vector3(...down));
+        }
       }
       for (const n of own) {
         left.delete(n);
       }
     }
+    // In the order of the steps; what a step only shows is there before what it moves.
+    const order = [
+      ...new Set(
+        this.timeline.steps.flatMap((s) => {
+          const moved = new Set(s.runs.flatMap((r) => r.ways.flatMap((w) => this.timeline.members(w.what))));
+          return s.ahead ? [] : [...[...s.visible].filter((n) => !moved.has(n)), ...moved];
+        }),
+      ),
+    ];
+    const turnOf = (piece: string[]) => Math.min(...piece.map((n) => order.indexOf(n)));
+    pieces.sort((a, b) => turnOf(a) - turnOf(b));
     const stands = this.timeline.matrices(end?.step ?? 0, Infinity);
     const all = this.parts.bounds(pieces.flat(), stands);
     const middle = all.getCenter(new Vector3()).setZ(all.min.z);
     const { clientWidth: w, clientHeight } = this.host;
     const { top, bottom } = this.room();
     const h = clientHeight - top - bottom;
-    const loose = pieces.map((own) =>
-      own.map((name) => {
+    const loose = pieces.map((own) => ({
+      down: downs.get(own),
+      parts: own.map((name) => {
         const p = this.parts.get(name)!;
         const bent = this.timeline.shaped(name, 0);
         const points = p.shapes[1]!.points;
-        return { name, bent, points: bent ? this.parts.shapeOf(p, bent) : points, shells: shells(p.glow.geometry) };
+        return {
+          name,
+          bent,
+          points: bent ? this.parts.shapeOf(p, bent) : points,
+          index: p.glow.geometry.index?.array,
+          color: p.mesh.material.color.getHexString(),
+          shells: shells(p.glow.geometry),
+        };
       }),
-    );
+    }));
     const made = new Table(loose, MathUtils.clamp(h ? w / h : 1.6, 0.8, 2.2), middle);
     for (const n of this.parts.keys()) {
       if (!made.places.has(n)) {

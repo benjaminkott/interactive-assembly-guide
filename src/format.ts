@@ -454,6 +454,11 @@ const partShape = {
   explode: vector
     .optional()
     .describe("The side it comes from when the parts come together at the end; left out, it follows the steps"),
+  down: direction
+    .optional()
+    .describe(
+      "The side it lies on when the parts are on the table, as a direction in the finished product: [1, 0, 0] lays it on its right side. Left out, its largest flat side",
+    ),
 };
 const part = z
   .strictObject({ ...bound, ...partShape })
@@ -636,6 +641,11 @@ export const guideSchema = z
         z.strictObject({
           name: text.optional().describe("What the reader sees in place of the key"),
           parts: names.describe("Parts, or other groups"),
+          down: direction
+            .optional()
+            .describe(
+              "The side it lies on when its parts are on the table as one piece, as a direction in the finished product; it goes before what its parts say",
+            ),
         }),
       )
       .optional()

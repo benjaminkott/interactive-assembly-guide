@@ -57,7 +57,7 @@ A zipped folder with `guide.json` at the top is a *packed guide*. It can unpack 
 | `up` | `"y"` if y is up in the files |
 | `leave` | objects in `model` that are no parts of this guide: `["Fixture"]` |
 | `parts` | what `model` does not contain or say, see [a part](#a-part) |
-| `groups` | parts that move together: `{ "head": { "name": "Head", "parts": ["shell", "lock"] } }`. A group can contain groups |
+| `groups` | parts that move together: `{ "head": { "name": "Head", "parts": ["shell", "lock"] } }`. A group can contain groups, and can have [`down`](#the-side-a-part-lies-on) |
 | `supplies` | what the reader needs besides the parts: `[{ "name": "Superglue" }, { "name": "Screw", "count": 2 }]` |
 | `wires` | wires that belong to a part, such as the one of a USB plug, see [wires](#wires) |
 | `steps` | at least one [step](#a-step); required |
@@ -95,6 +95,7 @@ A part has a key that you select, and the steps use this key:
 | `kind` | `part`, `bought` for screws and other hardware, `context` for what is not part of the product, such as a shelf |
 | `optional` | `true` for a part that only some readers need. It can end beside the product |
 | `explode` | the side from which the part comes at the end. Without it, the side from which it came in the steps |
+| `down` | the side on which the part lies on the first page, see [the side a part lies on](#the-side-a-part-lies-on) |
 | `pins` | where wires go, see [wires](#wires) |
 | `print` | only for [Bambu Studio](docs/bambu-studio.md): the name of the object in the print file, `*` for any characters. You need it only if other printed parts have the same shape |
 
@@ -109,6 +110,29 @@ lists the names.
 - **Objects with the same name are one part** and move together. Give them different names if they go in one by one.
 - **`object` gives an object a different name.** In the example, `Body.003` is now `shell`, and there is no part `Body.003`. If `parts` also has an
   entry `Body.003`, there are two parts.
+
+### The side a part lies on
+
+```json
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Cart",
+  "model": "cart.glb",
+  "parts": { "cover": { "down": [1, 0, 0] } },
+  "groups": { "axle": { "parts": ["rod", "wheel"], "down": [0, 0, -1] } },
+  "steps": [{ "title": "Put it together", "moves": [{ "what": "axle", "from": [0, 0, -40] }, { "what": "cover", "from": [0, 0, 40] }] }]
+}
+```
+
+The first page shows all parts on a table. By itself, each part lies on its largest flat side. If two sides are about equally
+large, the closed one is down and the open one is up. A part without a flat side, such as a screw, lies on its long side.
+
+If a different side is right, write `down`. It is a direction in the finished product: the side of the part that looks that way
+there is on the table. `[1, 0, 0]` is its right side, `[0, 0, -1]` its lower side.
+
+Parts that move only as a group lie on the table as one piece. Then `down` of the group applies. Without it, `down` of the first
+of its parts that has one applies, or else the largest flat side of the whole piece.
 
 ## A step
 
