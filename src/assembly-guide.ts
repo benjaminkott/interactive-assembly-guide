@@ -20,10 +20,11 @@ import { Box3, Vector3 } from "three";
 import { openPacked, type GuideSource } from "./archive.js";
 import { GuideError, languages, say, type Guide, type GuideText, type Wire } from "./format.js";
 import { loadParts, openUrl, type LoadedPart } from "./load.js";
-import { Stage, type Overlay } from "./stage.js";
+import { NoPicture, Stage, type Overlay } from "./stage.js";
 import { Planner, productOf, type Planned } from "./planner.js";
 import { bodies, shells } from "./shells.js";
 import { styles } from "./styles.js";
+import { asTextStyles, waysAsText } from "./as-text.js";
 import type { Opening } from "./camera-stage.js";
 import type { Edges, FilmShape } from "./film-size.js";
 import { kindsOf, takeAlong, takeAlongStyles } from "./take-along.js";
@@ -158,6 +159,7 @@ export class AssemblyGuide extends LitElement {
     contentsStyles,
     stepListStyles,
     takeAlongStyles,
+    asTextStyles,
   ];
   static override properties = {
     src: {},
@@ -176,6 +178,7 @@ export class AssemblyGuide extends LitElement {
     unmade: { state: true },
     loaded: { state: true },
     error: { state: true },
+    asText: { state: true },
     over: { state: true },
     pinned: { state: true },
     under: { state: true },
@@ -240,6 +243,8 @@ export class AssemblyGuide extends LitElement {
   /** One way of each choice; the usual one where the reader has not said. */
   private picks: string[] = [];
   declare private error: string | null;
+  /** This browser has no 3D: the whole guide stands there as text, without pages. */
+  declare private asText: boolean;
   private stage: Stage | null = null;
   private time = 0;
   /** The page the picture shows; null before the first. */
@@ -304,6 +309,7 @@ export class AssemblyGuide extends LitElement {
     this.over = false;
     this.loaded = null;
     this.error = null;
+    this.asText = false;
     this.pinned = null;
     this.under = null;
     this.told = "";
@@ -377,7 +383,7 @@ export class AssemblyGuide extends LitElement {
     if (changed.has("step")) {
       this.focused = this.shadowRoot?.activeElement ?? null;
       this.step = this.clamp(this.step);
-      if (this.loaded) {
+      if (this.loaded && !this.asText) {
         this.enter();
       }
     }
@@ -414,6 +420,7 @@ export class AssemblyGuide extends LitElement {
     this.stop?.abort();
     this.loaded = null;
     this.error = null;
+    this.asText = false;
     this.shown = null;
     this.asking = this.askedFrom = this.taking = null;
     this.portraits.clear();
@@ -514,12 +521,25 @@ export class AssemblyGuide extends LitElement {
     if (signal.aborted) {
       return;
     }
+    if (this.asText) {
+      return;
+    }
     this.keepRoom();
     if (stage) {
       stage.update(plan, { product: this.laidOut(), anew: true });
       this.stage = stage;
     } else {
-      this.set(plan);
+      try {
+        this.set(plan);
+      } catch (e) {
+        // Who wants the picture alone is told that there is none.
+        if (this.bare || !(e instanceof NoPicture)) {
+          throw e;
+        }
+        this.asking = null;
+        this.asText = true;
+        return;
+      }
     }
     this.nameModel();
     this.resized();
@@ -687,7 +707,7 @@ export class AssemblyGuide extends LitElement {
     return productOf(whole, parts.keys()).filter((n) => answers.given(answers.part(n), taken).ways.length > 0);
   }
   private isOpen(choice: number): boolean {
-    return !this.answered.has(choice) && (!this.bare || this.everyWay);
+    return !this.answered.has(choice) && !this.asText && (!this.bare || this.everyWay);
   }
   /** The way of each choice, by its place; null where nobody has said. `but` is looked at as if it were open. */
   private taken(but?: number): Taken {
@@ -777,6 +797,9 @@ export class AssemblyGuide extends LitElement {
         );
   }
   private readHash = (): void => {
+    if (this.asText) {
+      return;
+    }
     const m = this.hash ? STEP_ADDRESS.exec(location.hash) : null;
     const c = this.hash ? CHAPTER_ADDRESS.exec(location.hash) : null;
     if (!m && !c) {
@@ -1631,6 +1654,7 @@ export class AssemblyGuide extends LitElement {
 
   private key = (e: KeyboardEvent): void => {
     if (
+      this.asText ||
       e
         .composedPath()
         .some(
@@ -1742,8 +1766,8 @@ export class AssemblyGuide extends LitElement {
     );
     return this.stage!.portrait(there, PORTRAIT, new Set(Array.from({ length: end ?? 0 }, (_, i) => i))).toDataURL();
   }
-  private rowsNow(): Row[] {
-    return this.step ? this.rows(this.loaded!.timeline.needed(this.step - 1)) : [];
+  private rowsNow(step = this.step): Row[] {
+    return step ? this.rows(this.loaded!.timeline.needed(step - 1)) : [];
   }
   private has = (r: Row, part: string | null): boolean =>
     part !== null && r.ids.some((id) => this.loaded!.timeline.members(id).includes(part));
@@ -1863,10 +1887,10 @@ export class AssemblyGuide extends LitElement {
             .map((p) => p.wire)
     ).map((wire) => ({ ...joined(guide, wire, (n) => this.nameOf(n)), color: w[wire.color], hex: COLORS[wire.color] }));
   }
-  private table(all: Joined[]) {
+  private table(all: Joined[], heading = html`<h3>${words(this.language).wiring}</h3>`) {
     const w = words(this.language);
     return all.length
-      ? html`<h3>${w.wiring}</h3><table class="wiring"><thead><tr><th scope="col">${w.from}</th><th scope="col">${w.to}</th><th scope="col">${w.color}</th></tr></thead><tbody>${all.map((j) => html`<tr><td>${j.from}</td><td>${j.to}</td><td><i style="background:${j.hex}"></i>${j.color}</td></tr>`)}</tbody></table>`
+      ? html`${heading}<table class="wiring"><thead><tr><th scope="col">${w.from}</th><th scope="col">${w.to}</th><th scope="col">${w.color}</th></tr></thead><tbody>${all.map((j) => html`<tr><td>${j.from}</td><td>${j.to}</td><td><i style="background:${j.hex}"></i>${j.color}</td></tr>`)}</tbody></table>`
       : nothing;
   }
   /** What the reader needs whatever they choose; the rest is told with its way. */
@@ -1975,7 +1999,7 @@ export class AssemblyGuide extends LitElement {
         text: this.say(c.text),
         yesNo: c.ways.length === 1,
         again: askedAgain(this.loaded!.places, index),
-        taken: this.answered.has(index) ? this.picks[index]! : null,
+        taken: this.answered.has(index) || this.asText ? this.picks[index]! : null,
         ways: namesOf(c).map((name): WayShown => {
           const way = c.ways.find((x) => x.name === name);
           return {
@@ -2494,6 +2518,9 @@ export class AssemblyGuide extends LitElement {
     if (!this.loaded) {
       return html`<div class="state wait" role="status">${this.src || this.source ? html`<bk-spinner></bk-spinner><span>${w.loading}</span>` : nothing}</div>`;
     }
+    if (this.asText) {
+      return this.wholeText();
+    }
     const { guide, pages } = this.loaded;
     const now = this.step;
     const end = now > this.count;
@@ -2507,16 +2534,7 @@ export class AssemblyGuide extends LitElement {
     const way = choices[(mark === "start" ? this.loaded.chapters[place!.chapter!]!.choice : place?.choice) ?? -1];
     const plays = !asked && (moves.length > 0 || (end && !this.calm));
     const top = this.bare ? null : this.top();
-    const told = html`<p class="text">${this.say(step?.text)}</p>
-        ${
-          step?.notes?.length || this.untold(now)
-            ? html`<div class="notes">${step?.notes?.map((n) => {
-                const own = note(n);
-                return html`<bk-alert variant="soft" tone=${own.kind === "warning" ? "warning" : "neutral"} icon=${own.kind === "warning" ? "warning" : "info"}>${this.say(own.text)}</bk-alert>`;
-              })}
-          ${this.untold(now) ? html`<bk-alert variant="soft" tone="info">${w.glueNeeded}</bk-alert>` : nothing}</div>`
-            : nothing
-        }`;
+    const told = this.tell(step, this.untold(now));
     const tells = Boolean(this.say(step?.text) || step?.notes?.length || this.untold(now));
     const listing = top !== null && this.listing;
     const tools = this.bare
@@ -2553,6 +2571,61 @@ export class AssemblyGuide extends LitElement {
             }
         <div class="foot"><div class="nav">${!now && !asked && this.inChapters() ? nothing : html`<bk-button size="lg" ?disabled=${!now && !asked} @click=${this.previous}>${w.back}</bk-button>`}${asked ? nothing : html`<bk-button class="next" size="lg" block variant="solid" tone="accent" @click=${this.next}>${this.nextWord(mark)}</bk-button>`}</div></div></div>`
       }</section>`;
+  }
+  /** What a step says, with its notes. */
+  private tell(step: Guide["steps"][number] | null, glue: boolean): TemplateResult {
+    return html`<p class="text">${this.say(step?.text)}</p>
+        ${
+          step?.notes?.length || glue
+            ? html`<div class="notes">${step?.notes?.map((n) => {
+                const own = note(n);
+                return html`<bk-alert variant="soft" tone=${own.kind === "warning" ? "warning" : "neutral"} icon=${own.kind === "warning" ? "warning" : "info"}>${this.say(own.text)}</bk-alert>`;
+              })}
+          ${glue ? html`<bk-alert variant="soft" tone="info">${words(this.language).glueNeeded}</bk-alert>` : nothing}</div>`
+            : nothing
+        }`;
+  }
+  /** The guide from its title to its end, for a browser that cannot show the picture. */
+  private wholeText(): TemplateResult {
+    const { guide, whole, pages } = this.loaded!;
+    const w = words(this.language);
+    const chapters = this.contents();
+    const supplies = this.supplies();
+    const parts = html`${this.list([...this.rows(this.pieces()), ...this.cables()], "p")}`;
+    const wiring = this.table(this.wiring(null));
+    const steps = (chapter: number | null) =>
+      html`<ol class="steps">${pages.map((page, i) => {
+        const { place } = page;
+        if (place.kind || place.chapter !== chapter) {
+          return nothing;
+        }
+        const step = guide.steps[i]!;
+        const rows = this.rowsNow(i + 1);
+        const choice = whole.choices?.[place.choice ?? -1];
+        const way = choice?.ways.find((x) => x.name === this.picks[place.choice!]);
+        // The picture would show where the glue goes: without it every step with glue says so.
+        const glue = step.moves?.some((m) => m.end === "glue") ?? false;
+        return html`<li><h4><span class="nr">${numberOf(page)}</span><span>${this.say(step.title)}</span></h4><div>${way ? html`<p class="what">${choice!.ways.length === 1 ? w.optional : fill(w.onlyWith, this.say(way.title))}</p>` : nothing}${this.tell(step, false)}${glue ? html`<p class="caption">${w.glueNeeded}</p>` : nothing}
+          ${this.table(this.wiring(i + 1), html`<p class="caption">${w.wiring}</p>`)}${rows.length ? html`<p class="caption">${w.parts}</p><ul class="needed">${rows.map((r) => html`<li>${counted(r)} <small>${this.size(r)}</small></li>`)}</ul>` : nothing}</div></li>`;
+      })}</ol>`;
+    return html`<section class="as-text" tabindex="0" aria-label=${this.say(guide.title)}><div>
+      <bk-alert variant="soft" tone="info" icon="info">${w.noPicture}</bk-alert>
+      <h2>${this.say(guide.title)}</h2>${guide.intro ? html`<p class="text">${this.say(guide.intro)}</p>` : nothing}
+      ${waysAsText(this.asked(), this.tools)}
+      ${chapters.length ? nothing : html`<h3>${w.all}</h3>${parts}`}${supplies.length ? html`<h3>${w.supplies}</h3>${this.list(supplies, "s")}` : nothing}${
+        chapters.length
+          ? html`<details class="more"><summary>${w.all}</summary>${parts}${wiring}</details>${chapters.map((c) => {
+              const start = pages.findIndex((p) => p.place.chapter === c.index && p.place.kind === "start") + 1;
+              const rows = start ? this.partsOn(start) : [];
+              return html`<h3 class="part">${c.index + 1} ${c.title}</h3>${
+                c.state === "out"
+                  ? html`<p class="what">${w.leftOut}</p>`
+                  : html`${c.text ? html`<p class="text">${c.text}</p>` : nothing}${rows.length ? html`<p class="caption">${w.chapterParts}</p>${this.list(rows, "p")}` : nothing}${steps(c.index)}`
+              }`;
+            })}`
+          : html`${wiring}<h3 class="part">${w.steps}</h3>${steps(null)}`
+      }
+      <h3 class="part">${this.say(guide.finish?.title) || w.done}</h3><p class="text">${this.say(guide.finish?.text)}</p></div></section>`;
   }
   /** What the button on says. */
   private nextWord(mark: Mark): string {

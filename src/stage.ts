@@ -157,8 +157,17 @@ export interface Change {
 /** Seconds for a picture from which on turning the model feels slow, and the share of the pixels it then has each way. */
 const SLOW = 0.03;
 const COARSE = 0.6;
+/** The browser gives no 3D drawing: it has none, or it is switched off. */
+export class NoPicture extends Error {}
+const renderer = (): WebGLRenderer => {
+  try {
+    return new WebGLRenderer({ antialias: true, alpha: true });
+  } catch (e) {
+    throw new NoPicture(e instanceof Error ? e.message : String(e), { cause: e });
+  }
+};
 export class Stage {
-  private renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  private renderer = renderer();
   private scene = new Scene();
   private camera = new PerspectiveCamera(20, 1, 1, 10000);
   private framing: CameraStage;

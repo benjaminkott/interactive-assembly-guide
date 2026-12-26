@@ -203,7 +203,16 @@ const DOCS: Doc[] = [
     description: "Attributes, methods, events, size, colours and languages of the step-by-step 3D player.",
     label: "The player",
     lead: "Attributes, methods, events, colours and languages.",
-    sections: ["attributes-and-properties", "methods", "events", "size", "colours", "languages", "without-a-browser"],
+    sections: [
+      "attributes-and-properties",
+      "methods",
+      "events",
+      "without-3d",
+      "size",
+      "colours",
+      "languages",
+      "without-a-browser",
+    ],
   },
   {
     file: "docs/player.md",

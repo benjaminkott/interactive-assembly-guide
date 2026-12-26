@@ -67,6 +67,8 @@ What changed for people who use the package, newest first. An alpha version can 
   removed right after it was added or changed no longer goes on in the background.
 - A new `lang` changes the words in the picture at once, also while the guide is paused.
 - An address that leads from a question back to the page before it opens that page.
+- In a browser that cannot show 3D the player says so in the reader's language and shows the whole guide as text, with its choices, parts
+  and steps. Before, there was only an error in English.
 
 ## 0.1.0-alpha.8
 

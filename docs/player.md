@@ -71,6 +71,12 @@ const video = await player.film({
 | `number` | the number that the reader sees: `"3"`, `"3.2"`, `"end"`. It counts in the chapter: `"0"` is the first page of a chapter, `"end"` its last page |
 | `chapter` | the number of the chapter. `null` on the overview and at the end |
 
+## Without 3D
+
+If the browser cannot show 3D (WebGL is missing or switched off), the reader gets the whole guide as text: one sentence that says why,
+then the choices, the parts and all steps to scroll through. There are no pages then, so the event `step` does not fire. With `bare`
+the player shows an error instead.
+
 ## Size
 
 The player fills the width and height of its parent. It is at least 320 px high. Give the player or its parent a height:

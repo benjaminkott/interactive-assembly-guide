@@ -13,12 +13,9 @@ export const root = fileURLToPath(new URL("..", import.meta.url));
 /** How long a page may take, in milliseconds: a rented computer draws slowly. */
 export const PATIENCE = process.env.CI ? 30000 : 10000;
 
-/** Chrome, drawing without a graphics card. Whoever starts it closes it. */
-export const launch = () =>
-  chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+/** Chrome, drawing without a graphics card unless other `args` are given. Whoever starts it closes it. */
+export const launch = (args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]) =>
+  chromium.launch({ channel: "chrome", args });
 
 /** A folder for the pages of one test file, gone when its tests are done. Call it at the top of the file. */
 export function singlePages(label) {
