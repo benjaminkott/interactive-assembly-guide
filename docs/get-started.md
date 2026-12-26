@@ -3,7 +3,7 @@
 From your model files to step-by-step 3D assembly instructions on a web page.
 
 ```sh
-npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.7/bk2k-interactive-assembly-guide-0.1.0-alpha.7.tgz playwright-core
+npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.8/bk2k-interactive-assembly-guide-0.1.0-alpha.8.tgz playwright-core
 npx assembly-guide new guide        # drafts guide/guide.json from the model files in guide/
 npx assembly-guide serve guide      # shows it on http://localhost:4173
 ```
@@ -13,7 +13,7 @@ npx assembly-guide serve guide      # shows it on http://localhost:4173
 This is an alpha version, and it is not on npm yet. This command installs it from GitHub:
 
 ```sh
-npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.7/bk2k-interactive-assembly-guide-0.1.0-alpha.7.tgz playwright-core
+npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.8/bk2k-interactive-assembly-guide-0.1.0-alpha.8.tgz playwright-core
 ```
 
 npm 12 installs from an address only with `--allow-remote=root`; a later `npm ci` needs it, too.
