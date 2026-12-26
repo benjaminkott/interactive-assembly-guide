@@ -24,6 +24,8 @@ interface Read {
   parts: Map<string, LoadedPart>;
   planner: Planner;
 }
+/** What `retype` says when the guide was changed while the files of the new text were loading. */
+export const OUTDATED = "The guide changed while its files were loading. Try again.";
 export const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export class Work extends EventTarget {
@@ -41,8 +43,16 @@ export class Work extends EventTarget {
   readonly checked = new Set<number>();
   private doubts = new Map<number, Doubt[]>();
   loose: string[] = [];
-  /** Files made from others, which are saved with the guide. */
-  extra: First["extra"];
+  /** Files made from others. They are read from here as long as the folder may not have them. */
+  private made: First["extra"];
+  /** Those of them that went to the downloads. */
+  private readonly given = new Set<First["extra"][number]>();
+  /** Counts the changes; undo and redo do not count. */
+  private edits = 0;
+  private seeing = 0;
+  private going = 0;
+  /** The last undo or redo that was asked for. */
+  private turns: Promise<void> = Promise.resolve();
 
   private constructor(
     readonly folder: Folder,
@@ -54,7 +64,7 @@ export class Work extends EventTarget {
     super();
     this.history = new History(text, file);
     this.now = now;
-    this.extra = extra;
+    this.made = extra;
     this.room = new Room(now.parts, membersIn(now.shown.written));
     this.look();
   }
@@ -93,7 +103,7 @@ export class Work extends EventTarget {
   }
   /** The files of the guide, for a player beside the editor. */
   get read(): (file: string) => Promise<Uint8Array> {
-    return reader(this.folder, this.extra);
+    return reader(this.folder, this.made);
   }
   /** Which step of the picture a step of the file is; null where it is not there. */
   seenAs(step: number | null): number | null {
@@ -154,6 +164,7 @@ export class Work extends EventTarget {
 
   /** Goes to a step. One that is not there for this size, or with these answers, is shown with others. */
   async go(step: number | null): Promise<void> {
+    const mine = ++this.going;
     this.step = step === null ? null : Math.max(0, Math.min(step, this.steps.length - 1));
     this.picked = this.members().length ? { move: 0, nth: 0 } : null;
     this.node = null;
@@ -161,16 +172,27 @@ export class Work extends EventTarget {
     if (this.step !== null && this.seenAs(this.step) === null) {
       const sight = sightFor(this.shown, this.step);
       if (sight) {
-        await this.see(sight);
+        await this.see(sight, () => mine === this.going);
+        if (mine !== this.going) {
+          return; // Somebody went on to another step while the files were loading.
+        }
       }
     }
     this.tell("go");
   }
-  /** Shows the guide for another size, or for other answers. */
-  async see(sight: Sight): Promise<void> {
-    this.now = await this.work(this.text, sight);
-    this.look();
-    this.tell("change");
+  /** Shows the guide for another size, or for other answers. Of several that load, the last one counts. */
+  async see(sight: Sight, wanted: () => boolean = () => true): Promise<void> {
+    const mine = ++this.seeing;
+    await this.told(() =>
+      this.load(
+        () => (mine === this.seeing && wanted() ? { text: this.text, sight } : null),
+        (next) => {
+          this.now = next;
+          this.look();
+          this.tell("change");
+        },
+      ),
+    );
   }
   pick(member: Member): void {
     if (this.picked?.move !== member.move || this.picked.nth !== member.nth) {
@@ -206,72 +228,143 @@ export class Work extends EventTarget {
     } catch (e) {
       return messageOf(e);
     }
+    this.edits++;
     this.history.change(edit, this.step, key);
     this.after(edit.from);
     return null;
   }
   /** The same for a text somebody has typed, which may name other files. */
   async retype(text: string, key: string | null = null): Promise<string | null> {
+    const base = this.text;
     try {
-      const next = await this.work(text, this.shown.sight);
-      const was = new History(this.text);
-      was.take(text, null);
-      const from = was.ids.map((id) => (id <= this.steps.length ? id - 1 : null));
-      this.now = next;
-      this.history.change({ text, from }, this.step, key);
-      this.after();
-      return null;
+      const taken = await this.load(
+        () => (this.text === base ? { text, sight: this.shown.sight } : null),
+        (next) => {
+          const was = new History(base);
+          was.take(text, null);
+          const from = was.ids.map((id) => (id <= this.steps.length ? id - 1 : null));
+          this.now = next;
+          this.edits++;
+          this.history.change({ text, from }, this.step, key);
+          this.after(from);
+        },
+      );
+      return taken ? null : OUTDATED;
     } catch (e) {
       return messageOf(e);
     }
   }
-  async undo(): Promise<void> {
-    if (this.history.canUndo) {
-      await this.again(this.history.undo());
-    }
+  undo(): Promise<void> {
+    return this.again("undo");
   }
-  async redo(): Promise<void> {
-    if (this.history.canRedo) {
-      await this.again(this.history.redo());
-    }
+  redo(): Promise<void> {
+    return this.again("redo");
   }
-  private async again(step: number | null): Promise<void> {
-    this.now = await this.work(this.text, this.shown.sight);
-    this.step = step === null ? null : Math.min(step, this.steps.length - 1);
-    this.after();
-    // Whatever was changed is seen as it is in the end, and not taken off.
-    this.tell("pick");
+  /** One after the other. A change that is made while the files load is newer, so what was asked before it is dropped. */
+  private again(way: "undo" | "redo"): Promise<void> {
+    const { edits } = this;
+    const next = this.turns.then(() =>
+      this.told(() =>
+        this.load(
+          () => {
+            const text = this.history.would(way);
+            return text !== null && edits === this.edits ? { text, sight: this.shown.sight } : null;
+          },
+          (read) => {
+            const step = this.history[way]();
+            this.now = read;
+            this.step = step === null ? null : Math.min(step, this.steps.length - 1);
+            this.after();
+            // Whatever was changed is seen as it is in the end, and not taken off.
+            this.tell("pick");
+          },
+        ),
+      ),
+    );
+    this.turns = next;
+    return next;
   }
-  /** Another program has written the file. */
-  async take(text: string): Promise<void> {
-    const next = await this.work(text, this.shown.sight);
-    const id = this.step === null ? null : this.history.ids[this.step];
-    this.history.take(text, this.step);
-    this.now = next;
-    const at = id === null ? -1 : this.history.ids.indexOf(id!);
-    this.step = this.step === null ? null : at < 0 ? Math.min(this.step, this.steps.length - 1) : at;
-    this.after();
+  /** Another program has written the file. False where the guide was changed here while the files were loading. */
+  take(text: string): Promise<boolean> {
+    const base = this.text;
+    return this.load(
+      () => (this.text === base ? { text, sight: this.shown.sight } : null),
+      (next) => {
+        const id = this.step === null ? null : this.history.ids[this.step];
+        this.edits++;
+        this.history.take(text, this.step);
+        this.now = next;
+        const at = id === null ? -1 : this.history.ids.indexOf(id!);
+        this.step = this.step === null ? null : at < 0 ? Math.min(this.step, this.steps.length - 1) : at;
+        this.after();
+      },
+    );
   }
-  /** The file holds this text now. */
+  /** The file holds this text now. That says nothing about the files made for it. */
   wrote(text: string): void {
     this.history.wrote(text);
-    this.extra = [];
     this.tell("saved");
   }
-
-  private async work(text: string, sight: Sight): Promise<Read> {
-    const shown = shownOf(valueOf(text), sight);
-    if (filesOf(shown) === filesOf(this.shown)) {
-      return { ...this.now, shown, plan: this.planned(shown) };
+  /** These files were written into the folder, or went to the downloads: then the folder may not have them yet. */
+  gave(files: First["extra"]): void {
+    if (this.folder.writes) {
+      this.made = this.made.filter((f) => !files.includes(f));
+    } else {
+      files.forEach((f) => void this.given.add(f));
     }
-    return read(text, sight, this.read);
   }
-  private planned(shown: Shown): Planned {
-    const wrong = unknownNames(shown.guide, this.parts.keys());
+  /** Files made from others that the guide names and nobody has saved yet. */
+  get extra(): First["extra"] {
+    const { model, parts } = this.written;
+    const named = new Set([model, ...Object.values(parts ?? {}).map((p) => p.file)]);
+    return this.made.filter((f) => named.has(f.name) && !this.given.has(f));
+  }
+
+  /**
+   * The one way to another text or sight. `want` is asked again after the files are read, as the guide may have changed
+   * meanwhile; null drops it. `commit` follows at once, so that text and picture never disagree. Says whether it did.
+   */
+  private async load(
+    want: () => { text: string; sight: Sight } | null,
+    commit: (next: Read) => void,
+  ): Promise<boolean> {
+    let got: Read | null = null;
+    for (;;) {
+      const own = want();
+      if (!own) {
+        return false;
+      }
+      const shown = shownOf(valueOf(own.text), own.sight);
+      const files = filesOf(shown);
+      const known = [this.now, got].find((r) => r && filesOf(r.shown) === files);
+      if (known) {
+        commit({ ...known, shown, plan: this.planned(shown, known) });
+        return true;
+      }
+      try {
+        got = await read(own.text, own.sight, this.read);
+      } catch (e) {
+        if (!want()) {
+          return false;
+        }
+        throw e;
+      }
+    }
+  }
+  /** Says why something could not be shown; the guide stays as it was. */
+  private async told(does: () => Promise<unknown>): Promise<void> {
+    try {
+      await does();
+    } catch (e) {
+      this.dispatchEvent(new CustomEvent("refused", { detail: messageOf(e) }));
+    }
+  }
+  private planned(shown: Shown, { parts, planner } = this.now): Planned {
+    const wrong = unknownNames(shown.guide, parts.keys());
     if (wrong.length) {
       throw new GuideError(wrong);
     }
-    return this.now.planner.plan(shown.guide);
+    return planner.plan(shown.guide);
   }
   private after(from?: Edit["from"]): void {
     if (from && this.step !== null) {

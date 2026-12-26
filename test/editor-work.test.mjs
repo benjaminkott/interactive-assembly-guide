@@ -11,7 +11,7 @@ import { addPart, joinStep, moveStep, removePart } from "../dist/editor/steps.js
 import { valueOf } from "../dist/editor/text.js";
 import { addNote, removeNote, rename, setKind, setNote, setText, setView } from "../dist/editor/words.js";
 import { remedyFor } from "../dist/editor/remedy.js";
-import { Work } from "../dist/editor/work.js";
+import { OUTDATED, Work } from "../dist/editor/work.js";
 
 const example = (name) => fileURLToPath(new URL(`../examples/${name}/`, import.meta.url));
 const textOf = (name) => readFileSync(`${example(name)}guide.json`, "utf8");
@@ -237,6 +237,233 @@ test("a text that cannot be shown leaves the picture as it was, and is told once
   assert.equal(await keeper.look(), "same");
   assert.equal(keeper.broken, null);
 });
+test("a text that cannot be shown is replaced by saving, but not a newer one that nobody was told of", async () => {
+  const folder = new Fake("shelf-hook");
+  const { work, keeper } = await open(folder);
+  folder.now = '{ "title": ';
+  assert.equal(await keeper.look(), "broken");
+  folder.now = '{ "title": "x';
+  assert.equal(await keeper.save(), "conflict");
+  assert.deepEqual(folder.written, []);
+  keeper.keepMine();
+  folder.now = '{ "title": ';
+  titled(work, "Mine");
+  assert.equal(await keeper.look(), "conflict");
+  keeper.keepMine();
+  assert.equal(await keeper.save(), "saved");
+
+  folder.now = '{ "title": ';
+  assert.equal(await keeper.look(), "broken");
+  assert.equal(await keeper.save(), "saved");
+  assert.equal(folder.now, work.text);
+  assert.equal(keeper.broken, null);
+});
+
+// ── Files made from others ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The side table as if its model had been made from a STEP file: the folder does not have it. */
+async function made() {
+  const folder = new Fake("side-table", null);
+  const { read } = folder;
+  const name = "side-table.glb";
+  const files = new Map();
+  folder.read = async (f) => {
+    if (!files.has(f)) {
+      throw new Error(`“${f}” is not in the folder.`);
+    }
+    return files.get(f);
+  };
+  const { write } = folder;
+  folder.write = async (f, data) => {
+    await write(f, data);
+    if (folder.writes) {
+      files.set(f, data);
+    }
+  };
+  const data = await read(name);
+  const first = { ...(await firstGuide("Side table", [name], read)), extra: [{ name, data }] };
+  const work = await Work.open(folder, first.text, first);
+  return { folder, work, keeper: new Keeper(work), name };
+}
+/** The same guide with one more part of its model file, so that the files are read again. */
+const more = (text) => {
+  const guide = valueOf(text);
+  guide.parts = {
+    ...guide.parts,
+    extra: {
+      box: [
+        [0, 0, 0],
+        [1, 1, 1],
+      ],
+    },
+  };
+  return JSON.stringify(guide, null, 2);
+};
+
+test("a model made from another file is saved also after another program wrote guide.json", async () => {
+  const { folder, work, keeper, name } = await made();
+  folder.now = setText(work.text, ["title"], "Theirs", "en");
+  assert.equal(await keeper.look(), "conflict");
+  keeper.keepMine();
+  assert.deepEqual(folder.written, []);
+  assert.equal(await keeper.save(), "saved");
+  assert.deepEqual(folder.written, [name, "guide.json"]);
+  assert.equal(work.extra.length, 0);
+  assert.equal(await work.retype(more(work.text)), null, "it is read from the folder now");
+});
+test("a model that went to the downloads is not saved again, and can still be read", async () => {
+  const { folder, work, keeper, name } = await made();
+  folder.writes = false;
+  assert.equal(await keeper.save(), "download");
+  assert.deepEqual(folder.written, [name, "guide.json"]);
+  assert.equal(work.extra.length, 0);
+  assert.equal(await work.retype(more(work.text)), null);
+});
+test("a made model that the guide of another program does not name need not be saved", async () => {
+  const { folder, work, keeper } = await made();
+  folder.now = JSON.stringify({
+    format: "assembly-guide",
+    version: 1,
+    title: "Box",
+    parts: {
+      box: {
+        box: [
+          [0, 0, 0],
+          [1, 1, 1],
+        ],
+      },
+    },
+    steps: [{ title: "One", show: ["box"] }],
+  });
+  assert.equal(await keeper.look(), "conflict");
+  assert.equal(await keeper.takeTheirs(), "taken");
+  assert.equal(work.extra.length, 0);
+  await work.undo();
+  assert.equal(work.extra.length, 1, "with the text from before it is needed again");
+});
+
+// ── While files load ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A guide in two sizes with a plate of their own, and a folder whose files come when the test says so. */
+async function slow() {
+  const guide = {
+    format: "assembly-guide",
+    version: 1,
+    title: "Plates",
+    variants: ["small", "large"],
+    parts: { plate: { file: "plate.stl" }, hook: { file: "hook.stl" } },
+    changes: [{ for: ["large"], parts: { plate: { file: "screw-top.stl" } } }],
+    steps: ["One", "Two", "Three"].map((title) => ({ title, show: ["plate"] })),
+  };
+  const folder = new Fake("shelf-hook", JSON.stringify(guide, null, 2));
+  const { read } = folder;
+  const own = await open(folder);
+  const wait = [];
+  folder.gone = new Set();
+  folder.read = async (f) => {
+    await new Promise((go) => wait.push(go));
+    if (folder.gone.has(f)) {
+      throw new Error(`“${f}” is not in the folder.`);
+    }
+    return read(f);
+  };
+  /** Lets everything load that is asked for until this is done. */
+  const loaded = async (what) => {
+    let over = false;
+    const end = Promise.resolve(what).finally(() => (over = true));
+    end.catch(() => {});
+    while (!over) {
+      wait.splice(0).forEach((go) => void go());
+      await new Promise((go) => setTimeout(go));
+    }
+    return end;
+  };
+  const agree = () => {
+    assert.equal(own.work.steps.length, valueOf(own.work.text).steps.length, "the steps are those of the text");
+    // The picture ends with the finished product.
+    assert.equal(own.work.plan.timeline.steps.length, own.work.steps.length + 1, "and the picture has them");
+  };
+  const no = [];
+  own.work.addEventListener("refused", (e) => no.push(e.detail));
+  return { ...own, folder, loaded, agree, no };
+}
+const otherFile = (text) => text.replace('"hook.stl"', '"screw-bottom.stl"');
+
+test("a step deleted while another size loads is gone from the text and from the picture", async () => {
+  const { work, loaded, agree } = await slow();
+  const seen = work.see({ variant: "large", picks: [] });
+  assert.equal(work.change(joinStep(work.text, 1)), null);
+  await loaded(seen);
+  assert.equal(work.steps.length, 2);
+  assert.equal(work.shown.sight.variant, "large");
+  agree();
+});
+test("of two sizes chosen one after the other the last one counts", async () => {
+  const { work, loaded } = await slow();
+  const large = work.see({ variant: "large", picks: [] });
+  await work.see({ variant: "small", picks: [] });
+  await loaded(large);
+  assert.equal(work.shown.sight.variant, "small");
+});
+test("undo to a file that is gone says so and leaves text and picture as they are", async () => {
+  const { work, folder, loaded, agree, no } = await slow();
+  const before = work.text;
+  assert.equal(await loaded(work.retype(otherFile(before))), null);
+  const { text } = work;
+  folder.gone.add("hook.stl");
+  await loaded(work.undo());
+  assert.equal(work.text, text);
+  assert.equal(work.written.parts.hook.file, "screw-bottom.stl");
+  assert.match(no.join(), /hook\.stl.* is not in the folder/);
+  assert.ok(work.history.canUndo);
+  agree();
+  folder.gone.clear();
+  await loaded(work.undo());
+  assert.equal(work.text, before);
+  assert.equal(work.written.parts.hook.file, "hook.stl");
+  await loaded(work.redo());
+  assert.equal(work.text, text);
+});
+test("a size whose file is gone leaves the one that is seen", async () => {
+  const { work, folder, loaded, no } = await slow();
+  folder.gone.add("screw-top.stl");
+  await loaded(work.see({ variant: "large", picks: [] }));
+  assert.equal(work.shown.sight.variant, "small");
+  assert.equal(no.length, 1);
+});
+test("a change made while undo loads is not undone", async () => {
+  const { work, loaded, agree } = await slow();
+  await loaded(work.retype(otherFile(work.text)));
+  const undone = [work.undo(), work.undo()];
+  await Promise.resolve();
+  assert.equal(titled(work, "Mine"), null);
+  await loaded(Promise.all(undone));
+  assert.equal(work.written.title, "Mine");
+  assert.equal(work.written.parts.hook.file, "screw-bottom.stl");
+  agree();
+});
+test("a typed text with other files does not replace a change made while they load", async () => {
+  const { work, loaded, agree } = await slow();
+  const typed = work.retype(otherFile(work.text));
+  assert.equal(titled(work, "Mine"), null);
+  assert.equal(await loaded(typed), OUTDATED);
+  assert.equal(work.written.title, "Mine");
+  agree();
+});
+test("a change made while the text of another program loads is asked about, not replaced", async () => {
+  const { work, keeper, folder, loaded, agree } = await slow();
+  folder.now = otherFile(work.text);
+  const found = keeper.look();
+  await new Promise((go) => setTimeout(go));
+  assert.equal(titled(work, "Mine"), null);
+  assert.equal(await loaded(found), "conflict");
+  assert.equal(work.written.title, "Mine");
+  assert.equal(keeper.conflict.theirs, folder.now);
+  assert.equal(await loaded(keeper.takeTheirs()), "taken");
+  assert.equal(work.text, folder.now);
+  agree();
+});
+
 test("a step stays checked until it is another one", async () => {
   const folder = new Fake("side-table");
   const store = new Map();

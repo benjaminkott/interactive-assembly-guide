@@ -192,6 +192,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     on("go", this.arrive);
     on("pick", () => {
       this.letGo();
+      this.handles.drop();
       this.show("in");
     });
     on("node", this.opened);
@@ -305,6 +306,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   /** Another step: it plays once, so that one sees what it says. */
   private arrive = (): void => {
     this.letGo();
+    this.handles.drop();
     this.other = null;
     this.unmark();
     const calm = this.motion.matches;
@@ -320,6 +322,8 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   private changed = (): void => {
     const work = this.work!;
     this.letGo();
+    // Its movement may be another one now, or belong to another part.
+    this.handles.drop();
     this.rest = 0;
     if (work.parts !== this.drawn) {
       this.close();

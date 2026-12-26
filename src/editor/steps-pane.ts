@@ -1,5 +1,6 @@
 /** The steps on the left: in which order they come, which ones somebody has looked at, and which ones need a look. */
 import { html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 import { chapterOf, say } from "../format.js";
 import type { GuideEditor } from "./app.js";
 import { endOf } from "./joined.js";
@@ -26,7 +27,7 @@ function sight(app: GuideEditor) {
   }
   const { variant, picks } = work.shown.sight;
   return html`<bk-stack slot="toolbar" gap="2" class="sight">
-    ${variants ? html`<bk-select size="sm" label="Size" .value=${variant ?? ""} @change=${(e: Event) => void work.see({ variant: (e.target as HTMLSelectElement).value, picks })}>${variants.map((v) => html`<option value=${v}>${v}</option>`)}</bk-select>` : nothing}
+    ${variants ? html`<bk-select size="sm" label="Size" .value=${live(variant ?? "")} @change=${(e: Event) => void work.see({ variant: (e.target as HTMLSelectElement).value, picks })}>${variants.map((v) => html`<option value=${v}>${v}</option>`)}</bk-select>` : nothing}
     ${choices.map((c) => {
       const names = c.ways.map((w) => w.name);
       const now = names.find((n) => picks.includes(n)) ?? names[0]!;
@@ -35,7 +36,7 @@ function sight(app: GuideEditor) {
           variant,
           picks: [...picks.filter((p) => !names.includes(p)), (e.target as HTMLSelectElement).value],
         });
-      return html`<bk-select size="sm" label=${say(c.title, work.language)} .value=${now} @change=${pick}>${c.ways.map((w) => html`<option value=${w.name}>${say(w.title, work.language)}</option>`)}</bk-select>`;
+      return html`<bk-select size="sm" label=${say(c.title, work.language)} .value=${live(now)} @change=${pick}>${c.ways.map((w) => html`<option value=${w.name}>${say(w.title, work.language)}</option>`)}</bk-select>`;
     })}</bk-stack>`;
 }
 

@@ -75,6 +75,10 @@ export class History {
   settle(): void {
     this.last = null;
   }
+  /** The text that undo or redo would go to; null where there is none. */
+  would(way: "undo" | "redo"): string | null {
+    return (way === "undo" ? this.past : this.future).at(-1)?.text ?? null;
+  }
   /** Goes one change back, and says in which step it was made. */
   undo(): number | null {
     return this.step(this.past, this.future);

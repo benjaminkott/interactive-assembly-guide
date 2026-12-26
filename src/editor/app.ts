@@ -165,17 +165,23 @@ export class GuideEditor extends LitElement {
     this.waits = "Reading the folder";
     try {
       let text = await folder.guide();
-      this.notes = [];
+      let notes: string[] = [];
       let first: Awaited<ReturnType<typeof firstOf>> | undefined;
       if (text === null) {
         this.waits = "Finding an assembly order for your parts";
         first = await firstOf(folder);
-        ({ text, notes: this.notes } = first);
+        ({ text, notes } = first);
       }
       const work = await Work.open(folder, text, first);
+      this.notes = notes;
       this.begin(work);
     } catch (e) {
-      this.problem = messageOf(e);
+      if (this.work) {
+        // The guide that is open stays, and with it the page.
+        toast(messageOf(e), { tone: "danger", heading: `The editor cannot open “${folder.name}”`, duration: 0 });
+      } else {
+        this.problem = messageOf(e);
+      }
     } finally {
       this.waits = null;
     }
@@ -202,6 +208,12 @@ export class GuideEditor extends LitElement {
       void this.updateComplete.then(() => this.querySelector("bk-panel > bk-stack")?.scrollIntoView());
     });
     work.addEventListener("change", () => remember(work));
+    work.addEventListener("refused", (e) => {
+      if (this.work === work) {
+        toast((e as CustomEvent<string>).detail, { tone: "warning", heading: "The editor cannot do this" });
+        this.requestUpdate();
+      }
+    });
   }
   /** Another step is looked at: the guide takes over what is typed. What it cannot take is said, and waits. */
   private async settle(): Promise<void> {
@@ -215,7 +227,7 @@ export class GuideEditor extends LitElement {
     }
   }
   private get unsaved(): boolean {
-    return !!this.work && (this.work.history.dirty || this.typed.waits);
+    return !!this.work && (this.work.history.dirty || this.typed.waits || this.work.extra.length > 0);
   }
   /** Asks before changes are lost that are in no file. */
   async leave(): Promise<boolean> {
@@ -266,7 +278,7 @@ export class GuideEditor extends LitElement {
       );
       return;
     }
-    if (!work.history.dirty && !work.extra.length) {
+    if (!work.history.dirty && !work.extra.length && !keeper.broken) {
       return;
     }
     const also = work.extra.length > 0;
@@ -290,8 +302,11 @@ export class GuideEditor extends LitElement {
     this.requestUpdate();
   }
   async takeTheirs(): Promise<void> {
-    if ((await this.keeper!.takeTheirs()) === "taken") {
+    const found = await this.keeper!.takeTheirs();
+    if (found === "taken") {
       toast("You see the version of the file. “Undo” restores yours.", { tone: "info" });
+    } else if (found === "broken") {
+      toast(this.keeper!.broken!, { tone: "danger", heading: "The editor cannot show the file" });
     }
     this.requestUpdate();
   }

@@ -53,14 +53,22 @@ export class Keeper {
     }
     this.known = theirs;
     if (history.dirty) {
-      this.conflict = { theirs, differs: inWords(this.work.text, theirs) };
-      return "conflict";
+      return this.ask(theirs);
     }
     return this.take(theirs);
   }
+  /** Somebody has to decide between the text here and the one in the file. */
+  private ask(theirs: string): "conflict" {
+    this.known = theirs;
+    this.broken = null;
+    this.conflict = { theirs, differs: inWords(this.work.text, theirs) };
+    return "conflict";
+  }
   private async take(theirs: string): Promise<Found> {
     try {
-      await this.work.take(theirs);
+      if (!(await this.work.take(theirs))) {
+        return this.ask(theirs);
+      }
       this.conflict = this.broken = null;
       return "taken";
     } catch (e) {
@@ -75,7 +83,7 @@ export class Keeper {
   /** Goes on with the text here. The file is only written when somebody saves. */
   keepMine(): void {
     this.work.wrote(this.conflict!.theirs);
-    this.conflict = null;
+    this.conflict = this.broken = null;
   }
   /** Writes the file, unless something is in it that nobody here has seen. */
   save(): Promise<"saved" | "download" | "conflict"> {
@@ -84,17 +92,20 @@ export class Keeper {
       const { folder, text } = work;
       if (folder.writes) {
         const theirs = await folder.guide();
-        if (theirs !== null && theirs !== work.history.saved && theirs !== text) {
-          this.known = theirs;
-          this.conflict = { theirs, differs: inWords(text, theirs) };
-          return "conflict";
+        // Of a text that cannot be shown somebody was told already, and that saving replaces it.
+        const told = this.broken !== null && !this.conflict && theirs === this.known;
+        if (theirs !== null && theirs !== work.history.saved && theirs !== text && !told) {
+          return this.ask(theirs);
         }
       }
-      for (const own of work.extra) {
+      const { extra } = work;
+      for (const own of extra) {
         await folder.write(own.name, own.data);
       }
+      work.gave(extra);
       await folder.write(GUIDE, text);
-      this.broken = null;
+      // Whatever was in the file before is news again when it comes back.
+      this.broken = this.known = null;
       work.wrote(text);
       return folder.writes ? "saved" : "download";
     });

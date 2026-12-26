@@ -845,6 +845,62 @@ test("a file changed by another program is taken over, or asked about; nothing i
   await done(page);
 });
 
+test("a movement in the hand is let go when another program changes the guide", async () => {
+  const page = await open();
+  await folder(page, "hook-held", HOOK(textOf("shelf-hook")));
+  await row(page, 1).click();
+  await movement(page);
+  const [x, y] = await centre(page.locator("guide-picture .node.start"));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 4 });
+  assert.equal(await page.evaluate(() => document.querySelector("guide-picture").handles.held), true);
+  const guide = valueOf(textOf("shelf-hook"));
+  const { moves } = guide.steps[0];
+  [moves[0], moves[1]] = [moves[1], moves[0]];
+  const theirs = JSON.stringify(guide, null, 2);
+  await page.evaluate((t) => window.write("guide.json", t), theirs);
+  await page.locator("bk-toast", { hasText: "You see the new version" }).waitFor();
+  await page.mouse.move(x + 80, y, { steps: 2 });
+  await page.mouse.up();
+  assert.equal(await text(page), theirs);
+  await done(page);
+});
+
+test("a folder that cannot be opened is named while a guide is open", async () => {
+  const page = await open();
+  await folder(page, "hook-kept", HOOK(textOf("shelf-hook")));
+  const was = await text(page);
+  await page.evaluate(async () => {
+    const own = window.showDirectoryPicker;
+    const root = await navigator.storage.getDirectory();
+    const empty = await root.getDirectoryHandle("nothing-here", { create: true });
+    window.showDirectoryPicker = async () => {
+      window.showDirectoryPicker = own;
+      return empty;
+    };
+  });
+  await button(page, "More").click();
+  await page.getByRole("menuitem", { name: "Open another folder" }).click();
+  await page.locator("bk-toast", { hasText: "nothing-here" }).waitFor();
+  assert.equal(await text(page), was);
+  await done(page);
+});
+
+test("saving replaces a file that nobody can read, also without a change", async () => {
+  const page = await open();
+  await folder(page, "hook-broken", HOOK(textOf("shelf-hook")));
+  const was = await text(page);
+  const banner = page.locator('bk-alert[slot="banner"]');
+  await page.evaluate(() => window.write("guide.json", "{ "));
+  await banner.waitFor();
+  await button(page, "Save").click();
+  await page.locator("bk-toast", { hasText: "Saved in" }).waitFor();
+  assert.equal(await inFile(page), was);
+  await banner.waitFor({ state: "detached" });
+  await done(page);
+});
+
 test("the text can be changed by hand; what cannot be read is said and waits", async () => {
   const page = await open("?example=shelf-hook");
   await ready(page);

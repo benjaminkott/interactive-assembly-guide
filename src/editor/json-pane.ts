@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import type { GuideEditor } from "./app.js";
 import { find, linesOf, type Path } from "./text.js";
 import { leaves } from "./typed.js";
-import type { Work } from "./work.js";
+import { OUTDATED, type Work } from "./work.js";
 
 const pathOf = (step: number | null): Path => (step === null ? [] : ["steps", step]);
 /** What is typed belongs to its step, wherever that goes. */
@@ -45,12 +45,25 @@ export function jsonPage(app: GuideEditor) {
   const key = jsonKey(work);
   const typed = app.typed.of(key);
   const take = async (value: string) => {
-    const at = step === null ? null : [...work.steps.keys()].find((i) => jsonKey(work, i) === key);
-    if (at === undefined) {
-      return null; // The step is gone, and its text with it.
+    let was: string | null = null;
+    for (;;) {
+      const at = step === null ? null : [...work.steps.keys()].find((i) => jsonKey(work, i) === key);
+      if (at === undefined) {
+        return null; // The step is gone, and its text with it.
+      }
+      const lines = linesIn(work.text, at);
+      if (value === lines.shown) {
+        return null;
+      }
+      was ??= lines.shown;
+      if (lines.shown !== was) {
+        return OUTDATED; // These very lines are others now: somebody has to look at them first.
+      }
+      const no = await work.retype(lines.with(value));
+      if (no !== OUTDATED) {
+        return no;
+      }
     }
-    const lines = linesIn(work.text, at);
-    return value === lines.shown ? null : work.retype(lines.with(value));
   };
   const type = (e: Event) => {
     const { value } = e.target as HTMLInputElement;

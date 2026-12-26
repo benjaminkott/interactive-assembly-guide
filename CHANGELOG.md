@@ -13,6 +13,13 @@ What changed for people who use the package, newest first. An alpha version can 
 - In the visual editor a part that goes to another step stays in the sizes and choices that its movement, its step and its chapter
   are for, and takes its cut along. Where that is not possible the editor says why. "Turn like a screw" and "Cut it off first" can
   always be switched off without losing a word or a camera, and a changed movement keeps the keys of other tools, which begin with `x-`.
+- Editor: when another program changes the guide while you drag the start or a stop of a movement, the editor lets go of it. The
+  movement no longer lands on another part.
+- Editor: a model made from a STEP file is saved with the guide also after “Keep my changes”, and stays usable after a download.
+- Editor: steps, picture and text stay together while model files load. A change you make meanwhile is kept. If a file is missing,
+  for example after “Undo”, the editor says so and leaves the guide as it is.
+- Editor: a folder that cannot be opened is named, also while another guide is open. “Save” replaces a guide.json that the editor
+  cannot read.
 - A part that bends rolls round at an even pace. It no longer starts slowly and rushes through the middle.
 - A band that closes to a ring keeps its shape at both ends. Points beside the joint went with the wrong end and were pulled out of
   the band.
