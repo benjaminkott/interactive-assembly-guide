@@ -1,5 +1,6 @@
 /** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a light with its wires. */
 import { mkdirSync, writeFileSync } from "node:fs";
+import { socketScrew, thumbScrew } from "./screws.mjs";
 import { circle, drill, glb, hole, lathe, placed, prism, v } from "./solids.mjs";
 
 const write = (name, parts) => {
@@ -252,35 +253,9 @@ write("moves", [
 
 // ── A coat rail, for the screws: two hooks with two screws each, and a name plate with two thumb screws ───────────────
 
-/** A screw that stands in its place: `under` is the height of the face below its head, `long` what goes in. */
-const screw = (x, y, under, long, head) => [
-  ...placed(
-    lathe(
-      [
-        [0, 0],
-        [0.6, 0],
-        ...Array.from({ length: Math.floor((long - 3) / 1.4) }, (_, i) => [
-          [2, 1.5 + 1.4 * i],
-          [1.4, 2.2 + 1.4 * i],
-        ]).flat(),
-        [1.8, long],
-        [0, long],
-      ],
-      24,
-    ),
-    [x, y, under - long],
-    [0, 0, 1],
-    [1, 0, 0],
-  ),
-  ...placed(head, [x, y, under], [0, 0, 1], [1, 0, 0]),
-];
-const socketHead = prism(circle(4.5, 32), 0, 3, 0.4, [hole([0, 0, 3], [0, 0, 1], [[circle(2.2, 6), 2]])]);
-const thumbHead = prism(
-  circle(1, 48).map(([a, b], i) => [(i % 2 ? 6.4 : 7.2) * a, (i % 2 ? 6.4 : 7.2) * b]),
-  0,
-  6,
-  0,
-);
+/** Written once each, and put to their places: `under` the head is the face they are tightened on. */
+const socket = socketScrew({ long: 14, r: 2, pitch: 1, head: [4.5, 3], key: [2.2, 2] });
+const thumb = thumbScrew({ long: 11, r: 2, pitch: 1, head: [7.2, 6] });
 const hook = (x) => [
   ...prism(
     rounded(x - 12, -25, x + 12, 25, 5),
@@ -324,7 +299,8 @@ write("screws", [
     [-17, 17].map((y, k) => ({
       name: `screw-${2 * i + k + 1}`,
       color: "#8d949c",
-      points: screw(x, y, 19, 14, socketHead),
+      points: socket,
+      at: [x, y, 19 - 14],
     })),
   ),
   {
@@ -338,5 +314,5 @@ write("screws", [
       [-20, 20].map((x) => drill([x, 0, 18], [0, 0, 1], 2.3, 3)),
     ),
   },
-  ...[-20, 20].map((x, i) => ({ name: `thumb-${i + 1}`, color: "#c8553d", points: screw(x, 0, 18, 11, thumbHead) })),
+  ...[-20, 20].map((x, i) => ({ name: `thumb-${i + 1}`, color: "#c8553d", points: thumb, at: [x, 0, 18 - 11] })),
 ]);

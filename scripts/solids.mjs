@@ -145,6 +145,51 @@ export function lathe(profile, n = 16) {
   return out;
 }
 
+const same = (a, b) => a.distanceToSquared(b) < 1e-12;
+export const ring = (outline, z) => outline.map(([x, y]) => v(x, y, z));
+
+/** A piece of a skin. The corners are in the order in which they run counterclockwise, seen from outside. What has no area is left out. */
+export function patch(out, a, b, c, d) {
+  for (const t of [
+    [a, b, c],
+    [a, c, d],
+  ]) {
+    if (!same(t[0], t[1]) && !same(t[1], t[2]) && !same(t[2], t[0])) {
+      out.push(...t);
+    }
+  }
+}
+/** The skin through rings of the same number of points, one after the other; it looks outwards when they go up. */
+export function skin(out, rings) {
+  rings.slice(1).forEach((up, k) => {
+    const low = rings[k];
+    low.forEach((p, i) => {
+      const j = (i + 1) % low.length;
+      patch(out, p, low[j], up[j], up[i]);
+    });
+  });
+}
+/** A level face inside `outer`, round the hole `inner` where there is one. Both run counterclockwise. */
+export function level(out, outer, inner, up) {
+  const flat = (points) => points.map((p) => new Vector2(p.x, p.y));
+  const all = [...outer, ...(inner ?? [])];
+  for (const t of ShapeUtils.triangulateShape(flat(outer), inner ? [flat(inner)] : [])) {
+    const [a, b, c] = t.map((i) => all[i]);
+    const left = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
+    out.push(...(left === up ? [a, b, c] : [a, c, b]));
+  }
+}
+
+/** A closed solid through outlines of the same number of points: [outline, height], the lowest first. */
+export function loft(outlines) {
+  const out = [];
+  const rings = outlines.map(([outline, z]) => ring(outline, z));
+  level(out, rings[0], null, false);
+  skin(out, rings);
+  level(out, rings.at(-1), null, true);
+  return out;
+}
+
 /** Puts a mesh made along z so that z points along `axis` and it starts at `from`; `x` says where its x goes. */
 export function placed(points, from, axis, x) {
   const k = v(...axis);

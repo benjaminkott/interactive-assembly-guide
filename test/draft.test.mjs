@@ -10,6 +10,8 @@ import { bodiesOf } from "../dist/bodies.js";
 import { draft, written } from "../dist/draft.js";
 import { parseGuide } from "../dist/format.js";
 import { remarks } from "../dist/remarks.js";
+import { shapesOf } from "../dist/shapes.js";
+import { socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-draft-"));
@@ -226,6 +228,20 @@ test("the side table: twins in one step, dowels before what covers them, the top
       if (/screw/.test(m.what)) {
         assert.equal(m.end, "screw");
       }
+    }
+  }
+});
+test("a screw with a real thread is known by its shape", () => {
+  const flat = (points) => points.flatMap((p) => p.toArray());
+  for (const pitch of [0.7, 1, 1.25, 1.8, 2.4]) {
+    for (const screw of [
+      woodScrew({ long: 30, r: 2, pitch, head: [4, 2.4] }),
+      socketScrew({ long: 14, r: 2, pitch, head: [4.5, 3], key: [2.2, 2] }),
+      thumbScrew({ long: 20, r: 2, pitch, head: [7.2, 6] }),
+    ]) {
+      const [, part] = shapesOf([box, body("Part 1", flat(screw))]);
+      assert.deepEqual([part.kind, part.by, part.headed], ["screw", "shape", true], `pitch ${pitch}`);
+      assert.ok(part.axis[2] > 0.99, "its axis points to the head");
     }
   }
 });

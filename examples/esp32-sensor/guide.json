@@ -68,6 +68,8 @@
     "esp32-module": { "kind": "bought" },
     "esp32-shield": { "kind": "bought" },
     "esp32-usb": { "kind": "bought" },
+    "esp32-usb-tongue": { "kind": "bought" },
+    "esp32-usb-contacts": { "kind": "bought" },
     "esp32-buttons": { "kind": "bought" },
     "esp32-chips": { "kind": "bought" },
     "bme280": {
@@ -82,7 +84,9 @@
       "name": "USB cable",
       "kind": "bought",
       "pins": [{ "names": ["cable"], "at": [-73.4, 0, 7.95], "out": [-1, 0, 0], "kind": "fixed" }]
-    }
+    },
+    "usb-plug-shell": { "kind": "bought" },
+    "usb-plug-contacts": { "kind": "bought" }
   },
   "groups": {
     "board": {
@@ -94,11 +98,14 @@
         "esp32-module",
         "esp32-shield",
         "esp32-usb",
+        "esp32-usb-tongue",
+        "esp32-usb-contacts",
         "esp32-buttons",
         "esp32-chips"
       ]
     },
-    "sensor": { "name": "BME280 sensor", "parts": ["bme280", "bme280-pin-strip", "bme280-pins", "bme280-chip"] }
+    "sensor": { "name": "BME280 sensor", "parts": ["bme280", "bme280-pin-strip", "bme280-pins", "bme280-chip"] },
+    "cable": { "name": "USB cable", "parts": ["usb-plug", "usb-plug-shell", "usb-plug-contacts"] }
   },
   "wires": [{ "from": "usb-plug.cable", "to": [-130, -22, 2], "color": "black", "thick": 3.6 }],
   "steps": [
@@ -153,7 +160,7 @@
       "title": "Plug USB in",
       "text": "The cable goes through the opening into the socket of the ESP32 board. The board starts at once.",
       "view": { "turn": -48, "tilt": 24 },
-      "moves": [{ "what": "usb-plug", "from": [-30, 0, 0] }]
+      "moves": [{ "what": "cable", "from": [-30, 0, 0] }]
     }
   ]
 }

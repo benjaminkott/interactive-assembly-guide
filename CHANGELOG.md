@@ -16,6 +16,9 @@ What changed for people who use the package, newest first. An alpha version can 
   keyboard only, not after a click.
 - [How to write a guide](AUTHORING.md#a-sequence-that-is-easy-to-follow) says how to tell the work well: what comes first, what to
   show once only, and where to take time.
+- The screws of the shelf hook and of the coat rail have a real thread and a hole for the tool, and the USB cable of the
+  weather sensor has a real USB-C plug that fits the socket on its board.
+- `new` also knows a screw whose thread is really modelled, not only one drawn as a smooth rod.
 
 ## 0.1.0-alpha.6
 

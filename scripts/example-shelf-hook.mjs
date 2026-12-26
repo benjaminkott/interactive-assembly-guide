@@ -1,5 +1,5 @@
 /**
- * Writes examples/shelf-hook/plate.stl, and moves the lugs and the collar in hook.stl. Run it with
+ * Writes the plate and the two screws of examples/shelf-hook, and moves the lugs and the collar in hook.stl. Run it with
  * `node scripts/example-shelf-hook.mjs`. The plate is 32 x 5 x 68 mm, its back lies at y = 0 against the shelf.
  *
  * The hook goes in with its two lugs level, through the slot. Behind the slot there is a pocket, open to the back, in which the
@@ -7,6 +7,8 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2, Vector3 } from "three";
+import { woodScrew } from "./screws.mjs";
+import { placed } from "./solids.mjs";
 
 /** How far a part that moves stays away from the plate. */
 const PLAY = 0.15;
@@ -124,6 +126,14 @@ const stl = (points) => {
   return file;
 };
 writeFileSync(new URL("plate.stl", folder), stl(out));
+
+/** They stand in the plate, their heads a little below its front and their tips in the shelf. */
+const TIP = 15;
+const screw = woodScrew({ long: 19.4, r: 2, pitch: 1.8, head: [4, 2.4] });
+["bottom", "top"].forEach((name, i) => {
+  const points = placed(screw, [0, TIP, SCREWS[i]], [0, -1, 0], [1, 0, 0]);
+  writeFileSync(new URL(`screw-${name}.stl`, folder), stl(points));
+});
 
 // The hook was made in OpenSCAD. Between the back of its lugs and its collar, it has points at two heights only: the front of the
 // lugs and the back of the collar.

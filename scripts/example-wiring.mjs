@@ -7,7 +7,7 @@
  * are not modelled, the guide draws them.
  */
 import { writeFileSync } from "node:fs";
-import { circle, glb, hole, lathe, placed, prism, v } from "./solids.mjs";
+import { circle, glb, hole, lathe, loft, placed, prism, v } from "./solids.mjs";
 
 const parts = [];
 const add = (name, color, ...points) => parts.push({ name, color, points: points.flat() });
@@ -33,11 +33,15 @@ const rounded = (x0, y0, x1, y1, r, n = 6) =>
   );
 const slot = (w, h) => rounded(-w / 2, -h / 2, w / 2, h / 2, Math.min(w, h) / 2 - 0.01);
 
+const METAL = "#8f969e";
+const GOLD = "#d2ac4e";
 const PITCH = 2.54;
 const BOARD = 5;
 const TOP = BOARD + 1.6;
 const FOOT = TOP + 2.5;
 const TIP = FOOT + 6; // a board's underside and upper side, the pins' plastic and their ends
+/** The height of the middle of the USB socket. */
+const USB = TOP + 1.35;
 /** Pins that point up, from the first one on: their plastic, and the metal from the solder on the underside to the tip. */
 const row = (x, y, dx, dy, n) => {
   const at = Array.from({ length: n }, (_, i) => [x + i * dx, y + i * dy]);
@@ -69,16 +73,34 @@ const back = row(FIRST, SIDE, -PITCH, 0, 19);
 const front = row(FIRST, -SIDE, -PITCH, 0, 19);
 add("esp32", "#26313f", block(X - 24.1, -13.95, BOARD, X + 24.1, 13.95, TOP));
 add("esp32-pin-strips", "#1c1c20", back.plastic, front.plastic);
-add("esp32-pins", "#d2ac4e", back.metal, front.metal);
+add("esp32-pins", GOLD, back.metal, front.metal);
 add("esp32-module", "#39424e", block(X + 4.8, -9, TOP, X + 30.3, 9, TOP + 0.9));
 add("esp32-shield", "#b9bfc6", block(X + 6.2, -8, TOP + 0.9, X + 22.6, 8, TOP + 3.2, 0.4));
+/** Turned so that z runs to the left, out of the socket, and x to the back. */
+const toTheLeft = (x, points) => placed(points, [x, 0, USB], [-1, 0, 0], [0, 1, 0]);
+/** The two rows of twelve contacts of USB-C: they lie on heights from `z0` to `z1` above and below the middle. */
+const contacts = (low, high, z0, z1) =>
+  Array.from({ length: 12 }, (_, i) => (i - 5.5) * 0.5).flatMap((x) => [
+    ...block(x - 0.125, low, z0, x + 0.125, high, z1),
+    ...block(x - 0.125, -high, z0, x + 0.125, -low, z1),
+  ]);
+const FACE = X - 25.1;
 add(
   "esp32-usb",
-  "#a9b0b8",
-  prism(rect(X - 25.1, -3.75, X - 19.6, 3.75), TOP, TOP + 2.7, 0.3, [
-    hole([X - 25.1, 0, TOP + 1.35], [-1, 0, 0], [[rounded(-3.4, -0.95, 3.4, 0.95, 0.4, 2), 5]]),
+  METAL,
+  toTheLeft(X - 19.6, prism(slot(8.71, 2.86), 0, 5.5, 0.08, [hole([0, 0, 5.5], [0, 0, 1], [[slot(8.31, 2.46), 5]])])),
+  // the four legs it is soldered on with
+  ...[-4.3, 4.3].flatMap((y) => [1, 4].map((x) => block(FACE + x, y - 0.12, TOP, FACE + x + 0.9, y + 0.12, USB))),
+);
+add(
+  "esp32-usb-tongue",
+  "#1c1c20",
+  toTheLeft(FACE + 5, [
+    ...prism(slot(8.29, 2.44), 0, 0.3, 0),
+    ...prism(rounded(-3.345, -0.3, 3.345, 0.3, 0.2, 2), 0.3, 4.3, 0.08),
   ]),
 );
+add("esp32-usb-contacts", GOLD, toTheLeft(FACE + 5, contacts(0.29, 0.35, 0.3, 4)));
 add(
   "esp32-buttons",
   "#d9dbdf",
@@ -105,7 +127,7 @@ const S = 37.5;
 const four = row(S, 1.5 * PITCH, 0, -PITCH, 4);
 add("bme280", "#7a3f86", prism(rounded(S - 1.8, -5.75, S + 13.2, 5.75, 0.8, 3), BOARD, TOP, 0));
 add("bme280-pin-strip", "#1c1c20", four.plastic);
-add("bme280-pins", "#d2ac4e", four.metal);
+add("bme280-pins", GOLD, four.metal);
 add("bme280-chip", "#c3c8ce", block(S + 7.2, -1.25, TOP, S + 9.7, 1.25, TOP + 0.95, 0.15));
 
 // ── The case, printed: a flat base that leaves the pins free while the cables go on, and a hood over all of it ─────────
@@ -113,7 +135,6 @@ add("bme280-chip", "#c3c8ce", block(S + 7.2, -1.25, TOP, S + 9.7, 1.25, TOP + 0.
 const IN = { x0: -45.7, x1: 54.3, y: 16.2 };
 const WALL = 2;
 const ROOF = 37;
-const USB = TOP + 1.35;
 const outside = rounded(IN.x0 - WALL, -IN.y - WALL, IN.x1 + WALL, IN.y + WALL, 3);
 const middle = (IN.x0 + IN.x1) / 2;
 const across = (IN.x1 - IN.x0) / 2;
@@ -178,25 +199,56 @@ add(
 
 // ── The plug of the USB cable ─────────────────────────────────────────────────────────────────────────────────────────
 
-const FACE = X - 25.1;
-const grip = rounded(-5.4, -3.6, 5.4, 3.6, 1.6, 4);
+const PLUG = FACE - 0.4;
+/** The grip across, its corners rounded as far as they can be. */
+const oval = (x, y) => rounded(-x, -y, x, y, 0.75 * y);
 add(
   "usb-plug",
   "#2e2e34",
-  placed(prism(grip, 0, 20, 0.7), [FACE - 0.4, 0, USB], [-1, 0, 0], [0, 1, 0]),
-  placed(
-    lathe([
-      [0, 20],
-      [2.6, 20],
-      [2.1, 28],
-      [0, 28],
+  // the moulded grip, with a seam behind its front edge
+  toTheLeft(
+    PLUG,
+    loft([
+      [oval(4.9, 3.1), 0],
+      [oval(5.4, 3.6), 0.4],
+      [oval(5.4, 3.6), 1.8],
+      [oval(5.15, 3.35), 1.9],
+      [oval(5.15, 3.35), 2.3],
+      [oval(5.4, 3.6), 2.4],
+      [oval(5.4, 3.6), 13.5],
+      [oval(5.2, 3.5), 16],
+      [oval(4.5, 3.2), 19],
+      [oval(3.8, 2.7), 20],
     ]),
-    [FACE - 0.4, 0, USB],
-    [-1, 0, 0],
-    [0, 1, 0],
   ),
-  placed(prism(rounded(-3.2, -0.8, 3.2, 0.8, 0.3, 2), -5, 0, 0.1), [FACE - 0.4, 0, USB], [-1, 0, 0], [0, 1, 0]),
+  // the ribs that keep the cable from a kink, and where it begins
+  toTheLeft(
+    PLUG,
+    lathe(
+      [
+        [0, 19.5],
+        ...[0, 1, 2, 3].flatMap((i) => [
+          [2.6 - 0.12 * i, 19.5 + 1.6 * i],
+          [2.55 - 0.12 * i, 20.7 + 1.6 * i],
+          [2, 20.7 + 1.6 * i],
+          [2, 21.1 + 1.6 * i],
+        ]),
+        [1.8, 25.9],
+        [1.8, 28],
+        [0, 28],
+      ],
+      24,
+    ),
+  ),
+  // the plastic inside the metal, with the mouth that the tongue of the socket goes into
+  toTheLeft(PLUG, prism(slot(7.73, 1.88), -4.3, -0.3, 0, [hole([0, 0, -4.3], [0, 0, -1], [[slot(6.9, 0.95), 3.8]])])),
 );
+add(
+  "usb-plug-shell",
+  METAL,
+  toTheLeft(PLUG, prism(slot(8.25, 2.4), -5, 0, 0.1, [hole([0, 0, -5], [0, 0, -1], [[slot(7.75, 1.9), 4.7]])])),
+);
+add("usb-plug-contacts", GOLD, toTheLeft(PLUG, contacts(0.38, 0.48, -4.2, -0.5)));
 
 const file = glb(parts);
 writeFileSync(new URL("../examples/esp32-sensor/esp32-sensor.glb", import.meta.url), file);

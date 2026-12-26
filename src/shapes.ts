@@ -88,7 +88,10 @@ const SECTORS = 12;
 function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wide: number[]; hole: number[] } | null {
   const [u, v] = across(axis);
   const wide = Array.from({ length: SLICES }, () => new Float64Array(SECTORS));
-  const near = new Array<number>(SLICES).fill(Infinity);
+  const near = Array.from({ length: SLICES }, () => new Float64Array(SECTORS).fill(Infinity));
+  // How far it reaches anywhere in a slice, not only where that is cut.
+  const reach = Array.from({ length: SLICES }, () => new Float64Array(SECTORS));
+  const sectorOf = (x: number, y: number) => Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 1) * SECTORS) % SECTORS;
   const step = (to - from) / SLICES;
   for (let i = 0; i < p.length; i += 9) {
     for (let e = 0; e < 3; e++) {
@@ -97,6 +100,9 @@ function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wid
       const b: V = [p[i + 3 * n]! - c[0], p[i + 3 * n + 1]! - c[1], p[i + 3 * n + 2]! - c[2]];
       const ha = dot(a, axis);
       const hb = dot(b, axis);
+      const own = reach[Math.min(SLICES - 1, Math.max(0, Math.floor((ha - from) / step)))]!;
+      const at = sectorOf(dot(a, u), dot(a, v));
+      own[at] = Math.max(own[at]!, Math.hypot(dot(a, u), dot(a, v)));
       if (ha === hb) {
         continue;
       }
@@ -110,20 +116,26 @@ function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wid
         const x = dot(q, u);
         const y = dot(q, v);
         const r = Math.hypot(x, y);
-        const sector = Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 1) * SECTORS) % SECTORS;
+        const sector = sectorOf(x, y);
         wide[k]![sector] = Math.max(wide[k]![sector]!, r);
-        near[k] = Math.min(near[k]!, r);
+        reach[k]![sector] = Math.max(reach[k]![sector]!, r);
+        near[k]![sector] = Math.min(near[k]![sector]!, r);
       }
     }
   }
   // A hexagon's flats are at 0.87 of its corners; a cylinder drawn with eight sides leaves some sectors empty.
-  for (const w of wide) {
+  // A thread that is really there is cut at its crest on one side and at its root on the other: a little further up or down the
+  // crest has come round.
+  const crest = (k: number, q: number) => Math.max(...[k - 1, k, k + 1].map((i) => reach[i]?.[q] ?? 0));
+  const round = (w: Float64Array, k: number, most: number) =>
+    w.every((r, q) => !r || r >= 0.8 * most || (r > 0.5 * most && crest(k, q) >= 0.8 * most));
+  for (const [k, w] of wide.entries()) {
     const most = Math.max(...w);
     const hit = [...w].filter((r) => r > 0);
     if (
       !(most > 0) ||
       hit.length < 5 ||
-      Math.min(...hit) < 0.8 * most ||
+      !round(w, k, most) ||
       [0, 1, 2, 3].some((q) => !w.slice(3 * q, 3 * q + 3).some((r) => r > 0))
     ) {
       return null;
@@ -131,7 +143,12 @@ function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wid
   }
   return {
     wide: wide.map((w) => Math.max(...w)),
-    hole: near.map((r, i) => (r > 0.2 * Math.max(...wide[i]!) && r < 0.82 * Math.max(...wide[i]!) ? r : 0)),
+    // The wall of a hole is there on every side, the root of a thread is not.
+    hole: near.map((inner, k) => {
+      const r = Math.min(...inner);
+      const most = Math.max(...wide[k]!);
+      return r > 0.2 * most && inner.every((x, q) => x === Infinity || x < 0.82 * wide[k]![q]!) ? r : 0;
+    }),
   };
 }
 
