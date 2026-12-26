@@ -262,6 +262,38 @@ test("addresses from before the chapters count through the whole guide", async (
   assert.equal((await now()).title, "Toy harbour");
   await context.close();
 });
+test("an address leads from a question back to the page before it, and to the question again", async () => {
+  const { context, page, problems, guide, now } = await open("#chapter-3-end", { reducedMotion: "no-preference" });
+  await guide.evaluate((g) => {
+    window.told = [];
+    g.addEventListener("step", (e) => window.told.push(e.detail.step));
+  });
+  const { title } = await now();
+  const went = async (hash) => {
+    await page.evaluate((h) => {
+      window.told = [];
+      location.hash = h;
+    }, hash);
+    const at = await now();
+    const own = await guide.evaluate((g) => ({
+      asking: g.asking !== null,
+      plays: g.playing,
+      told: window.told.length,
+    }));
+    return { hash: at.hash, ...own };
+  };
+  const step = await guide.evaluate((g) => g.step);
+  await guide.evaluate((g) => g.next());
+  assert.equal((await now()).hash, "#chapter-4");
+  const back = { hash: "#chapter-3-end", asking: false, plays: true, told: 1 };
+  assert.deepEqual(await went("#chapter-3-end"), back);
+  assert.equal((await now()).title, title);
+  assert.deepEqual(await went("#chapter-4"), { hash: "#chapter-4", asking: true, plays: false, told: 1 });
+  assert.deepEqual(await went("#chapter-3-end"), back);
+  assert.equal(await guide.evaluate((g) => g.step), step);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
 test("on a phone nothing is wider than the page; the player speaks German", async () => {
   const { context, page, problems, guide, now } = await open("#chapter-2-step-3", {
     viewport: { width: 360, height: 700 },

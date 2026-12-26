@@ -128,11 +128,16 @@ interface Loaded {
   from: number[];
   gone: ReadonlySet<string>;
   timeline: Timeline;
+  /** The same guide worked out, for a stage made anew. */
+  plan: Planned;
   planner: Planner;
   answers: ReturnType<typeof answersOf>;
   /** The chapters of the whole guide with the parts each one brings, and with which answers; none in most guides. */
   chapters: (Part & { own: Map<string, When> })[];
 }
+
+/** The players in the page. A browser has only so many drawings at once: it takes away the oldest, and seldom gives one back. */
+const players = new Set<AssemblyGuide>();
 
 /**
  * Plays an assembly guide.
@@ -252,6 +257,12 @@ export class AssemblyGuide extends LitElement {
     this.stage?.resize();
     this.stage?.tick(0);
   });
+  /** Whether some of the player is on the screen. */
+  private seen = false;
+  private sight = new IntersectionObserver((all) => {
+    this.seen = all.at(-1)!.isIntersecting;
+    this.renew();
+  });
   private unwatch = () => {};
   private motion = matchMedia("(prefers-reduced-motion: reduce)");
   /** Draws pictures for paper, which show at once what a film shows one after the other. */
@@ -322,6 +333,7 @@ export class AssemblyGuide extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    players.add(this);
     addEventListener("hashchange", this.readHash);
     this.addEventListener("keydown", this.key);
     this.motion.addEventListener("change", this.less);
@@ -335,11 +347,19 @@ export class AssemblyGuide extends LitElement {
     removeEventListener("hashchange", this.readHash);
     this.removeEventListener("keydown", this.key);
     this.motion.removeEventListener("change", this.less);
+    players.delete(this);
+    const frees = this.stage && !this.stage.lost;
     this.close();
+    if (frees) {
+      // There is room for one drawing more: one player that stands blank before the reader takes it.
+      setTimeout(() => [...players].find((p) => p.seen && p.stage?.lost)?.renew());
+    }
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has("src") || changed.has("variant") || changed.has("source")) {
+    if (!this.isConnected) {
+      // It was taken out of the page before this update; it opens when it comes back.
+    } else if (changed.has("src") || changed.has("variant") || changed.has("source")) {
       this.opened = this.open();
     } else if (changed.has("choices") && this.error !== null) {
       this.opened = this.open();
@@ -382,6 +402,8 @@ export class AssemblyGuide extends LitElement {
   private close(): void {
     const stage = this.halt();
     this.sized.disconnect();
+    this.sight.disconnect();
+    this.seen = false;
     this.unwatch();
     this.release();
     stage?.dispose();
@@ -470,7 +492,7 @@ export class AssemblyGuide extends LitElement {
     const { guide } = own;
     const plan = base.planner.plan(guide, marks);
     const { timeline } = plan;
-    this.loaded = { ...base, ...own, timeline, answers: answersOf(whole) };
+    this.loaded = { ...base, ...own, timeline, plan, answers: answersOf(whole) };
     // A chapter begins with its parts on the table, those of open ways among them.
     marks.forEach((mark, i) => {
       if (mark === "start") {
@@ -505,6 +527,7 @@ export class AssemblyGuide extends LitElement {
     for (const el of this.renderRoot.querySelectorAll(".stage, .room-low, .room-top")) {
       this.sized.observe(el);
     }
+    this.sight.observe(this);
     this.enter();
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -576,6 +599,36 @@ export class AssemblyGuide extends LitElement {
       this.requestUpdate();
     });
     this.release = holdModel(host, host.querySelector("canvas")!, this, stage, this.hint);
+  }
+  /**
+   * A new stage where the browser has taken the drawing away, from the parts that are loaded; the moment stays. It may
+   * cost another player its drawing. So the loss itself never leads here, or players would take them from each other
+   * without end: only coming into view, going to a page, and another player that leaves do, each for one new stage.
+   */
+  private renew(): void {
+    const old = this.stage;
+    if (!old?.lost || !this.seen || !this.isConnected) {
+      return;
+    }
+    this.settle();
+    const { unwatch, release } = this;
+    const held = this.shadowRoot?.activeElement?.matches(".stage>canvas");
+    try {
+      this.set(this.loaded!.plan);
+    } catch (e) {
+      console.error(e); // no drawing to be had now: the old one stays until the next time
+      return;
+    }
+    unwatch();
+    release();
+    old.dispose();
+    this.nameModel();
+    this.resized();
+    this.draw(true);
+    this.unpick();
+    if (held) {
+      this.renderRoot.querySelector<HTMLElement>(".stage>canvas")!.focus({ preventScroll: true });
+    }
   }
   /** The guide for other ways, from the files that are read already. The old picture fades out over it. */
   private async rebuild(turn: () => void): Promise<void> {
@@ -697,12 +750,17 @@ export class AssemblyGuide extends LitElement {
     const page = this.pageAt(no, nth);
     const { pages } = this.loaded!;
     const between = this.unasked(no - 1, pages[page - 1]?.place.no ?? Infinity);
+    const { step, asking } = this;
     this.asking = null;
     this.askedFrom = this.at ?? this.askedFrom;
     this.step = between ? pages.findLastIndex((p) => p.place.no < between.no) + 1 : page;
     if (between) {
       this.asking = between.choice;
       this.askedAt = this.step;
+    }
+    // From a question to its own page or back the step stays, and only this begins the page.
+    if (this.stage && this.step === step && this.asking !== asking) {
+      this.enter();
     }
   }
   /** The first question between two numbers that nobody has answered. Where the usual way has no step of its own, only this finds it. */
@@ -742,8 +800,7 @@ export class AssemblyGuide extends LitElement {
     if (no) {
       this.arrive(no, Number(m![2] ?? 1));
     } else {
-      this.asking = null;
-      this.step = m![1] === "end" ? this.count + 1 : 0;
+      this.show(m![1] === "end" ? this.count + 1 : 0);
     }
   };
   /** The place an address of a chapter names: "chapter-2", "chapter-2-step-3", "chapter-2-end". */
@@ -956,6 +1013,7 @@ export class AssemblyGuide extends LitElement {
 
   /** Begins the page that `step` names. */
   private enter(): void {
+    this.renew();
     const place = this.loaded!.pages[this.step - 1]?.place;
     const open =
       place &&
@@ -1605,7 +1663,7 @@ export class AssemblyGuide extends LitElement {
   /** Draws one of the pictures the page waits for, so that nothing stops moving. */
   private portray(): void {
     const [id] = this.wanted;
-    if (!this.stage) {
+    if (!this.stage || this.stage.lost) {
       return;
     }
     // With every picture drawn, the next page's glue is looked for while the reader reads this one.
@@ -2362,6 +2420,9 @@ export class AssemblyGuide extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     this.nameModel();
     this.tellWhole();
+    if (changed.has("lang")) {
+      this.stage?.redraw();
+    }
     oneStop(this.renderRoot);
     if (changed.has("listing" as never) && this.listing) {
       void seatList(this.renderRoot);

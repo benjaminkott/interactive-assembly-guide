@@ -226,6 +226,7 @@ export class Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // `tick` says when
+    this.renderer.domElement.addEventListener("webglcontextrestored", this.restored);
     host.prepend(this.renderer.domElement);
     this.glowing = outline(accent);
     this.edges.color.set(ink);
@@ -549,6 +550,11 @@ export class Stage {
   turning(on: boolean): void {
     this.framing.turning(on);
   }
+  /** Whether the browser has taken the drawing away. It may give it back, and then the next tick draws. */
+  get lost(): boolean {
+    return this.renderer.getContext().isContextLost();
+  }
+  private restored = (): void => this.redraw();
   /** The next tick draws, though nothing the stage knows of has changed. */
   redraw(): void {
     this.stale = true;
@@ -1113,8 +1119,11 @@ export class Stage {
     this.moments?.dispose();
     this.framing.dispose();
     this.sun.dispose();
+    this.renderer.domElement.removeEventListener("webglcontextrestored", this.restored);
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    if (!this.lost) {
+      this.renderer.forceContextLoss();
+    }
     this.renderer.domElement.remove();
   }
 }

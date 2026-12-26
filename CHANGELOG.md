@@ -55,6 +55,10 @@ What changed for people who use the package, newest first. An alpha version can 
   without a word, and the command did something else. So is a missing value, or a second folder. `--help` works after every command.
 - A port in use, a missing file, an empty or cut-off model file or an impossible `--size` is told in one sentence. The command crashed
   before, or `check` passed the guide. A video has from 16 to 8192 pixels a side.
+- The player draws again after the browser has taken its picture away, for instance on a page with very many players. One that is
+  removed right after it was added or changed no longer goes on in the background.
+- A new `lang` changes the words in the picture at once, also while the guide is paused.
+- An address that leads from a question back to the page before it opens that page.
 
 ## 0.1.0-alpha.8
 
