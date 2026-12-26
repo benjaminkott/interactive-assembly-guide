@@ -2,7 +2,7 @@
 import { resolveColor } from "@bk2k/ui/kit.js";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { drawn, LINE, sizeIn } from "./arrow.js";
-import { beside, type Rect } from "./beside.js";
+import { beside, labelled, type Kept, type Rect } from "./beside.js";
 import { BENDING, say, type GuideText } from "./format.js";
 import { placeNames } from "./pin-names.js";
 import type { Overlay } from "./stage.js";
@@ -17,9 +17,10 @@ export const overStyles = css`
 .doing{font-size:var(--bk-text-md);background:var(--bk-layer-overlay-bg);color:var(--bk-text);box-shadow:var(--bk-layer-overlay-shadow);transition:opacity var(--bk-duration)}.doing.turning{font-size:var(--bk-text-lg);background:var(--bk-accent-solid);color:var(--bk-on-accent)}
 .tally{position:absolute;left:50%;translate:-50%;bottom:max(var(--room-below,0px),var(--bk-space-5));pointer-events:none;padding:var(--bk-space-1) var(--bk-space-4);border-radius:var(--bk-radius-full);background:var(--bk-text);color:var(--bk-surface);font-size:var(--bk-type-h3);line-height:1.3;font-weight:var(--bk-weight-semibold);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;z-index:2;transition:opacity var(--bk-duration)}.tally.on{opacity:1}
 .mark{width:0;height:0;z-index:1;visibility:hidden}.mark.on{visibility:visible}.mark::before{content:"";position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--bk-text);box-shadow:0 0 0 2px var(--bk-surface)}
-.mark::after{content:"";position:absolute;left:0;bottom:0;width:38px;height:1.5px;background:var(--bk-text);transform-origin:0 100%;rotate:-40deg}.mark span{position:absolute;left:29px;bottom:16px;width:max-content;max-width:190px}
+.mark::after{content:"";position:absolute;left:0;bottom:0;width:var(--long);height:1.5px;background:var(--bk-text);transform-origin:0 100%;rotate:var(--turn)}.mark span{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:min(190px,var(--most,190px))}
 .mark span,.tip{background:var(--bk-text);color:var(--bk-surface);font-size:var(--bk-text-sm);line-height:var(--bk-line-height-tight);padding:var(--bk-space-1) var(--bk-space-2);border-radius:var(--bk-radius-sm)}
-.mark.left::after{rotate:-140deg}.mark.left span{left:auto;right:29px}
+/* A word that is wider than the picture has more lines. */
+.badge.wide,.doing.wide{box-sizing:border-box;width:var(--most);white-space:normal;text-wrap:balance}
 .pin{position:absolute;display:none;pointer-events:none;z-index:2;padding:1px var(--bk-space-2);border-radius:var(--bk-radius-sm);background:var(--bk-accent-solid);color:var(--bk-on-accent);border-inline-start:5px solid var(--cable);box-shadow:0 0 0 2px #fff,var(--bk-elev-2);font-size:var(--bk-text-lg);font-weight:var(--bk-weight-semibold);line-height:1.35;white-space:nowrap}.pin.on{display:block}
 `;
 /** The elements it is written into, for a box that lies over the picture; `marks` are the texts of the step's labels. */
@@ -117,11 +118,42 @@ export class Over {
       hint.textContent = `${doing.round ? (doing.round > 0 ? "↻ " : "↺ ") : ""}${word}${d === "turn" && turn && turn < 360 ? ` ${Math.round(turn)}°` : ""}`;
       hint.classList.toggle("turning", turn >= TURN);
     }
+    const high = (part: string) => host.querySelector<HTMLElement>(`.kept > .${part}`)?.offsetHeight ?? 0;
+    const view = {
+      width: host.clientWidth,
+      height: host.clientHeight,
+      top: high("room-top"),
+      bottom: high("room-low"),
+    };
+    const pixels = (m: Rect[]) =>
+      m.map((r) => ({
+        left: r.left * view.width,
+        top: r.top * view.height,
+        right: r.right * view.width,
+        bottom: r.bottom * view.height,
+      }));
+    const full = pixels([...still, ...(doing?.rooms[0] ?? []), ...(end?.rooms[0] ?? [])]);
+    const labels: Rect[] = [];
+    const shafts = arrows.flat().map(({ x, y }) => ({ x: x * view.width, y: y * view.height }));
     host.querySelectorAll<HTMLElement>(".mark").forEach((el, i) => {
-      put(el, marks[i] ?? null);
-      el.classList.toggle("left", (marks[i]?.x ?? 0) > 0.6);
+      const at = marks[i] ?? null;
+      put(el, at);
+      const box = el.firstElementChild as HTMLElement | null;
+      if (!at || !box) {
+        return;
+      }
+      const p = { x: at.x * view.width, y: at.y * view.height };
+      el.style.setProperty("--most", `${view.width - 8}px`);
+      const size = { width: box.offsetWidth, height: box.offsetHeight };
+      const key = `mark ${i} ${box.textContent}`;
+      const { x, y, to } = labelled(p, size, labels, full, view, this.last(key), shafts);
+      labels.push({ left: p.x + x, top: p.y + y, right: p.x + x + size.width, bottom: p.y + y + size.height });
+      box.style.left = `${x}px`;
+      box.style.top = `${y}px`;
+      el.dataset.to = `${to.x} ${to.y}`;
+      el.style.setProperty("--long", `${Math.hypot(to.x, to.y)}px`);
+      el.style.setProperty("--turn", `${Math.atan2(to.y, to.x)}rad`);
     });
-    const view = { width: host.clientWidth, height: host.clientHeight };
     const near = host.getBoundingClientRect();
     const taken = [...host.querySelectorAll(".room-top,.room-low,.tally.on,.mark.on span")].map((e) => {
       const r = e.getBoundingClientRect();
@@ -132,7 +164,12 @@ export class Over {
         bottom: r.bottom - near.top,
       };
     });
-    const set = (el: HTMLElement | null, rooms: Rect[][] | undefined, tips: { x: number; y: number }[] = []) => {
+    const set = (
+      el: HTMLElement | null,
+      rooms: Rect[][] | undefined,
+      tips: { x: number; y: number }[] = [],
+      about: object | null = null,
+    ) => {
       if (!el) {
         return;
       }
@@ -140,28 +177,26 @@ export class Over {
       if (!rooms) {
         return;
       }
-      const pixels = (m: Rect[]) =>
-        m.map((r) => ({
-          left: r.left * view.width,
-          top: r.top * view.height,
-          right: r.right * view.width,
-          bottom: r.bottom * view.height,
-        }));
+      const most = view.width - 20;
+      el.style.setProperty("--most", `${most}px`);
+      el.classList.remove("wide");
+      el.classList.toggle("wide", el.offsetWidth > most);
+      const size = { width: el.offsetWidth, height: el.offsetHeight };
       const at = beside(
-        { width: el.offsetWidth, height: el.offsetHeight },
+        size,
         rooms.map(pixels),
-        [
-          ...taken,
-          ...tips.map(({ x, y }) => ({
-            left: x * view.width - 18,
-            top: y * view.height - 18,
-            right: x * view.width + 18,
-            bottom: y * view.height + 18,
-          })),
-        ],
+        taken,
         view,
         pixels(still),
+        this.last(el === badge ? "badge" : "doing", about, `${el.textContent} ${view.width} ${view.height}`),
+        tips.map(({ x, y }) => ({
+          left: x * view.width - 18,
+          top: y * view.height - 18,
+          right: x * view.width + 18,
+          bottom: y * view.height + 18,
+        })),
       );
+      taken.push({ ...at });
       el.style.left = `${at.left}px`;
       el.style.top = `${at.top}px`;
     };
@@ -191,11 +226,27 @@ export class Over {
         bottom: r.bottom - near.top,
       });
     }
-    set(badge, end?.rooms, end?.tips);
-    set(hint, hinted?.rooms, [...(hinted?.tips ?? []), ...(plug ? arrows.flat() : [])]);
+    set(badge, end?.rooms, end?.tips, end?.run);
+    set(
+      hint,
+      hinted?.rooms,
+      [...(hinted?.tips ?? []), ...(plug ? arrows.flat() : [])],
+      glue || !doing ? null : doing.stretch,
+    );
   }
 
   private stood = new Map<string, number>();
+  private had = new Map<string, { about: object | null; text: string; kept: Partial<Kept> & { side?: number } }>();
+  /** Where a word was in the last picture, as long as it says the same about the same: it does not jump while the step plays. */
+  private last(key: string, about: object | null = null, text = ""): Partial<Kept> & { side?: number } {
+    const old = this.had.get(key);
+    if (old && old.about === about && old.text === text) {
+      return old.kept;
+    }
+    const kept = {};
+    this.had.set(key, { about, text, kept });
+    return kept;
+  }
   /** The names of the pins that are told about, each with a line to its pin and a ring where its plug is still to come. */
   private tell(
     host: HTMLElement,

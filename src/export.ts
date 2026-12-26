@@ -175,12 +175,12 @@ function paint(twin: AssemblyGuide, pen: Pen, scale: number, ground = PAPER_WHIT
     const x = mark.offsetLeft;
     const y = mark.offsetTop;
     const ink = getComputedStyle(word).backgroundColor;
-    const side = mark.classList.contains("left") ? -1 : 1;
+    const [toX, toY] = mark.dataset.to!.split(" ").map(Number);
     pen.strokeStyle = ink;
     pen.lineWidth = 1.5;
     pen.beginPath();
     pen.moveTo(x, y);
-    pen.lineTo(x + side * 29, y - 24);
+    pen.lineTo(x + toX!, y + toY!);
     pen.stroke();
     pen.beginPath();
     pen.arc(x, y, 6.5, 0, 7);

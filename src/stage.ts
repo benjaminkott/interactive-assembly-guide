@@ -737,8 +737,10 @@ export class Stage {
       const axis = facing(axisOf(stretch), this.timeline.carrier(step, time, going.ways[0]!.what));
       const along = this.camera.position.clone().sub(box.getCenter(new Vector3())).normalize().dot(axis);
       const round = Math.abs(turn) < TURN || Math.abs(along) < 0.15 ? 0 : -Math.sign(turn * along);
-      const moments = [stretch.from, (stretch.from + stretch.to) / 2, stretch.to].map((t) =>
-        rooms(going, this.timeline.matrices(step, going.from + t)),
+      // What is still to come: where the part has been is free again.
+      const now = Math.max(stretch.from, time - going.from);
+      const moments = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
+        rooms(going, this.timeline.matrices(step, going.from + now + ((stretch.to - now) * i) / 8)),
       );
       doing = { stretch, round, rooms: [rooms(going, this.now), ...moments], tips };
     }
