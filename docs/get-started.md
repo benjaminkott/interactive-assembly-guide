@@ -132,6 +132,14 @@ npx assembly-guide check guide                   # what is missing or cannot be 
 npx assembly-guide look guide --out pictures     # a sheet of pictures for each step
 ```
 
+### Where to start each step
+
+If the case needs to lie upside down so you can attach a pad, start the first step with it upside down.
+Use `set` for that position and `show` for the parts in view. Give the pad a movement. The next step keeps
+the result. Only add a step to turn the case over if the reader needs to do that.
+
+[Try the two-step example](../FORMAT.md#where-a-step-starts) with no model files.
+
 ### When a part needs to turn
 
 The shelf hook fits through the slot on its side. The draft can suggest a quarter turn when only one direction

@@ -55,6 +55,15 @@ test("a part that jumps beside one that stays; a subassembly may", () => {
   );
   assert.match(about([{ ...all, text, moves: [...go, ...go] }]), /jumps/);
 });
+test("a conflicting set is reported even the first time a part appears", () => {
+  const step = { ...all, text, set: { b: [0, 0, 20] }, moves: [{ what: "b", from: [0, 0, 9] }] };
+  assert.match(
+    about([step]),
+    /steps\.0\.set\.b: set puts "b" at \[0, 0, 20\], but its first movement starts at \[0, 0, 9\]/,
+  );
+  assert.equal(about([{ ...step, set: { b: [0, 0, 9] } }]), "");
+  assert.equal(about([all, step]).split("\n").length, 1);
+});
 test("moves out of sight, glue nobody has, missing texts and languages", () => {
   assert.match(about([{ title: "x", text, show: ["a"], moves: [{ what: "b", from: [0, 0, 9] }] }, all]), /not in show/);
   assert.match(

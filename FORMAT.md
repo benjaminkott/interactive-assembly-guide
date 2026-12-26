@@ -172,6 +172,46 @@ of its parts that has one applies, or else the largest flat side of the whole pi
 **An `id`** starts with a letter and contains letters, digits, `-` and `_`. Each one occurs once in the guide. The commands `look` and `film`
 accept it: `--step lid`. The reader does not see it.
 
+### Where a step starts
+
+Start with the case upside down. Press the pad onto its underside, then turn the case over. Save this as `guide.json`
+to try it without model files:
+
+```json
+{
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Fit the pad",
+  "parts": {
+    "case": { "box": [[0, 0, 4], [60, 40, 14]] },
+    "pad": { "box": [[5, 5, 0], [55, 35, 4]] }
+  },
+  "groups": { "unit": { "parts": ["case", "pad"] } },
+  "steps": [
+    {
+      "title": "Press the pad on",
+      "text": "Lay the case upside down. Centre the adhesive pad and press it flat.",
+      "show": ["case", "pad"],
+      "set": { "unit": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [30, 20, 7] } } },
+      "moves": [{ "what": "pad", "from": [0, 0, -20] }]
+    },
+    {
+      "title": "Turn the case over",
+      "text": "Turn the case over and check that it sits flat on the pad.",
+      "moves": [{ "what": "unit", "from": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [30, 20, 7] } } }]
+    }
+  ]
+}
+```
+
+- **Keep what stays.** Each step inherits the end of the last one. Leave unchanged positions out.
+- **Place what waits.** `set` changes the starting pose without animation. It does not make parts visible.
+  Here `show` includes the case, and `set` turns the whole group. The pad moves with the group, so its
+  offset of −20 mm along the finished case's z axis puts it 20 mm above its seat.
+- **Describe what moves.** A moving part waits at the start of its first movement from the beginning of the step.
+  Its movement takes precedence over `set` for the same name. In step 2 the group's `from` matches its previous
+  position. Both parts turn together and end at their model positions.
+
 ### Views and poses
 
 A **view** is the camera: `{ "turn": 35, "tilt": 20 }`.

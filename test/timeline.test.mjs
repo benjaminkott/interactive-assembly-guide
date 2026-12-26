@@ -16,6 +16,22 @@ const at = (t, step, time, part, p = [0, 0, 0]) =>
     .toArray()
     .map((x) => Math.round(x * 1000) / 1000 + 0);
 
+test("a group keeps its starting pose until a movement turns the assembly over", () => {
+  const upsideDown = { turn: { axis: [0, 1, 0], degrees: 180, at: [30, 20, 7] } };
+  const t = make(
+    [
+      { title: "Fit the pad", set: { unit: upsideDown }, show: ["a", "b"], moves: [{ what: "b", from: [0, 0, -20] }] },
+      { title: "Turn over", moves: [{ what: "unit", from: upsideDown }] },
+    ],
+    { unit: { parts: ["a", "b"] } },
+  );
+  assert.deepEqual(at(t, 0, 0, "a"), [60, 0, 14]);
+  assert.deepEqual(at(t, 0, 0, "b"), [60, 0, 34]);
+  for (const id of ["a", "b"]) {
+    assert.deepEqual(at(t, 0, t.steps[0].length, id), at(t, 1, 0, id));
+    assert.deepEqual(at(t, 1, t.steps[1].length, id), [0, 0, 0]);
+  }
+});
 test("a part waits at the start of its way and ends in its place", () => {
   const t = make([{ title: "x", moves: [{ what: "a", from: [0, 0, 50] }] }]);
   const end = t.steps[0].length;

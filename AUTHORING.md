@@ -71,8 +71,8 @@ product.
 - **The order must be possible.** Do not close anything before its contents are in. Do first what is difficult to reach later.
 - **A subassembly** has its own steps, with `show` for its parts only. Then move it as a group. A part that is seen beside parts that
   stay must not jump between two steps.
-- **`set`** puts something in a position before the step begins, such as a bolt that is held open. It stays there until a movement
-  brings it to its place.
+- **Start where the last step ended.** Describe only what changes. Use `set` once for a different starting pose,
+  such as a case lying upside down. [Where each step starts](FORMAT.md#where-a-step-starts) shows a complete example.
 - **Names**: `name` is what the reader sees in the list of parts, the key is for you. Give equal parts the same `name`; they are
   counted together. A bad name from a CAD program gets a key of your own: `"shell": { "object": "Body.003" }`. Name in `leave` the objects
   that are no parts of this guide.
@@ -81,6 +81,23 @@ product.
 - **`supplies`** names glue, tools and all other things that are not parts: `[{ "name": "Screwdriver" }]`.
 - **No step "Done"**: the player shows the end by itself. `finish` adds a last sentence, and `add` shows the product in use: keys on
   the hooks, bottles in the rack.
+
+### Plan the starting position
+
+For example, to stick a pad under a case, start with the case upside down and the pad above it. The first action is
+to press the pad on. Show the reader turning the case over once the pad holds.
+
+Before writing each step, answer three questions:
+
+1. **What is already there?** Keep the position of each part that stays. If the reader sees the assembly turn,
+   move its group. A change of camera needs only `view`.
+2. **What is new?** Name it in the text. A moving part waits at the start of its first movement. Use `show` to
+   include a stationary part, and `set` to give it a starting pose away from its finished position.
+3. **What does the reader do?** Give each step a result they can check. If a step only puts the picture in order
+   for the next one, put that setup in the next step. Keep real actions such as turning a heavy frame or checking a fit.
+
+If parts are already out of place in the finished model, correct the model before drafting. An extra movement
+would bring them back to the same wrong place.
 
 ### A sequence that is easy to follow
 
@@ -113,8 +130,7 @@ The left one shows the easy work twice, and hurries where the reader has questio
 
 ### No part appears by itself
 
-The reader must see which parts to take now. Thus **a part of the product that a step shows for the first time comes in with a
-movement of that step.** Parts from earlier steps can stand there.
+The reader must see which parts to take now. **Introduce each new part with a movement or place it ready with `set` and `show`.** Parts from earlier steps can stand there.
 
 - **The base too.** Its first movement slides it in along the floor, `{ "what": "Base", "from": [0, -90, 0] }`, or `set` puts it on
   the floor before the step begins.

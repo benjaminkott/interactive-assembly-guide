@@ -336,7 +336,13 @@ function followed(guide: Guide, parts: ReadonlySet<string>): { out: Problem[]; u
         const here =
           moved.has(way.what) ||
           (own.some((n) => before.has(n)) && [...before].some((n) => plan.visible.has(n) && !own.includes(n)));
-        if (here && (was ? !same(was, first) : !home(first)) && own.some((n) => plan.visible.has(n))) {
+        // The first movement supplies its own start even while it waits for an earlier movement.
+        if (!moved.has(way.what) && Object.hasOwn(step.set ?? {}, way.what) && was && !same(was, first)) {
+          remark(
+            [...at, "set", way.what],
+            `set puts "${way.what}" at ${say(was)}, but its first movement starts at ${say(first)}. The player uses the movement. Remove this set entry or match the two poses.`,
+          );
+        } else if (here && (was ? !same(was, first) : !home(first)) && own.some((n) => plan.visible.has(n))) {
           remark(
             [...at, "moves", k],
             `"${way.what}" was seen at ${was ? say(was) : "[0, 0, 0]"} and jumps to ${say(first)}; start there, or put it there with set`,
