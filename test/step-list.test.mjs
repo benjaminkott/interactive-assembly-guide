@@ -1,14 +1,11 @@
 /** The list of all steps: what stands in it for the ways taken, and what is done. */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
 import { chosen, paged, placesOf } from "../dist/choices.js";
 import { stepRows } from "../dist/step-list.js";
+import { bilingual, launch, PATIENCE, singlePages } from "./browser.mjs";
 
 /** The list for the ways picked, as one line of text for each row. `answered` are the choices the reader has made. */
 function listed(guide, { picks = [], answered = [], step = 0, asked = null, done = [], out = [] } = {}) {
@@ -154,26 +151,13 @@ test("a guide of 30 steps in chapters has a row for each, numbered in its chapte
   assert.deepEqual(rows.slice(-3), ["5 Step 29", "6 Step 30", "End"]);
 });
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-step-list-"));
+const { dir, urls, pack } = singlePages("step-list");
 let browser;
-const urls = {};
-const pack = (name, folder) => {
-  const file = join(dir, `${name}.html`);
-  const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "build", folder, "--single", file], {
-    encoding: "utf8",
-  });
-  assert.equal(r.status, 0, r.stderr);
-  urls[name] = `file://${file}`;
-};
 before(async () => {
   for (const name of ["side-table", "toy-harbour"]) {
-    pack(name, join(root, "examples", name));
+    pack(name);
   }
-  const both = join(dir, "both");
-  cpSync(join(root, "examples/shelf-hook"), both, { recursive: true });
-  cpSync(join(root, "test/fixtures/shelf-hook.en-de.json"), join(both, "guide.json"));
-  pack("both", both);
+  pack("both", bilingual(dir));
   const many = join(dir, "many");
   mkdirSync(many);
   const block = {
@@ -186,15 +170,9 @@ before(async () => {
   const thirty = { format: "assembly-guide", version: 1, title: "Many steps", parts: { block }, steps };
   writeFileSync(join(many, "guide.json"), JSON.stringify(thirty));
   pack("many", many);
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 async function open(name, hash = "", options = {}) {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 750 },
@@ -202,7 +180,7 @@ async function open(name, hash = "", options = {}) {
     reducedMotion: "reduce",
     ...options,
   });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000);
+  page.setDefaultTimeout(PATIENCE);
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(`${urls[name]}${hash}`);

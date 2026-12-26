@@ -1,36 +1,16 @@
 /** When the player has a drawing: in the page and out of it, and after the browser has taken the drawing away. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { bilingual, launch, PATIENCE, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-drawing-"));
+const { dir, pack } = singlePages("drawing");
 let browser;
 let hook;
 before(async () => {
-  const folder = join(dir, "hook");
-  cpSync(join(root, "examples/shelf-hook"), folder, { recursive: true });
-  cpSync(join(root, "test/fixtures/shelf-hook.en-de.json"), join(folder, "guide.json"));
-  const file = join(dir, "hook.html");
-  const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "build", folder, "--single", file], {
-    encoding: "utf8",
-  });
-  assert.equal(r.status, 0, r.stderr);
-  hook = `file://${file}`;
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  hook = pack("hook", bilingual(dir));
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 
 /** A page with the guide in it and one player that is ready. It counts the drawings made and the frames asked for. */
 async function open(options = {}) {
@@ -40,7 +20,7 @@ async function open(options = {}) {
     reducedMotion: "reduce",
     ...options,
   });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000); // a rented computer draws slowly
+  page.setDefaultTimeout(PATIENCE);
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   await page.addInitScript(() => {

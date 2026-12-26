@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
 import { build } from "esbuild";
 import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Path, Shape } from "three";
 import { Cuts } from "../dist/cut.js";
 import { parseGuide } from "../dist/format.js";
 import { dry } from "../dist/remarks.js";
 import { Timeline } from "../dist/timeline.js";
+import { launch, root } from "./browser.mjs";
 
 const square = (S, a) => {
   const s = new S();
@@ -205,7 +204,6 @@ test("check tells what would surprise the author", async () => {
   assert.match((await looked({ groups: {}, steps: alone })).join(), /no group holds "waste", "piece"/);
 });
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const HOME = "http://cut.test/";
 let browser;
 let page;
@@ -220,10 +218,7 @@ before(async () => {
     format: "iife",
     globalName: "own",
   });
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  browser = await launch();
   page = await browser.newPage({ viewport: { width: 600, height: 500 } });
   await page.route(`${HOME}**`, (route) => {
     const file = new URL(route.request().url()).pathname.slice(1);

@@ -1,41 +1,24 @@
 /** Turning the model by hand: it keeps up with the pointer, and costs no more than it must. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-by-hand-"));
+const { pack } = singlePages("by-hand");
 let browser;
 let page;
 let guide;
 before(async () => {
-  const file = join(dir, "guide.html");
-  const r = spawnSync(
-    process.execPath,
-    [join(root, "dist/cli.js"), "build", join(root, "examples/side-table"), "--single", file],
-    { encoding: "utf8" },
-  );
-  assert.equal(r.status, 0, r.stderr);
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  browser = await chromium.launch({ channel: "chrome", args });
+  browser = await launch();
   page = await browser.newPage({ viewport: { width: 1200, height: 750 } });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000);
-  await page.goto(`file://${file}`);
+  page.setDefaultTimeout(PATIENCE);
+  await page.goto(pack("side-table"));
   guide = page.locator("assembly-guide").first();
   await guide.locator("canvas").first().waitFor();
   await guide.evaluate((g) => g.ready());
   await guide.evaluate((g) => g.stage.framing.land());
   await page.waitForTimeout(300);
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 const angle = () =>
   guide.evaluate((g) => {
     const { position } = g.stage.camera;

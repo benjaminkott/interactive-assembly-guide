@@ -14,24 +14,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { strFromU8, unzipSync } from "fflate";
 import { objectNames, openPacked } from "../dist/archive.js";
 
+import { bilingual, root } from "./browser.mjs";
 import { glb, object, threeMf } from "./model-files.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-"));
 const hook = join(root, "examples/shelf-hook");
 const run = (...args) => spawnSync(process.execPath, [join(root, "dist/cli.js"), ...args], { encoding: "utf8" });
 after(() => rmSync(dir, { recursive: true }));
-/** The shelf hook with German beside English; the examples are in English only. */
-function bilingual() {
-  const folder = join(dir, "bilingual");
-  cpSync(hook, folder, { recursive: true });
-  cpSync(join(root, "test/fixtures/shelf-hook.en-de.json"), join(folder, "guide.json"));
-  return folder;
-}
 
 test("check passes the examples", () => {
   for (const e of ["side-table", "tipper-truck", "shelf-hook", "esp32-sensor", "key-rail", "toy-harbour"]) {
@@ -179,7 +171,7 @@ test("sheet prints a PDF or a page with every step", () => {
   const html = join(dir, "hook.html");
   assert.equal(run("sheet", hook, "--out", pdf).status, 0);
   assert.equal(readFileSync(pdf).subarray(0, 5).toString(), "%PDF-");
-  assert.equal(run("sheet", bilingual(), "--out", html, "--lang", "de").status, 0);
+  assert.equal(run("sheet", bilingual(dir), "--out", html, "--lang", "de").status, 0);
   const text = readFileSync(html, "utf8");
   for (const t of ["Regalhaken", "Platte anschrauben", "Haken eindrehen", "Schraubendreher", "Nicht weiterdrehen"]) {
     assert.ok(text.includes(t), t);

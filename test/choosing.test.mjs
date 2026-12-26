@@ -1,37 +1,20 @@
 /** What the reader chooses, and the end, in a real browser: the question by keyboard and by click, and what stays of the answer. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, root, singlePages } from "./browser.mjs";
 
 const PHONE = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true };
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const cli = join(root, "dist/cli.js");
-const dir = mkdtempSync(join(tmpdir(), "guide-choosing-"));
+const { dir, pack } = singlePages("choosing");
 let browser;
 let rail;
-const packed = (folder, name) => {
-  const file = join(dir, `${name}.html`);
-  const r = spawnSync(process.execPath, [cli, "build", folder, "--single", file], { encoding: "utf8" });
-  assert.equal(r.status, 0, r.stderr);
-  return `file://${file}`;
-};
 before(async () => {
-  rail = packed(join(root, "examples/key-rail"), "rail");
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  rail = pack("key-rail");
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 
 async function open(hash, options = {}) {
   const context = await browser.newContext({
@@ -42,7 +25,7 @@ async function open(hash, options = {}) {
   });
   const page = await context.newPage();
   const problems = [];
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000); // a rented computer draws slowly
+  page.setDefaultTimeout(PATIENCE);
   page.on("pageerror", (e) => problems.push(e.message));
   const guide = page.locator("assembly-guide").first();
   const there = async () => {
@@ -314,7 +297,7 @@ test("a way of a part that several equal ones follow takes its own away, in with
   });
   writeFileSync(file, JSON.stringify(g));
   const { context, page, guide } = await open("#step-0");
-  await page.goto(`${packed(folder, "again")}#step-1`);
+  await page.goto(`${pack("again", folder)}#step-1`);
   await guide.locator("canvas").first().waitFor();
   const runs = (ways) =>
     guide.evaluate(async (g, ways) => {
@@ -405,7 +388,7 @@ test("a label stuck on the front stays there at the end, and what is around the 
   };
   g.steps.push({ title: "Stick on the label", moves: [{ what: "Label", from: [0, -30, 0] }] });
   writeFileSync(file, JSON.stringify(g));
-  const url = packed(folder, "label");
+  const url = pack("label", folder);
   for (const reducedMotion of ["reduce", "no-preference"]) {
     const { context, page, guide } = await open("#step-0", { reducedMotion });
     await page.goto(`${url}#step-end`);
@@ -494,7 +477,7 @@ test("on a phone the guide's name keeps off the title, however long either is", 
   const g = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, JSON.stringify({ ...g, title: "A key rail for the hallway of a big family" }));
   const { context, page, guide } = await open("#step-0", PHONE);
-  await page.goto(packed(folder, "long"));
+  await page.goto(pack("long", folder));
   await guide.locator("canvas").first().waitFor();
   for (const width of [390, 320, 600, 390]) {
     await page.setViewportSize({ width, height: 780 });
@@ -674,7 +657,7 @@ test("a cable of one way is listed with it, not for everyone", async () => {
   g.steps[at].for = ["i2c"];
   writeFileSync(file, JSON.stringify(g));
   const { context, page, guide } = await open("#step-0");
-  await page.goto(packed(folder, "cables"));
+  await page.goto(pack("cables", folder));
   await guide.locator("canvas").first().waitFor();
   const seen = () =>
     guide.evaluate(async (g) => {
@@ -774,7 +757,7 @@ test("the first page says that a question comes again only where it does", async
         ],
       }),
     );
-    return packed(folder, `again-${name}`);
+    return pack(`again-${name}`, folder);
   };
   for (const [name, asked, lines] of [
     ["none", [], []],
@@ -828,12 +811,12 @@ function cubes(other) {
       steps: [step("big"), step("other")],
     }),
   );
-  return packed(folder, `cubes-${other}`);
+  return pack(`cubes-${other}`, folder);
 }
 test("ways of a similar size share one scale, so the smaller one looks smaller; a tiny one keeps its own", async () => {
   const context = await browser.newContext({ viewport: { width: 1200, height: 760 }, reducedMotion: "reduce" });
   const page = await context.newPage();
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000); // a rented computer draws slowly
+  page.setDefaultTimeout(PATIENCE);
   /** How wide the cube is drawn in each picture. */
   const widths = async (other) => {
     await page.goto(`${cubes(other)}#step-1`);

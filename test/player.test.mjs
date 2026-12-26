@@ -5,11 +5,9 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { bilingual, launch, root } from "./browser.mjs";
 import { object, threeMf } from "./model-files.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const cli = join(root, "dist/cli.js");
 const dir = mkdtempSync(join(tmpdir(), "guide-"));
 const shots = process.env.GUIDE_SHOTS;
@@ -18,15 +16,12 @@ let port;
 let browser;
 let server;
 before(async () => {
-  server = spawn(process.execPath, [cli, "serve", bilingual(), "--port", "0"], {
+  server = spawn(process.execPath, [cli, "serve", bilingual(dir), "--port", "0"], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   const said = await new Promise((r) => server.stdout.once("data", r));
   [, port] = /localhost:(\d+)/.exec(said);
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  browser = await launch();
 });
 after(async () => {
   await browser?.close();
@@ -48,13 +43,6 @@ const single = (name, from = "examples") => {
   assert.equal(spawnSync(process.execPath, [cli, "build", join(root, from, name), "--single", f]).status, 0);
   return `file://${f}`;
 };
-/** The shelf hook with German beside English; the examples are in English only. */
-function bilingual() {
-  const folder = join(dir, "bilingual");
-  cpSync(join(root, "examples/shelf-hook"), folder, { recursive: true });
-  cpSync(join(root, "test/fixtures/shelf-hook.en-de.json"), join(folder, "guide.json"));
-  return folder;
-}
 const shot = async (page, name) => {
   if (shots) {
     await page.waitForTimeout(900);

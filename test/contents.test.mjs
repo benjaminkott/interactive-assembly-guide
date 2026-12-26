@@ -1,38 +1,21 @@
 /** A guide with chapters in a real browser: the contents, a page before and after each chapter, and going on where one was. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
 import { zipSync } from "fflate";
 import { qrSvg } from "../dist/qr.js";
+import { launch, PATIENCE, root, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-contents-"));
+const { dir, pack } = singlePages("contents");
 let browser;
 let harbour;
-const packed = (folder, name) => {
-  const file = join(dir, `${name}.html`);
-  const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "build", folder, "--single", file], {
-    encoding: "utf8",
-  });
-  assert.equal(r.status, 0, r.stderr);
-  return `file://${file}`;
-};
 before(async () => {
-  harbour = packed(join(root, "examples/toy-harbour"), "harbour");
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  harbour = pack("toy-harbour");
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 
 /** An example with another guide.json. */
 const changed = (example, name, change) => {
@@ -42,7 +25,7 @@ const changed = (example, name, change) => {
   const g = JSON.parse(readFileSync(file, "utf8"));
   change(g);
   writeFileSync(file, JSON.stringify(g));
-  return packed(folder, name);
+  return pack(name, folder);
 };
 /** The crane is there with the second way, and its hook is up to the reader. */
 const rare = (g) => {
@@ -64,7 +47,7 @@ async function open(hash = "", { url = harbour, ...options } = {}) {
   });
   const page = await context.newPage();
   const problems = [];
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000); // a rented computer draws slowly
+  page.setDefaultTimeout(PATIENCE);
   page.on("pageerror", (e) => problems.push(e.message));
   const guide = page.locator("assembly-guide").first();
   /** Opens the page anew, as a reader does who comes back. */
@@ -351,7 +334,7 @@ test("what is around the product is seen in the steps, but neither among a chapt
     { title: "Look at it" },
   );
   writeFileSync(file, JSON.stringify(g));
-  const url = packed(folder, "label");
+  const url = pack("label", folder);
   for (const reducedMotion of ["reduce", "no-preference"]) {
     const { context, guide, visit, problems } = await open("", { url, reducedMotion });
     const seen = (at = 1) =>

@@ -1,38 +1,21 @@
 /** The words at the model: whole in the free part of the picture, off each other, and on the model only where there is no free place. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-words-"));
+const { urls, pack } = singlePages("words");
 let browser;
-const urls = {};
 before(async () => {
   for (const name of ["side-table", "shelf-hook"]) {
-    const file = join(dir, `${name}.html`);
-    const folder = join(root, "examples", name);
-    const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "build", folder, "--single", file], {
-      encoding: "utf8",
-    });
-    assert.equal(r.status, 0, r.stderr);
-    urls[name] = `file://${file}`;
+    pack(name);
   }
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  browser = await chromium.launch({ channel: "chrome", args });
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 /** Every word at moments of the step, with the free part of the picture and what stands and moves in it, in pixels. */
 async function words(name, step, [width, height], { label, from = 0 } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, locale: "en-GB", reducedMotion: "reduce" });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000);
+  page.setDefaultTimeout(PATIENCE);
   await page.goto(urls[name]);
   const guide = page.locator("assembly-guide").first();
   await guide.locator("canvas").first().waitFor();

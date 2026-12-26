@@ -5,11 +5,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { chromium } from "@playwright/test";
+import { launch, root } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const cli = join(root, "dist/cli.js");
 const dir = mkdtempSync(join(tmpdir(), "guide-steps-"));
 const run = promisify(execFile);
@@ -45,9 +44,8 @@ async function longGuide() {
   await packed("long", folder);
 }
 before(async () => {
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   const examples = ["esp32-sensor", "side-table"].map((name) => packed(name, join(root, "examples", name)));
-  browser = await chromium.launch({ channel: "chrome", args });
+  browser = await launch();
   await Promise.all([longGuide(), ...examples]);
 });
 after(async () => {

@@ -5,21 +5,19 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { chromium } from "@playwright/test";
 import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
 import { isShape, ratioOf, scaled, SHAPES } from "../dist/film-size.js";
+import { launch, root } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-film-"));
 const run = promisify(execFile);
 const command = (...args) => run(process.execPath, [join(root, "dist/cli.js"), ...args]);
 const hook = join(root, "examples/shelf-hook");
 let browser;
 before(async () => {
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  browser = await chromium.launch({ channel: "chrome", args });
+  browser = await launch();
 });
 after(async () => {
   await browser?.close();

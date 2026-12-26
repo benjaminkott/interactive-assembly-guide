@@ -1,32 +1,19 @@
 /** Small and low players and long titles: the model keeps its share, nothing covers anything, all can be reached. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, root, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-small-"));
+const { dir, urls, pack } = singlePages("small");
 const NAME = "Das kleine Steckhaus mit rotem Dach, Garten und Zaun für die Ablage im Kinderzimmer";
 const CHAPTER = "Das rote Dach mit First und Schornstein auf die Wände setzen";
 const TITLE =
   "Das fertige Dach mit der untersten Reihe auf die weißen Steine der Hauswände setzen und ringsum gleichmäßig fest andrücken, bis nirgends mehr ein Spalt zu sehen ist";
 let browser;
-const urls = {};
-const pack = (name, folder) => {
-  const file = join(dir, `${name}.html`);
-  const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "build", folder, "--single", file], {
-    encoding: "utf8",
-  });
-  assert.equal(r.status, 0, r.stderr);
-  urls[name] = `file://${file}`;
-};
 before(async () => {
   for (const name of ["side-table", "key-rail"]) {
-    pack(name, join(root, "examples", name));
+    pack(name);
   }
   const folder = join(dir, "long");
   cpSync(join(root, "examples/side-table"), folder, { recursive: true });
@@ -37,16 +24,12 @@ before(async () => {
   guide.steps[7].title = TITLE;
   writeFileSync(join(folder, "guide.json"), JSON.stringify(guide));
   pack("long", folder);
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  browser = await chromium.launch({ channel: "chrome", args });
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 async function open(name, [width, height], hash = "", locale = "en-GB") {
   const page = await browser.newPage({ viewport: { width, height }, locale, reducedMotion: "reduce" });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000);
+  page.setDefaultTimeout(PATIENCE);
   await page.goto(`${urls[name]}${hash}`);
   const guide = page.locator("assembly-guide").first();
   await guide.locator("canvas").first().waitFor();

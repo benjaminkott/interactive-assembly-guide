@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
 import { routeOf } from "../dist/editor/route.js";
 import { valueOf } from "../dist/editor/text.js";
 import { editor } from "../scripts/editor.ts";
 import { serve } from "../scripts/serve.ts";
+import { launch } from "./browser.mjs";
 import { stepFile } from "./step-file.mjs";
 
 const built = fileURLToPath(new URL("../test-results/editor-page", import.meta.url));
@@ -45,10 +45,7 @@ before(async () => {
   await editor(built);
   server = serve(built, 0);
   await new Promise((r) => server.on("listening", r));
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  browser = await launch();
 });
 after(async () => {
   await browser?.close();

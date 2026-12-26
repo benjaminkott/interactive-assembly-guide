@@ -5,12 +5,10 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
 import jsQR from "jsqr";
 import { qr } from "../dist/qr.js";
+import { launch, root } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-"));
 const run = (...args) => spawnSync(process.execPath, [join(root, "dist/cli.js"), ...args], { encoding: "utf8" });
 after(() => rmSync(dir, { recursive: true }));
@@ -74,10 +72,7 @@ test("a link leaves room for the chapters in their codes", () => {
 test("the player's attribute does the same, in the one-file player too", async () => {
   const file = join(dir, "one.html");
   assert.equal(run("build", join(root, "examples/shelf-hook"), "--single", file).status, 0);
-  const browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  const browser = await launch();
   try {
     const page = await browser.newPage();
     await page.goto(`file://${file}`);

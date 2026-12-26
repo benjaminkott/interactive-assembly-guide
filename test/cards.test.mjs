@@ -1,43 +1,23 @@
 /** The pictures on the cards of a question, in a real browser: what differs between the ways is in them, whole, for as long as it moves. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-cards-"));
+const { urls, pack } = singlePages("cards");
 let browser;
 before(async () => {
   for (const name of ["toy-harbour", "key-rail"]) {
-    const args = [
-      join(root, "dist/cli.js"),
-      "build",
-      join(root, "examples", name),
-      "--single",
-      join(dir, `${name}.html`),
-    ];
-    const r = spawnSync(process.execPath, args, { encoding: "utf8" });
-    assert.equal(r.status, 0, r.stderr);
+    pack(name);
   }
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 
 /** For each card: the largest scale it may have, its own and its side, and how far what it shows lies from its middle at some moments; 1 is the edge. */
 async function cards(name, choice, [width, height]) {
   const page = await browser.newPage({ viewport: { width, height } });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000); // a rented computer draws slowly
-  await page.goto(`file://${join(dir, `${name}.html`)}`);
+  page.setDefaultTimeout(PATIENCE);
+  await page.goto(urls[name]);
   const guide = page.locator("assembly-guide").first();
   await guide.locator("canvas").first().waitFor();
   await guide.evaluate(async (g, c) => {

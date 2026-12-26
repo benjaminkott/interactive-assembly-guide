@@ -1,31 +1,18 @@
 /** The controls at the bottom of the picture, in a real browser: where they stand and what they say. What a finger does on a phone is in phone.test.mjs. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, root, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-controls-"));
+const { dir, urls, pack } = singlePages("controls");
 const WIDE = { width: 1200, height: 750 };
 const PHONE = { width: 390, height: 844 };
 const LONG = "Lift the right side over the shelf and the cross rails and press it down until no gap is left anywhere";
 let browser;
-const urls = {};
-const pack = (name, folder) => {
-  const file = join(dir, `${name}.html`);
-  const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "build", folder, "--single", file], {
-    encoding: "utf8",
-  });
-  assert.equal(r.status, 0, r.stderr);
-  urls[name] = `file://${file}`;
-};
 before(async () => {
   for (const name of ["side-table", "toy-harbour"]) {
-    pack(name, join(root, "examples", name));
+    pack(name);
   }
   const folder = join(dir, "long");
   cpSync(join(root, "examples/side-table"), folder, { recursive: true });
@@ -55,16 +42,12 @@ before(async () => {
   const thirty = { format: "assembly-guide", version: 1, title: "Many steps", parts: { block, lid }, steps };
   writeFileSync(join(many, "guide.json"), JSON.stringify(thirty));
   pack("many", many);
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  browser = await chromium.launch({ channel: "chrome", args });
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 async function open(name, hash = "", options = {}) {
   const page = await browser.newPage({ viewport: WIDE, locale: "en-GB", reducedMotion: "reduce", ...options });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000);
+  page.setDefaultTimeout(PATIENCE);
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   await page.goto(`${urls[name]}${hash}`);

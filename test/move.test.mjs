@@ -1,31 +1,16 @@
 /** The reader moves the model across the picture, by mouse, by fingers and by keys, and sees the ring of the focus whole. */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { launch, PATIENCE, singlePages } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "guide-move-"));
-const file = join(dir, "guide.html");
+const { pack } = singlePages("move");
 let browser;
+let url;
 before(async () => {
-  const r = spawnSync(
-    process.execPath,
-    [join(root, "dist/cli.js"), "build", join(root, "examples/side-table"), "--single", file],
-    { encoding: "utf8" },
-  );
-  assert.equal(r.status, 0, r.stderr);
-  const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  browser = await chromium.launch({ channel: "chrome", args });
+  url = pack("side-table");
+  browser = await launch();
 });
-after(async () => {
-  await browser?.close();
-  rmSync(dir, { recursive: true });
-});
+after(() => browser?.close());
 async function open(options = {}) {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 750 },
@@ -33,8 +18,8 @@ async function open(options = {}) {
     reducedMotion: "reduce",
     ...options,
   });
-  page.setDefaultTimeout(process.env.CI ? 30000 : 10000);
-  await page.goto(`file://${file}#step-3`);
+  page.setDefaultTimeout(PATIENCE);
+  await page.goto(`${url}#step-3`);
   const guide = page.locator("assembly-guide").first();
   await guide.locator("canvas").first().waitFor();
   await guide.evaluate((g) => g.ready());

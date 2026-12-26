@@ -12,6 +12,8 @@ after a build.
 `GUIDE_SHOTS=<folder> npm test` keeps pictures. Each run takes a free port, so two worktrees can test
 at the same time. Each one draws in a browser without a graphics card, which keeps several processor cores busy.
 
+A test that needs Chrome takes it from `test/browser.mjs`, which also builds a guide as one page and clears it away again.
+
 CI also opens the shelf hook in Firefox and WebKit and steps through it in both directions. To run this check after
 `npm run build` on a Linux computer without a display:
 

@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
 import { build } from "esbuild";
+import { launch, root } from "./browser.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const HOME = "http://stage.test/";
 let browser;
 let code;
@@ -24,10 +22,7 @@ before(async () => {
     globalName: "own",
   });
   code = made.outputFiles[0].text;
-  browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  });
+  browser = await launch();
 });
 after(() => browser?.close());
 
