@@ -40,12 +40,16 @@ test("beside the parts at rest goes before on them, and on them before far away"
   const at = beside(word, [[cap]], [], view, [all]);
   assert.ok(at.bottom < cap.top && at.bottom > cap.top - 20);
 });
-test("a corner with nothing in it goes before one on the parts at rest", () => {
+test("the nearest free ground goes before a corner, and before the parts at rest", () => {
   const part = box(250, 200, 200, 200);
   const sides = [box(200, 130, 300, 70), box(450, 200, 100, 200), box(150, 200, 100, 200), box(200, 400, 300, 70)];
   const upperRight = box(500, 0, 200, 100);
   const at = beside(word, [[part]], sides, view, [upperRight]);
-  assert.ok(at.right < 350 && at.bottom < 100, JSON.stringify(at));
+  for (const r of [part, ...sides, upperRight]) {
+    assert.ok(apart(at, r), JSON.stringify(at));
+  }
+  const gap = Math.hypot(Math.max(0, 250 - at.right), Math.max(0, 200 - at.bottom));
+  assert.ok(gap < 120, `not in a corner far away: ${JSON.stringify(at)}`);
 });
 
 test("a word goes to free ground before it lies on the parts at rest, and stays there while its part goes by", () => {

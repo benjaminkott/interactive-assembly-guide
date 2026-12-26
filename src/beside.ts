@@ -148,7 +148,9 @@ export function beside(
   const least = Math.min(...costs);
   const usual = costs.findIndex((c) => c <= least + area * 0.05 * way.length);
   const own = covers(options, usual);
-  if (own < 0.1) {
+  // A corner is far from the part: ground that is as free may be nearer to it.
+  const corner = own < 0.1 && usual >= NEAR;
+  if (own < 0.1 && !corner) {
     return take(usual, own);
   }
   const all = way.map((m) => places(word, m, view, true));
@@ -161,9 +163,10 @@ export function beside(
       ),
     ) / long;
   let best = usual;
-  let price = own + away(usual) - 0.15;
+  let price = own + away(usual) - (corner ? 0 : 0.15);
   for (let i = 0; i < all[0]!.length; i++) {
-    const p = i === usual ? Infinity : covers(all, i) + away(i);
+    const on = i === usual ? Infinity : covers(all, i);
+    const p = corner && on > own + 0.01 ? Infinity : on + away(i);
     if (p < price - 1e-6) {
       best = i;
       price = p;

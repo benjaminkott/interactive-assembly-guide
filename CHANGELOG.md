@@ -11,6 +11,7 @@ What changed for people who use the package, newest first. An alpha version can 
   the last page, but go through the list. [All keys](docs/player.md#keys)
 - Words at the model are no longer cut off or written over each other, and cover less of the model.
 - The pictures of a question show each way whole, for as long as it moves.
+- The arrow for a turn goes round the part in a wider bow, so that a small screw stays in sight.
 - `check` no longer stops with an error when the model files of a later size are not there. It says that it did not look at them.
 
 ## 0.1.0-alpha.5

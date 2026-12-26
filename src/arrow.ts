@@ -60,14 +60,15 @@ export class Sight {
     return this.taken.some((r) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m);
   }
 }
-/** Pixels at size 1: the line's width, the head's length and half its width, the air to the part and to the picture's edge, the shortest and the longest arrow. */
+/** Pixels at size 1: the line's width, the head's length and half its width, the air to the part and to the picture's edge, the shortest and the longest arrow, the smallest radius round a part. */
 export const LINE = 7,
   HEAD = 23,
   HALF = 11.5,
   AIR = 9,
   EDGE = 14,
   LEAST = 66,
-  MOST = 126;
+  MOST = 126,
+  RING = 38;
 
 /** What moves: points of its hull now, its middle, and how far its surface is from there on the line it moves along. */
 export interface Body {
@@ -153,9 +154,11 @@ export function round(body: Body, axis: Vector3, at: Vector3, degrees: number, g
   const air = (AIR * s) / unit;
   const ends = eye.dot(axis) >= 0 ? [high + 0.4 * air, low - 0.4 * air] : [low - 0.4 * air, high + 0.4 * air];
   if (mid.r < 0.4 * far) {
-    const r = Math.max(far + air + (LINE * s) / unit / 2, (24 * s) / unit);
     const flat = eye.clone().addScaledVector(axis, -eye.dot(axis));
     const side = Math.abs(eye.dot(axis));
+    // Wide enough that the head, which reaches inwards, leaves the part in the middle in sight, however small it is. From
+    // the side the round is flat, and needs more.
+    const r = Math.max(far + ((HALF + AIR) * s) / unit, (RING * s) / unit) / MathUtils.clamp(side, 0.75, 1);
     const facing = MathUtils.clamp((side - 0.6) / 0.35, 0, 1);
     const long = Math.min(MathUtils.degToRad(170 + 80 * facing), (2.1 * MOST * s) / (r * unit));
     // Seen on its end the arc is open below, seen from the side it runs over the half that is before the part.

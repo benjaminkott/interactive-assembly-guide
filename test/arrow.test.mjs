@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { drawn, HEAD, LEAST, MOST, round, Sight, straight, within } from "../dist/arrow.js";
+import { drawn, HALF, HEAD, LEAST, MOST, round, Sight, straight, within } from "../dist/arrow.js";
 
 const sight = (far) => {
   const c = new PerspectiveCamera(20, 1, 1, 10000);
@@ -51,6 +51,25 @@ test("a turn about the part's own axis goes round it, the way it turns", () => {
   };
   assert.ok(way(360) > 0);
   assert.ok(way(-360) < 0);
+});
+test("a turn leaves its part in sight, however small it is and also seen at a slant", () => {
+  const slanted = new PerspectiveCamera(20, 1, 1, 10000);
+  slanted.up.set(0, 0, 1);
+  for (const far of [200, 900, 3000]) {
+    for (const [x, z] of [
+      [0, 0],
+      [0.6, 0.4],
+      [0.8, 0.5],
+    ]) {
+      slanted.position.set(x * far, -far, z * far);
+      slanted.lookAt(0, 0, 0);
+      const s = new Sight(slanted, 640, 640);
+      const [{ points }] = round(cube(), new Vector3(0, -1, 0), new Vector3(), 360, new Vector3(), s);
+      const middle = s.px(new Vector3(0, -5, 0));
+      const near = Math.min(...points.map((p) => Math.hypot(s.px(p).x - middle.x, s.px(p).y - middle.y)));
+      assert.ok(near > 2 * HALF, `${far}, ${x}: ${near}`);
+    }
+  }
 });
 test("a part that swings has its arrow past its far end", () => {
   const s = sight(300);
