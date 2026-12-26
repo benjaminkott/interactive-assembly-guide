@@ -2,9 +2,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BoxGeometry, Matrix4 } from "three";
+import { BoxGeometry, BufferGeometry, Matrix4 } from "three";
 import { parseGuide } from "../dist/format.js";
 import { inStep, wayOf } from "../dist/editor/moves.js";
+import { wallPlug } from "../scripts/fittings.mjs";
+import { woodScrew } from "../scripts/screws.mjs";
+import { lathe } from "../scripts/solids.mjs";
 import { Room } from "../dist/editor/room.js";
 import { routeOf } from "../dist/editor/route.js";
 import { mirrored, setEnd, setTurned, setWay, sideOf, told } from "../dist/editor/ways.js";
@@ -242,4 +245,90 @@ test("the middle of what is in the way is told", () => {
     new Map([["wall", new Matrix4()]]),
   );
   hit.at.forEach((x, k) => assert.ok(Math.abs(x - [-11, 0, 5][k]) < 0.3, `${hit.at}`));
+});
+
+// ── Screws and plugs as they really are ───────────────────────────────────────────────────────────────────────────────
+
+/** Which of the others a round part runs through when it comes along z from `from`, by the way and by the free sides. */
+const comesThrough = (part, others, from) => {
+  const solid = (points) => ({
+    color: "#888888",
+    geometry: new BufferGeometry().setFromPoints(points),
+  });
+  const all = Object.entries(others).map(([n, p]) => [n, Array.isArray(p) ? solid(p) : p]);
+  const own = new Room(new Map([["part", solid(part)], ...all]), (n) => [n]);
+  const names = Object.keys(others);
+  const there = new Map(names.map((n) => [n, new Matrix4()]));
+  const hits = own.hits(new Map([["part", new Matrix4()]]), [{ by: [0, 0, -from] }], there).map((h) => h.other);
+  const sides = own.blocked("part", [0, 0, Math.sign(from)], new Set(names));
+  assert.deepEqual([...sides].sort(), [...hits].sort());
+  return hits.sort();
+};
+const slab = (low, high) => block([-20, -20, low], [20, 20, high]);
+const chipboard = { long: 48, r: 2, core: 1.25, pitch: 1.8, head: [4, 2.72], shank: 15, neck: 1.4, n: 18 };
+
+test("a wall plug goes into a wall that is drawn without its hole, from the front only", () => {
+  const plug = wallPlug();
+  const wall = slab(-20, 30);
+  assert.deepEqual(comesThrough(plug, { wall }, 60), []);
+  assert.deepEqual(comesThrough(plug, { wall }, -80), ["wall"]);
+  assert.deepEqual(comesThrough(plug, { wall, plaster: slab(32, 34) }, 60), ["plaster"]);
+});
+test("a screw cuts into the plug and the wall, and its head goes through neither", () => {
+  const screw = woodScrew(chipboard).map((p) => p.clone().setZ(p.z - 3.5));
+  const others = { plug: wallPlug(), wall: slab(-20, 30) };
+  assert.deepEqual(comesThrough(screw, others, 70), []);
+  assert.deepEqual(comesThrough(screw, others, -90), ["plug", "wall"]);
+  assert.deepEqual(comesThrough(screw, { ...others, roof: slab(60, 70) }, 70), ["roof"]);
+});
+test("a round part without a thread is still stopped by what is narrower than it", () => {
+  // A wide foot under a plate that has no hole for the neck; and a spool, whose lower flange would have to pass the plate.
+  const foot = lathe([
+    [0, 0],
+    [5, 0],
+    [5, 4],
+    [3, 4],
+    [3, 20],
+    [0, 20],
+  ]);
+  assert.deepEqual(comesThrough(foot, { plate: slab(4, 14) }, 60), ["plate"]);
+  const spool = lathe([
+    [0, 0],
+    [5, 0],
+    [5, 4],
+    [3, 4],
+    [3, 14],
+    [5, 14],
+    [5, 18],
+    [0, 18],
+  ]);
+  assert.deepEqual(comesThrough(spool, { plate: slab(4, 14) }, 60), ["plate"]);
+});
+test("a cap comes onto its post from above, not through it, also where it is drawn a little too tight", () => {
+  const post = lathe([
+    [0, -30],
+    [5, -30],
+    [5, 10],
+    [0, 10],
+  ]);
+  for (const inner of [5.1, 4.9]) {
+    const cap = lathe([
+      [inner, 0],
+      [7, 0],
+      [7, 13],
+      [0, 13],
+      [0, 10],
+      [inner, 10],
+    ]);
+    assert.deepEqual(comesThrough(cap, { post }, 60), []);
+    assert.deepEqual(comesThrough(cap, { post }, -60), ["post"]);
+  }
+});
+test("a disc between the head and the flange of a threaded part is held by both", () => {
+  const thread = Array.from({ length: 6 }, (_, i) => [
+    [2, 4 + 2 * i],
+    [3, 5 + 2 * i],
+  ]).flat();
+  const spindle = lathe([[0, 0], [8, 0], [8, 4], ...thread, [2, 16], [8, 16], [8, 20], [0, 20]]);
+  assert.deepEqual(comesThrough(spindle, { disc: slab(6, 14) }, 60), ["disc"]);
 });

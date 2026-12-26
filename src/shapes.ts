@@ -30,6 +30,8 @@ export interface Shape {
   /** the axis it is round about, towards the end with the head */ axis: V | null /** it has a head, so it can only go in the other end first */;
   headed: boolean /** how much of what lies round it may be in its way along that axis: its thread, not its head */;
   play: number;
+  /** how deep its thread or its ribs are: along its axis they cut or squeeze into what holds it */ notch: number /** and how far they reach from the axis */;
+  crest: number;
   /** which hand it is, where it and its mirror image differ */ hand: number;
   kind: Kind /** what says that it is no plain part */;
   by: "name" | "shape" | null;
@@ -152,6 +154,77 @@ function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wid
   };
 }
 
+const STEPS = 400;
+/**
+ * How deep the thread or the ribs of a round part are, and how far they reach from its axis; 0 without any. Its outline is followed from end to end on five sides, and three
+ * grooves make a thread: a neck or a groove for a ring is none. What stands out further than the crests, a head or a rim, does not
+ * squeeze in, so the depth stays below that.
+ */
+function notched(p: Float32Array, c: V, axis: V): [number, number] {
+  const [u, v] = across(axis);
+  const far = p.length / 3;
+  const [h, x, y] = [new Float64Array(far), new Float64Array(far), new Float64Array(far)];
+  let [from, to] = [Infinity, -Infinity];
+  for (let i = 0; i < far; i++) {
+    const q: V = [p[3 * i]! - c[0], p[3 * i + 1]! - c[1], p[3 * i + 2]! - c[2]];
+    h[i] = dot(q, axis);
+    x[i] = dot(q, u);
+    y[i] = dot(q, v);
+    from = Math.min(from, h[i]!);
+    to = Math.max(to, h[i]!);
+  }
+  const step = (to - from) / STEPS;
+  const sides = [0.3, 1.5, 2.8, 4, 5.3].map((angle): [number, number] => {
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const line = new Float64Array(STEPS);
+    for (let i = 0; i < far; i += 3) {
+      // Where the triangle meets the half plane on this side: a stretch from one height and radius to another.
+      const cut: [number, number][] = [];
+      for (let e = 0; e < 3; e++) {
+        const [a, b] = [i + e, i + ((e + 1) % 3)];
+        const [da, db] = [y[a]! * cos - x[a]! * sin, y[b]! * cos - x[b]! * sin];
+        if (da < 0 !== db < 0) {
+          const t = da / (da - db);
+          const r = (x[a]! + (x[b]! - x[a]!) * t) * cos + (y[a]! + (y[b]! - y[a]!) * t) * sin;
+          cut.push([h[a]! + (h[b]! - h[a]!) * t, r]);
+        }
+      }
+      if (cut.length < 2) {
+        continue;
+      }
+      const [[ha, ra], [hb, rb]] = cut.sort((a, b) => a[0] - b[0]) as [[number, number], [number, number]];
+      for (let k = Math.max(0, Math.ceil((ha - from) / step - 0.5)); k < STEPS && from + (k + 0.5) * step <= hb; k++) {
+        const t = hb > ha ? (from + (k + 0.5) * step - ha) / (hb - ha) : 0;
+        line[k] = Math.max(line[k]!, ra + (rb - ra) * t);
+      }
+    }
+    const most = Math.max(...line);
+    // Up and down in turn; what is less than a real step is the drawing.
+    const turns: number[] = [];
+    let [low, high, rising] = [line[0]!, line[0]!, true];
+    for (const r of line) {
+      [low, high] = [Math.min(low, r), Math.max(high, r)];
+      if (rising ? r < high - 0.06 * most : r > low + 0.06 * most) {
+        turns.push(rising ? high : low);
+        rising = !rising;
+        low = high = r;
+      }
+    }
+    if (rising) {
+      turns.push(high);
+    }
+    const crests = turns.filter((_, i) => i % 2 === 0);
+    const grooves = crests.slice(1).map((r, i) => Math.min(r, crests[i]!) - turns[2 * i + 1]!);
+    if (grooves.length < 3) {
+      return [0, 0];
+    }
+    const beyond = most - median(crests);
+    return [Math.min(median(grooves), beyond > 0.1 * most ? 0.7 * beyond : Infinity), median(crests)];
+  });
+  return [median(sides.map((s) => s[0])), median(sides.map((s) => s[1]))];
+}
+const median = (all: number[]): number => [...all].sort((a, b) => a - b)[all.length >> 1]!;
+
 const SCREW =
   /\b(screws?|bolts?|schrauben?|vis|boulons?|tornillos?|parafusos?|viti?|(din|iso|en) ?(912|933|931|7991|7985|965|84|4762|4014|4017|7045|7046|7380|10642))\b|\bm\d+([.,]\d+)? ?x ?\d+/;
 const NUT = /\b(nuts?|muttern?|[eé]crous?|tuercas?|porcas?|dado|(din|iso) ?(934|985|4032|4035|7040))\b/;
@@ -216,6 +289,7 @@ export function shapesOf(bodies: Body[]): Shape[] {
       s.axis = times(s.axis, -1);
     }
     s.headed = headed;
+    [s.notch, s.crest] = notched(p, s.centre, s.axis);
     s.play = headed ? Math.min(0.45 * (most - thin), 0.25 * thin) : 0.2 * most;
     if (PIN.test(words) && small) {
       s.kind = "pin";
@@ -342,6 +416,8 @@ function measure(body: Body): Shape & { own: { value: number; axis: V }[] } {
     axis: null,
     headed: false,
     play: 0,
+    notch: 0,
+    crest: 0,
     kind: "part",
     by: null,
     slants,

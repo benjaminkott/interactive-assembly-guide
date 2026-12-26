@@ -1,7 +1,7 @@
 /** What the shapes of the parts say: which way a part can leave, what is in its way, and what it lies against. */
 import { Box3, Vector3, type Matrix4 } from "three";
 import type { LoadedPart } from "../load.js";
-import { same, shapesOf, type Shape } from "../shapes.js";
+import { dot, same, shapesOf, type Shape } from "../shapes.js";
 import { sweep, turned, type Hit } from "../sweep.js";
 import { Along, type Look } from "../ways.js";
 import { long, times, unit, type Stage, type V } from "./moves.js";
@@ -112,6 +112,18 @@ export class Room implements Places {
     }
     return sum / (mine.probes.length || 1);
   }
+  /** Whether a part that is round about an axis goes along it, as a screw or a plug does, and how far its thread or its ribs reach from there. */
+  private axial(name: string, out: V, m?: Matrix4): { thread: number } | null {
+    const { axis, crest } = this.shapes[this.index.get(name)!]!;
+    const own = axis && (m ? (new Vector3(...axis).transformDirection(m).toArray() as V) : axis);
+    return own && Math.abs(dot(own, out)) > 0.99 ? { thread: crest } : null;
+  }
+  /** How wide a strip may be in the way of a part before it is an obstacle; `along`: it goes along its axis, where a thread cuts in and ribs squeeze in. */
+  private give(s: Shape, tight: boolean, along: boolean): number {
+    const size = tight ? Math.min(1.6, 0.25 * s.size[2]) : Math.min(0.4, 0.08 * s.size[2]);
+    // A strip as wide as the thread is deep is seen up to a tenth wider in the grid.
+    return Math.max(s.play, along ? 1.1 * s.notch : 0, size);
+  }
   private look(name: string, line: V): Look {
     const key = `${line.map((x) => x.toFixed(4))} ${name}`;
     let own = this.looks.get(key);
@@ -120,7 +132,10 @@ export class Room implements Places {
       if (!this.lines.has(along)) {
         this.lines.set(along, new Along(this.shapes, line, Math.min(0.4, Math.max(0.05, this.size * 0.002))));
       }
-      this.looks.set(key, (own = this.lines.get(along)!.look(this.index.get(name)!, undefined, FINE)));
+      this.looks.set(
+        key,
+        (own = this.lines.get(along)!.look(this.index.get(name)!, undefined, FINE, undefined, this.axial(name, line))),
+      );
     }
     return own;
   }
@@ -134,11 +149,7 @@ export class Room implements Places {
     for (const n of own) {
       const look = this.look(n, line);
       const s = this.shapes[this.index.get(n)!]!;
-      const slack = Math.max(
-        2 * look.cell,
-        s.play,
-        tight ? Math.min(1.6, 0.25 * s.size[2]) : Math.min(0.4, 0.08 * s.size[2]),
-      );
+      const slack = Math.max(2 * look.cell, this.give(s, tight, !!this.axial(n, line)));
       for (const [j, p] of look.pairs) {
         const other = names[j]!;
         if (there.has(other) && !own.has(other)) {
@@ -174,8 +185,9 @@ export class Room implements Places {
     const found = new Map<string, Hit & { other: string }>();
     for (const [n, own] of parts) {
       const s = this.shapes[this.index.get(n)!]!;
-      const give = Math.max(s.play, tight ? Math.min(1.6, 0.25 * s.size[2]) : Math.min(0.4, 0.08 * s.size[2]));
       for (const { out, far, end } of lines) {
+        const along = this.axial(n, out, own);
+        const give = this.give(s, tight, !!along);
         const box = this.boxAt(n, own).translate(new Vector3(...end));
         box.union(box.clone().translate(new Vector3(...times(out, far))));
         for (const [other, m] of others) {
@@ -183,7 +195,7 @@ export class Room implements Places {
             continue;
           }
           const [a, b] = [this.points(n, out, own), this.points(other, out, m)];
-          const hit = sweep(a, b, out, end, far, FINE, Math.min(0.4, Math.max(0.05, this.size * 0.002)));
+          const hit = sweep(a, b, out, end, far, FINE, Math.min(0.4, Math.max(0.05, this.size * 0.002)), along);
           if (hit && hit.wide > Math.max(2 * hit.cell, give) && hit.wide > (found.get(other)?.wide ?? 0)) {
             found.set(other, { ...hit, other });
           }

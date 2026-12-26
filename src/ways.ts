@@ -5,6 +5,7 @@
  */
 import type { Shape, V } from "./shapes.js";
 import { across, dot } from "./shapes.js";
+import { bored, without } from "./spans.js";
 
 /** Two parts, seen along a line. `ahead` and `behind` are how wide the strip is that is in the way towards the line's end and its beginning. */
 export interface Pair {
@@ -90,8 +91,14 @@ export class Along {
     return b[5]! - b[4]!;
   }
 
-  /** What stands before, behind and beside one part. `fine` is how many rays its outline gets across, `only` names whom to look at, `shift` puts the part elsewhere. */
-  look(i: number, only?: (j: number) => boolean, fine = MOST, shift?: V): Look {
+  /** What stands before, behind and beside one part. `fine` is how many rays its outline gets across, `only` names whom to look at, `shift` puts the part elsewhere. `round`: the line is its axis, and it sits in the others as in a drilled hole. */
+  look(
+    i: number,
+    only?: (j: number) => boolean,
+    fine = MOST,
+    shift?: V,
+    round: { thread: number } | null = null,
+  ): Look {
     let own = this.points(i);
     if (shift) {
       const m = [dot(shift, this.u), dot(shift, this.v), dot(shift, this.line)];
@@ -140,6 +147,7 @@ export class Along {
       }
       const p = this.points(j);
       const other = grid(p, x0, y0, cell, W, H);
+      const hole = round ? bored(rays, other, W, H, round.thread / cell) : null;
       const up = new Uint8Array(W * H);
       const down = new Uint8Array(W * H);
       const pair: Pair = { ahead: 0, behind: 0, above: 0, below: 0, within: 0, out: 0, back: 0 };
@@ -174,6 +182,13 @@ export class Along {
           // What is left of the other part where this one is not: it sits in it as if there were a hole.
           let at = a;
           const left = (from: number, to: number) => {
+            if (hole) {
+              without([from, to], hole(c)).forEach(([a, z]) => mark(a, z));
+            } else {
+              mark(from, to);
+            }
+          };
+          const mark = (from: number, to: number) => {
             if (to - from <= thin) {
               return;
             }

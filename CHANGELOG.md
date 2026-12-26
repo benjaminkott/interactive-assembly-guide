@@ -21,6 +21,8 @@ What changed for people who use the package, newest first. An alpha version can 
 - The screws of the key rail, the side table, the footstool and the cabinet light look real too, in the sizes they are sold in. So do
   the wall plugs, the cams and their bolts, and the cams stand upright on the first page.
 - `new` also knows a screw whose thread is really modelled, not only one drawn as a smooth rod.
+- The editor no longer says that a real screw or wall plug is blocked by what holds it: a thread cuts in, ribs squeeze in, and a wall
+  needs no hole in the model.
 
 ## 0.1.0-alpha.6
 

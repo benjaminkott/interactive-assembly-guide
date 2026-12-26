@@ -1,6 +1,7 @@
 /** What a part runs through while it goes along a line: only as far as it goes, and nothing beyond. */
 import { Vector3, type Matrix4 } from "three";
 import { across, type V } from "./shapes.js";
+import { bored, inside, without } from "./spans.js";
 import { grid, width } from "./ways.js";
 
 export interface Hit {
@@ -27,40 +28,10 @@ export function turned(points: Float32Array, out: V, m?: Matrix4): Float32Array 
   }
   return next;
 }
-/** A stretch of a ray, from where to where. */
-export type Span = [number, number];
-/** From where to where a ray is inside a part. A surface that is not closed is as deep as it reaches; with `sure` nothing is said about it. */
-export function inside(rays: ReturnType<typeof grid>, c: number, sure = false): Span[] {
-  const { start, depth } = rays;
-  const [from, to] = [start[c]!, start[c + 1]!];
-  if ((to - from) % 2) {
-    return sure ? [] : [[depth[from]!, depth[to - 1]!]];
-  }
-  const out: Span[] = [];
-  for (let k = from; k < to; k += 2) {
-    out.push([depth[k]!, depth[k + 1]!]);
-  }
-  return out;
-}
-/** What is left of a stretch where none of the others is; those come the nearest first. */
-export function without([a, z]: Span, others: readonly (readonly [number, number])[]): Span[] {
-  const left: Span[] = [];
-  let at = a;
-  for (const [oa, oz] of others) {
-    if (oa > at && at < z) {
-      left.push([at, Math.min(z, oa)]);
-    }
-    at = Math.max(at, oz);
-  }
-  if (at < z) {
-    left.push([at, z]);
-  }
-  return left;
-}
-
 /**
  * `own` and `other` as `turned` gives them for `out`, the direction the part would leave in. Its stretch ends at `end`, away
- * from its place, and is `far` long. Where both share a place at the end, one sits in the other as if there were a hole.
+ * from its place, and is `far` long. Where both share a place at the end, one sits in the other as if there were a hole;
+ * a `round` part, whose axis is `out`, as if that hole were drilled.
  */
 export function sweep(
   own: Float32Array,
@@ -70,6 +41,7 @@ export function sweep(
   far: number,
   fine: number,
   touch: number,
+  round: { thread: number } | null = null,
 ): Hit | null {
   const [u, v] = across(out);
   const [ex, ey, ez] = [u, v, out].map((a) => a[0] * end[0] + a[1] * end[1] + a[2] * end[2]) as V;
@@ -88,6 +60,7 @@ export function sweep(
   y0 += 0.419 * cell;
   const mine = grid(own, x0, y0, cell, W, H);
   const theirs = grid(other, x0 + ex, y0 + ey, cell, W, H);
+  const hole = round ? bored(mine, theirs, W, H, round.thread / cell, ez) : null;
   const thin = 0.02 + touch * 0.5;
   const on = new Uint8Array(W * H);
   const sum = [0, 0, 0];
@@ -97,9 +70,10 @@ export function sweep(
       continue;
     }
     const mineHere = inside(mine, c).map(([a, b]) => [a + ez, b + ez] as const);
+    const taken = hole ? [...mineHere, ...hole(c)].sort((a, b) => a[0] - b[0]) : mineHere;
     for (const span of inside(theirs, c)) {
-      // What is left of the other part where this one is not.
-      for (const [from, to] of without(span, mineHere)) {
+      // What is left of the other part where this one is not, nor the hole for it.
+      for (const [from, to] of without(span, taken)) {
         const run = mineHere.find(([oa, oz]) => Math.min(to, oz + far) - Math.max(from, oa) > thin);
         if (run) {
           on[c] = 1;
