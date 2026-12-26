@@ -14,7 +14,7 @@ export const EXAMPLES = [
     shows: [
       ["movements", "The dowels go in one after the other. The player counts them.", "step-1"],
       ["screws", "The Allen key screws turn into the legs.", "step-3"],
-      ["movements", "Each cam turns half a turn and locks the joint.", "step-9"],
+      ["movements", "Each cam turns a third of a turn and locks the joint.", "step-9"],
       ["glue", "The player shows four drops of glue. Then the top goes on.", "step-11"],
       ["print", "The first page has a button for the PDF and a button for the video.", ""],
     ],

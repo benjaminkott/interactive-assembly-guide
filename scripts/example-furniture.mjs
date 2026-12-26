@@ -1,29 +1,13 @@
 /**
  * Writes examples/side-table/side-table.glb: a flat-pack side table of 450 x 450 x 468 mm, every part a named object in
- * its finished place. Run it with `node scripts/example-furniture.mjs`.
+ * its finished place. Run it with `node scripts/example-furniture.mjs` after a build.
  *
  * Numbers are millimetres as in the guide: x to the right, y to the back, z up. Every wooden part is a prism (an outline
  * seen from above, pulled up) with chamfered edges, and holes that are drilled into any of its flat faces.
  */
 import { writeFileSync } from "node:fs";
-import { cam, camBolt } from "./fittings.mjs";
-import { woodScrew } from "./screws.mjs";
-import { circle, drill, glb, hole, lathe, prism, v } from "./solids.mjs";
-
-/**
- * The lower part of a cam's hole: round, 7.5 wide, but for a flat wall 5.8 from its middle, through which the bolt's bore
- * comes in. `x` mirrors it. The wall is the shape's first edge.
- */
-const flat = Math.acos(5.8 / 7.5);
-const pocket = (x) => {
-  const arc = Array.from({ length: 21 }, (_, i) => {
-    const a = flat + ((2 * Math.PI - 2 * flat) * i) / 20;
-    return [7.5 * Math.cos(a) * x, 7.5 * Math.sin(a)];
-  });
-  return [arc.pop(), ...arc];
-};
-/** The points of a round bore of radius `r` in a face that looks along x, as `face` makes them. */
-const bore = (at, sx, r) => circle(r).map(([a, b]) => v(at[0], at[1] + sx * a, at[2] + b));
+import { hardware } from "./hardware.mjs";
+import { circle, drill, glb, hole, patch, prism, v } from "./solids.mjs";
 
 // ── The wooden parts ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -44,6 +28,61 @@ const ends = [
   ["back", 1],
 ];
 const parts = [];
+
+/** Where a cam sits: its middle from the end of the rail, and the radius and the depth of its pocket. */
+const CAM = 24;
+const [POCKET, DEEP] = [7.6, 13.4];
+/**
+ * The round pocket for a cam and the bore for its bolt, 9 wide, which opens into the pocket's curved wall. `holes` are the two openings
+ * for `prism`; `walls` is the skin inside. The pocket's wall has a corner wherever the bore has one, so that the two meet exactly.
+ */
+function camPocket(sx, sy) {
+  const BORE = 4.5;
+  const y = sy * LEG;
+  const x = sx * (FACE - CAM);
+  const side = sx * sy;
+  const at = ([a, b], deep) => v(x + sy * a, y - sy * (9 - deep), 428 + b);
+  // The corners of the bore from below to above, once towards the pocket's mouth and once towards its floor, 9 from the mouth. The bore is
+  // 0.1 deeper than the pocket: that sliver is left out.
+  const steps = Array.from({ length: 13 }, (_, i) => ((i - 6) * Math.PI) / 12);
+  const mouth = steps.map((t) => [BORE * Math.sin(t), 9 - BORE * Math.cos(t)]);
+  const floor = mouth.map(([b, deep]) => [b, Math.min(18 - deep, DEEP - 0.01)]);
+  const near = mouth.map(([b]) => [side * Math.sqrt(POCKET ** 2 - b ** 2), b]);
+  const edge = Math.asin(BORE / POCKET);
+  const far = Array.from({ length: 19 }, (_, i) => edge + ((i + 1) * (2 * Math.PI - 2 * edge)) / 20).map((t) => [
+    side * POCKET * Math.cos(t),
+    POCKET * Math.sin(t),
+  ]);
+  const outline = [...near, ...far];
+  const end = ([b, deep]) => v(sx * FACE, y - sy * (9 - deep), 428 + b);
+  // Two of the four pockets are mirror images, so their corners run the other way round.
+  const walls = [];
+  const strip = ([a, b], [c, d]) => (side < 0 ? patch(walls, a, b, d, c) : patch(walls, c, d, b, a));
+  const middle = at([0, 0], DEEP);
+  outline.forEach((p, i) => {
+    const j = (i + 1) % outline.length;
+    const q = outline[j];
+    if (i < 12) {
+      strip([at(p, 0), at(p, mouth[i][1])], [at(q, 0), at(q, mouth[j][1])]);
+      strip([at(p, mouth[i][1]), end(mouth[i])], [at(q, mouth[j][1]), end(mouth[j])]);
+      strip([end(floor[i]), at(p, floor[i][1])], [end(floor[j]), at(q, floor[j][1])]);
+      strip([at(p, floor[i][1]), at(p, DEEP)], [at(q, floor[j][1]), at(q, DEEP)]);
+    } else {
+      // The bore's two outermost corners lie on the edges of the walls beside it.
+      strip([at(p, 0), at(p, 9)], [at(q, 0), at(q, 9)]);
+      strip([at(p, 9), at(p, DEEP)], [at(q, 9), at(q, DEEP)]);
+    }
+    strip([at(p, DEEP), middle], [at(q, DEEP), middle]);
+  });
+  const ring = [...mouth, ...floor.slice(1, -1).reverse()].map(([b, deep]) => [side * (deep - 9), b]);
+  return {
+    walls,
+    holes: [
+      hole([x, y - sy * 9, 428], [0, -sy, 0], [[outline, 0]], true),
+      hole([sx * FACE, y, 428], [sx, 0, 0], [[ring, 0]], true),
+    ],
+  };
+}
 /** Equal parts share their points: `place` says where they stand, as `glb` takes it. */
 const add = (name, color, points, place = {}) => parts.push({ name, color, points, ...place });
 
@@ -64,14 +103,14 @@ for (const [side, sx] of sides) {
       [-h, -h + c],
     ].map(([a, b]) => [x + a, y + b]);
     const holes = [
-      // for the two side rails: dowels, and screws from outside, sunk 10 mm
+      // for the two side rails: dowels, and screws from outside, sunk 10 mm: the head is 10 wide
       ...[402, 438, 173].map((z) => drill([x, sy * FACE, z], [0, -sy, 0], 4, 15.5)),
       ...[420, 148].flatMap((z) => [
         hole(
           [x, sy * (LEG + h), z],
           [0, sy, 0],
           [
-            [circle(5), 10],
+            [circle(5.5), 10],
             [circle(3.5), 34],
           ],
           true,
@@ -80,7 +119,7 @@ for (const [side, sx] of sides) {
       ]),
       // for the front or back rail: a dowel and a cam bolt
       drill([sx * FACE, y, 402], [-sx, 0, 0], 4, 15.5),
-      drill([sx * FACE, y, 428], [-sx, 0, 0], 2.5, 11),
+      drill([sx * FACE, y, 428], [-sx, 0, 0], 2.5, 11.5),
       drill([x, y, 450], [0, 0, 1], 4, 15.5),
     ];
     add(`Leg, ${end} ${side}`, "#c99a62", prism(outline, 0, 450, 1.5, holes));
@@ -100,7 +139,7 @@ for (const [side, sx] of sides) {
       1,
       ends.flatMap(([, sy]) => [
         ...[402, 438].map((z) => drill([x, sy * FACE, z], [0, sy, 0], 4, 15.5)),
-        drill([x, sy * FACE, 420], [0, sy, 0], 3.5, 26.5),
+        drill([x, sy * FACE, 420], [0, sy, 0], 2.5, 26.5),
       ]),
     ),
   );
@@ -114,7 +153,7 @@ for (const [side, sx] of sides) {
       1,
       ends.flatMap(([, sy]) => [
         drill([x, sy * FACE, 173], [0, sy, 0], 4, 15.5),
-        drill([x, sy * FACE, 148], [0, sy, 0], 3.5, 26.5),
+        drill([x, sy * FACE, 148], [0, sy, 0], 2.5, 26.5),
         drill([x - sx * 9, sy * 100, 159], [-sx, 0, 0], 4, 12.5),
       ]),
     ),
@@ -123,31 +162,13 @@ for (const [side, sx] of sides) {
 
 for (const [end, sy] of ends) {
   const y = sy * LEG;
-  add(
-    `Cross rail, ${end}`,
-    "#e3c597",
-    prism(
-      rect(-FACE, y - 9, FACE, y + 9),
-      390,
-      450,
-      1,
-      sides.flatMap(([, sx]) => [
-        drill([sx * FACE, y, 402], [sx, 0, 0], 4, 15.5),
-        hole([sx * FACE, y, 428], [sx, 0, 0], [[circle(4.5), 16.2]], true),
-        {
-          ...hole(
-            [sx * (FACE - 22), y - sy * 9, 428],
-            [0, -sy, 0],
-            [
-              [circle(7.6), 3.5],
-              [pocket(sx * sy), 10.5],
-            ],
-          ),
-          port: { edge: 0, ring: bore([sx * (FACE - 16.2), y, 428], sx, 4.5) },
-        },
-      ]),
-    ),
-  );
+  const pockets = sides.map(([, sx]) => camPocket(sx, sy));
+  const holes = pockets.flatMap((p) => p.holes);
+  holes.push(...sides.map(([, sx]) => drill([sx * FACE, y, 402], [sx, 0, 0], 4, 15.5)));
+  add(`Cross rail, ${end}`, "#e3c597", [
+    ...prism(rect(-FACE, y - 9, FACE, y + 9), 390, 450, 1, holes),
+    ...pockets.flatMap((p) => p.walls),
+  ]);
 }
 
 {
@@ -207,14 +228,7 @@ for (const [end, sy] of ends) {
 
 // ── The hardware ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const dowel = lathe([
-  [0, 0],
-  [3, 0],
-  [4, 1.5],
-  [4, 28.5],
-  [3, 30],
-  [0, 30],
-]);
+const dowel = await hardware("fluted-wooden-dowel-8x30");
 const putDowel = (name, from, axis) => add(`Dowel ${name}`, "#a8733f", dowel, { at: from, axis });
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
@@ -232,42 +246,36 @@ for (const [side, sx] of sides) {
   }
 }
 
-/**
- * A screw 7 x 60 for furniture (Confirmat), its tip at 0 and its head at the top. Thread 7 mm, core 4.6, head 10, hex key 4: common
- * products. Pitch 3 and the plain 12 mm: usual, assumed here. The head is 5 mm high, so that it sits on the bottom of the sunk hole.
- */
-const screw = woodScrew({
-  long: 60,
-  r: 3.5,
-  core: 2.3,
-  pitch: 3,
-  head: [5, 5],
-  shank: 12,
-  neck: 3.5,
-  key: [4 / Math.sqrt(3), 3.5],
-  pointed: false,
-});
+// The cone below the screw's head lies on the edge of the 7 mm hole, 10 mm below the face. The screw goes 24.4 mm into the rail.
+const screw = await hardware("furniture-connecting-screw-7x60");
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
     for (const [n, z] of [
       ["upper", 420],
       ["lower", 148],
     ]) {
-      add(`Screw ${n} ${end} ${side}`, "#8f969e", screw, { at: [sx * LEG, sy * (LEG + 22 - 65), z], axis: [0, sy, 0] });
+      add(`Screw ${n} ${end} ${side}`, "#8f969e", screw, { at: [sx * LEG, sy * (FACE - 24.4), z], axis: [0, sy, 0] });
     }
   }
 }
 
-// The cam bolt goes 11 mm into the leg; its head ends up in the middle of the cam, 22 mm from the end of the rail.
-const bolt = camBolt();
-const lock = cam({ lower: false });
+/**
+ * The thread of the cam bolt goes 11 mm into the leg, up to its collar; its head ends up in the cam. The cam's drive is level with the
+ * inner face of the rail. The model shows it locked: 118 degrees clockwise, seen from the drive, from where its open side looks to the bolt.
+ */
+const bolt = await hardware("cam-bolt-for-a-5-mm-hole-24-mm-bolt");
+const sleeve = await hardware("cam-bolt-for-a-5-mm-hole-24-mm-sleeve");
+const cam = await hardware("cam-15-for-18-mm-wood");
+const LOCKED = (118 * Math.PI) / 180;
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
-    add(`Cam bolt ${end} ${side}`, "#a9b0b8", bolt, { at: [sx * (FACE + 11), sy * LEG, 428], axis: [-sx, 0, 0] });
-    add(`Cam ${end} ${side}`, "#7d858f", lock, {
-      at: [sx * (FACE - 22), sy * (LEG + 5), 428],
-      axis: [0, -sy, 0],
-      x: [sx, 0, 0],
+    const place = { at: [sx * (FACE + 11), sy * LEG, 428], axis: [-sx, 0, 0] };
+    add(`Bolt ${end} ${side}`, "#a9b0b8", bolt, place);
+    add(`Sleeve ${end} ${side}`, "#4f8a5b", sleeve, place);
+    add(`Cam ${end} ${side}`, "#7d858f", cam, {
+      at: [sx * (FACE - CAM), sy * (LEG - 9), 428],
+      axis: [0, sy, 0],
+      x: [sx * Math.cos(LOCKED), 0, -sx * sy * Math.sin(LOCKED)],
     });
   }
 }

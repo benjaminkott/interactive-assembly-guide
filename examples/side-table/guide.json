@@ -51,13 +51,17 @@
     "screw-lower-front-right": { "name": "Screw 7 × 60", "kind": "bought" },
     "screw-lower-back-left": { "name": "Screw 7 × 60", "kind": "bought" },
     "screw-lower-back-right": { "name": "Screw 7 × 60", "kind": "bought" },
-    "cam-bolt-front-left": { "name": "Cam bolt", "kind": "bought" },
+    "bolt-front-left": { "name": "Cam bolt", "kind": "bought" },
+    "sleeve-front-left": { "name": "Sleeve of the cam bolt", "kind": "bought" },
     "cam-front-left": { "name": "Cam", "kind": "bought", "down": [0, -1, 0] },
-    "cam-bolt-front-right": { "name": "Cam bolt", "kind": "bought" },
+    "bolt-front-right": { "name": "Cam bolt", "kind": "bought" },
+    "sleeve-front-right": { "name": "Sleeve of the cam bolt", "kind": "bought" },
     "cam-front-right": { "name": "Cam", "kind": "bought", "down": [0, -1, 0] },
-    "cam-bolt-back-left": { "name": "Cam bolt", "kind": "bought" },
+    "bolt-back-left": { "name": "Cam bolt", "kind": "bought" },
+    "sleeve-back-left": { "name": "Sleeve of the cam bolt", "kind": "bought" },
     "cam-back-left": { "name": "Cam", "kind": "bought", "down": [0, 1, 0] },
-    "cam-bolt-back-right": { "name": "Cam bolt", "kind": "bought" },
+    "bolt-back-right": { "name": "Cam bolt", "kind": "bought" },
+    "sleeve-back-right": { "name": "Sleeve of the cam bolt", "kind": "bought" },
     "cam-back-right": { "name": "Cam", "kind": "bought", "down": [0, 1, 0] }
   },
   "groups": {
@@ -133,7 +137,11 @@
       "parts": ["shelf-rail-right", "dowel-rail-shelf-rail-front-right", "dowel-rail-shelf-rail-back-right"]
     },
     "front-rail": { "name": "Cross rail", "parts": ["cross-rail-front", "cam-front-left", "cam-front-right"] },
-    "back-rail": { "name": "Cross rail", "parts": ["cross-rail-back", "cam-back-left", "cam-back-right"] }
+    "back-rail": { "name": "Cross rail", "parts": ["cross-rail-back", "cam-back-left", "cam-back-right"] },
+    "cam-bolt-front-left": { "name": "Cam bolt", "parts": ["bolt-front-left", "sleeve-front-left"] },
+    "cam-bolt-front-right": { "name": "Cam bolt", "parts": ["bolt-front-right", "sleeve-front-right"] },
+    "cam-bolt-back-left": { "name": "Cam bolt", "parts": ["bolt-back-left", "sleeve-back-left"] },
+    "cam-bolt-back-right": { "name": "Cam bolt", "parts": ["bolt-back-right", "sleeve-back-right"] }
   },
   "steps": [
     {
@@ -350,7 +358,7 @@
         {
           "what": "cam-bolt-front-left",
           "path": [
-            { "move": [-46, -65, 0], "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-154.5, -183, 428] }, "do": "lift" },
+            { "move": [-46, -65, 0], "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-155.15, -183, 428] }, "do": "lift" },
             { "move": [60, 0, 0], "do": "insert" },
             [11, 0, 0]
           ],
@@ -359,7 +367,7 @@
             {
               "what": "cam-bolt-front-right",
               "path": [
-                { "move": [46, -65, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [154.5, -183, 428] }, "do": "lift" },
+                { "move": [46, -65, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [155.15, -183, 428] }, "do": "lift" },
                 { "move": [-60, 0, 0], "do": "insert" },
                 [-11, 0, 0]
               ],
@@ -368,7 +376,7 @@
             {
               "what": "cam-bolt-back-right",
               "path": [
-                { "move": [46, 65, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [154.5, 183, 428] }, "do": "lift" },
+                { "move": [46, 65, 0], "turn": { "axis": [0, 1, 0], "degrees": 90, "at": [155.15, 183, 428] }, "do": "lift" },
                 { "move": [-60, 0, 0], "do": "insert" },
                 [-11, 0, 0]
               ]
@@ -376,7 +384,7 @@
             {
               "what": "cam-bolt-back-left",
               "path": [
-                { "move": [-46, 65, 0], "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-154.5, 183, 428] }, "do": "lift" },
+                { "move": [-46, 65, 0], "turn": { "axis": [0, 1, 0], "degrees": -90, "at": [-155.15, 183, 428] }, "do": "lift" },
                 { "move": [60, 0, 0], "do": "insert" },
                 [11, 0, 0]
               ]
@@ -568,39 +576,39 @@
         {
           "what": "cam-front-left",
           "path": [
-            { "move": [0, -4, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } },
-            { "move": [0, 40, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } },
-            { "move": [0, 40, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } },
-            { "move": [0, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } }
+            { "move": [0, -4, 55], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [-137, 0, 428] } },
+            { "move": [0, 40, 55], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [-137, 0, 428] } },
+            { "move": [0, 40, 0], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [-137, 0, 428] } },
+            { "move": [0, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [-137, 0, 428] } }
           ],
           "view": { "turn": 20, "tilt": 40, "on": ["cam-front-left"], "zoom": 0.3 },
           "again": [
             {
               "what": "cam-front-right",
               "path": [
-                { "move": [0, -4, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
-                { "move": [0, 40, 55], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
-                { "move": [0, 40, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
-                { "move": [0, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } }
+                { "move": [0, -4, 55], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [137, 0, 428] } },
+                { "move": [0, 40, 55], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [137, 0, 428] } },
+                { "move": [0, 40, 0], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [137, 0, 428] } },
+                { "move": [0, 0, 0], "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [137, 0, 428] } }
               ],
               "view": { "turn": 20, "tilt": 40 }
             },
             {
               "what": "cam-back-right",
               "path": [
-                { "move": [0, 4, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } },
-                { "move": [0, -40, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } },
-                { "move": [0, -40, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } },
-                { "move": [0, 0, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } }
+                { "move": [0, 4, -60], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [137, 0, 428] } },
+                { "move": [0, -40, -60], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [137, 0, 428] } },
+                { "move": [0, -40, 0], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [137, 0, 428] } },
+                { "move": [0, 0, 0], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [137, 0, 428] } }
               ]
             },
             {
               "what": "cam-back-left",
               "path": [
-                { "move": [0, 4, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
-                { "move": [0, -40, -60], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
-                { "move": [0, -40, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
-                { "move": [0, 0, 0], "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } }
+                { "move": [0, 4, -60], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [-137, 0, 428] } },
+                { "move": [0, -40, -60], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [-137, 0, 428] } },
+                { "move": [0, -40, 0], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [-137, 0, 428] } },
+                { "move": [0, 0, 0], "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [-137, 0, 428] } }
               ]
             }
           ]
@@ -673,28 +681,28 @@
     },
     {
       "title": "Lock the cams",
-      "text": "Reach in from the open top. Turn each cam clockwise half a turn with the screwdriver until it holds.",
+      "text": "Reach in from the open top. Turn each cam clockwise with the screwdriver, about a third of a turn, until it holds.",
       "notes": [{ "kind": "warning", "text": "Stop as soon as the cam is tight. Forcing it breaks the rail." }],
       "view": { "turn": -52, "tilt": 24 },
       "moves": [
         {
           "what": "cam-back-left",
-          "from": { "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [-139, 0, 428] } },
+          "from": { "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [-137, 0, 428] } },
           "end": "Tight",
           "view": { "turn": -52, "tilt": 24, "on": ["cross-rail-back"], "zoom": 0.9 },
           "again": [
             {
               "what": "cam-back-right",
-              "from": { "turn": { "axis": [0, -1, 0], "degrees": 180, "at": [139, 0, 428] } }
+              "from": { "turn": { "axis": [0, -1, 0], "degrees": 118, "at": [137, 0, 428] } }
             },
             {
               "what": "cam-front-right",
-              "from": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [139, 0, 428] } },
+              "from": { "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [137, 0, 428] } },
               "view": { "turn": -128, "tilt": 24, "on": ["cross-rail-front"], "zoom": 0.9 }
             },
             {
               "what": "cam-front-left",
-              "from": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [-139, 0, 428] } }
+              "from": { "turn": { "axis": [0, 1, 0], "degrees": 118, "at": [-137, 0, 428] } }
             }
           ]
         }

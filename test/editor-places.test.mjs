@@ -38,21 +38,16 @@ test("the top has one place, on the frame, and is seen where the frame stands", 
 
 test("equal parts each have their own place, and both sides that lie there are found", async () => {
   const work = await until(2);
-  const part = "cam-bolt-front-left";
+  const part = "bolt-front-left";
   const same = equals(work, part);
   assert.equal(same[0], part);
-  assert.deepEqual(same.toSorted(), [
-    "cam-bolt-back-left",
-    "cam-bolt-back-right",
-    "cam-bolt-front-left",
-    "cam-bolt-front-right",
-  ]);
+  assert.deepEqual(same.toSorted(), ["bolt-back-left", "bolt-back-right", "bolt-front-left", "bolt-front-right"]);
   const places = placesOf(work, 1, part);
   assert.deepEqual(places.map((p) => [p.part, p.to.group]).toSorted(), [
-    ["cam-bolt-back-left", "left-side"],
-    ["cam-bolt-back-right", "right-side"],
-    ["cam-bolt-front-left", "left-side"],
-    ["cam-bolt-front-right", "right-side"],
+    ["bolt-back-left", "left-side"],
+    ["bolt-back-right", "right-side"],
+    ["bolt-front-left", "left-side"],
+    ["bolt-front-right", "right-side"],
   ]);
   assert.ok(places.every((p) => p.carried));
 });

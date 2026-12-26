@@ -1,28 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cam, camBolt } from "../scripts/fittings.mjs";
 import { hardware } from "../scripts/hardware.mjs";
 import { screwHead, socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
 
 const screws = {
   wood: [woodScrew({ long: 19.4, r: 2, pitch: 1.8, head: [4, 2.4] }), 19.4, 4],
   socket: [socketScrew({ long: 14, r: 2, pitch: 1, head: [4.5, 3], key: [2.2, 2] }), 17, 4.5],
-  "wood, with a shank": [
-    woodScrew({ long: 48, r: 2, core: 1.25, pitch: 1.8, head: [4, 2.72], shank: 15, neck: 1.4, cross: [2.2, 2.4] }),
-    48,
-    4,
-  ],
-  furniture: [
-    woodScrew({ long: 60, r: 3.5, pitch: 3, head: [5, 5], shank: 12, neck: 3.5, key: [2.31, 3.5], pointed: false }),
-    60,
-    5,
-  ],
-  "cam bolt": [camBolt(), 35, 3.8],
   "screw head": [screwHead({ head: [2, 0.8], cross: [1.25, 0.6] }), 0.8, 2],
   "chipboard screw 4 x 50": [await hardware("countersunk-chipboard-screw-4x50"), 50, 4],
   "wall plug": [await hardware("wall-plug-6x30-with-rim"), 30, 5.080354],
-  cam: [cam(), 14, 7.4, 0.5],
-  "cam without its lower side": [cam({ lower: false }), 14, 7.4, 0.5],
+  "furniture screw 7 x 60": [await hardware("furniture-connecting-screw-7x60"), 60, 5],
+  dowel: [await hardware("fluted-wooden-dowel-8x30"), 30, 4],
+  cam: [await hardware("cam-15-for-18-mm-wood"), 13.2, 7.5],
+  "cam bolt": [await hardware("cam-bolt-for-a-5-mm-hole-24-mm-bolt"), 33.7, 3.65],
+  "sleeve of the cam bolt": [await hardware("cam-bolt-for-a-5-mm-hole-24-mm-sleeve"), 24.2, 3.5, Math.fround(17.6)],
   thumb: [thumbScrew({ long: 11, r: 2, pitch: 1, head: [7.2, 6] }), 17, 7.2],
 };
 for (const [name, [points, high, wide, low = 0]] of Object.entries(screws)) {

@@ -120,7 +120,8 @@ export class Order {
     const thin = s.size[2];
     const cell = this.looks[w.line]![i]!.cell;
     if (s.kind !== "part" && s.axis && Math.abs(dot(s.axis, this.lines[w.line]!)) > 0.99) {
-      return Math.max(s.play, 1.5 * cell);
+      // Its thread cuts in and its ribs squeeze in; as in the editor, the grid may see them a tenth wider.
+      return Math.max(s.play, 1.1 * s.notch, 1.5 * cell);
     }
     return tight ? Math.max(3 * cell, Math.min(1.6, 0.25 * thin)) : Math.max(1.5 * cell, Math.min(0.4, 0.08 * thin));
   }

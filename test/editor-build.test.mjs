@@ -60,7 +60,7 @@ test("joined parts are one thing with the name the guide has for them, also befo
     ["Left side", 10],
     ["Right side", 10],
   ]);
-  assert.deepEqual(called(work, 9), [["Frame", 51]]);
+  assert.deepEqual(called(work, 9), [["Frame", 55]]);
   const [all] = endOf(work, 10).things;
   assert.deepEqual([thingName(work, all), all.of], [null, ["frame", "top"]]);
   assert.equal(madeOf(work, all), "Frame and Top");
@@ -95,7 +95,7 @@ test("a name makes joined parts one thing of the guide, with the groups they are
   const next = nameThing(work.text, all, "Side table: möbel", "en");
   assert.equal(work.change({ text: next }), null);
   assert.deepEqual(valueOf(next).groups["side-table-mobel"], { name: "Side table: möbel", parts: ["frame", "top"] });
-  assert.deepEqual(called(work, 10), [["Side table: möbel", 52]]);
+  assert.deepEqual(called(work, 10), [["Side table: möbel", 56]]);
   const { groups, ...rest } = valueOf(next);
   const { groups: _, ...was } = valueOf(textOf("side-table"));
   assert.deepEqual(rest, was);

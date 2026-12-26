@@ -207,8 +207,26 @@ test("too little and too much is refused with a reason", () => {
     /1501 parts are too many/,
   );
 });
+const sideTable = () => bodiesOf("side-table.glb", readFileSync(join(root, "examples/side-table/side-table.glb")));
 test("the side table: twins in one step, dowels before what covers them, the top last, no part through another", async () => {
-  const bodies = await bodiesOf("side-table.glb", readFileSync(join(root, "examples/side-table/side-table.glb")));
+  const bodies = await sideTable();
+  // As a maker prepares it for a draft: the cams before they are locked, and each bolt in one piece with the sleeve that never leaves it.
+  for (const { id, points } of bodies.filter((b) => b.id.startsWith("cam-"))) {
+    const at = [id.endsWith("left") ? -137 : 137, 428];
+    const turn = ((id.includes("front") ? -118 : 118) * Math.PI) / 180;
+    for (let i = 0; i < points.length; i += 3) {
+      const [x, z] = [points[i] - at[0], points[i + 2] - at[1]];
+      points[i] = at[0] + x * Math.cos(turn) - z * Math.sin(turn);
+      points[i + 2] = at[1] + x * Math.sin(turn) + z * Math.cos(turn);
+    }
+  }
+  for (const b of bodies.filter((b) => b.id.startsWith("bolt-"))) {
+    const [sleeve] = bodies.splice(
+      bodies.findIndex((s) => s.id === b.id.replace("bolt", "sleeve")),
+      1,
+    );
+    b.points = Float32Array.of(...b.points, ...sleeve.points);
+  }
   const d = draft(bodies, { title: "t", model: "side-table.glb", files: {} });
   assert.ok(
     d.notes.every((n) => !n.startsWith("!")),
@@ -230,6 +248,14 @@ test("the side table: twins in one step, dowels before what covers them, the top
       }
     }
   }
+});
+test("a cam that is locked holds its bolt, and new says that it found no way for it", async () => {
+  const { notes } = draft(await sideTable(), { title: "t", model: "side-table.glb", files: {} });
+  assert.ok(notes.includes('! no way out was found for "Cam": it is shown going through "Bolt"'), notes.join("\n"));
+  assert.ok(
+    !notes.some((n) => n.includes("Screw") && n.startsWith("!")),
+    "a thread that cuts into the wood is no obstacle",
+  );
 });
 test("a screw with a real thread is known by its shape", () => {
   const flat = (points) => points.flatMap((p) => p.toArray());
