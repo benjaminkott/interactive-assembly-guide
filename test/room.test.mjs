@@ -137,7 +137,12 @@ test("a picture that stands alone keeps nothing free", async () => {
   const free = await guide.evaluate(async (g) => {
     g.bare = true;
     await g.updateComplete;
-    await new Promise((r) => setTimeout(r, 100));
+    // The camera gets its new view as the picture is drawn, and that can be late on a busy computer.
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    await frame();
+    do {
+      await frame();
+    } while (g.stage.stale || g.stage.moved);
     return [g.renderRoot.querySelectorAll(".kept").length, g.stage.framing.room(1), g.stage.camera.view];
   });
   assert.equal(free[0], 0);
