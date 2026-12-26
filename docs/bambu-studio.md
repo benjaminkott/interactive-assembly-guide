@@ -32,6 +32,7 @@ You need Bambu Studio 2.8 or newer. Open the new file as a project and press **O
 |---|---|
 | bought parts and context parts | not in the picture; a line below names them |
 | wires | not in the picture; the note names each one from pin to pin, with its colour |
+| [a cut](../FORMAT.md#cut) | no line and no waste; a line below names the sheet. The text must say where to cut |
 | a part that bends | flat, only in the step that bends it |
 | [choices](../FORMAT.md#choices) | the steps of all ways, one after the other: "2 A (Screws): Put the plugs in" |
 | [chapters](../FORMAT.md#chapters) | no chapters; the name of the step has both numbers: "2.1 The boat: Put the cabin on the hull" |

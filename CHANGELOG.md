@@ -23,6 +23,8 @@ What changed for people who use the package, newest first. An alpha version can 
 - `new` also knows a screw whose thread is really modelled, not only one drawn as a smooth rod.
 - The editor no longer says that a real screw or wall plug is blocked by what holds it: a thread cuts in, ribs squeeze in, and a wall
   needs no hole in the model.
+- A step can show how something is cut out or cut off: `cut` on the waste draws the line with a knife, and until then piece and
+  waste are one sheet. [How it works](FORMAT.md#cut)
 
 ## 0.1.0-alpha.6
 

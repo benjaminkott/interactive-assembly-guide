@@ -974,7 +974,8 @@ export class AssemblyGuide extends LitElement {
     const whole = this.length;
     this.playing = !this.calm && whole > 0 && this.asking === null;
     if (this.calm) {
-      this.time = whole;
+      // Of a cut the end shows nothing: without motion the page stands at the line and the knife.
+      this.time = (this.card ? null : this.plan(this.step)?.runs.find((r) => r.cut)?.cut?.to) ?? whole;
     }
     this.over = this.calm;
     if (this.asking === null) {
@@ -1493,7 +1494,7 @@ export class AssemblyGuide extends LitElement {
                   ? this.plugged(r)
                   : r.round?.index && !r.move.view
                     ? []
-                    : [...(r.glue ? [r.glue.to] : []), r.from],
+                    : [...(r.glue ? [r.glue.to] : []), ...(r.cut ? [r.cut.to] : []), r.from],
               )
               .map((t) => t / plan.length),
             1,
@@ -1533,6 +1534,7 @@ export class AssemblyGuide extends LitElement {
             ? this.following(r, r.round)
             : [
                 ...(r.glue ? [{ time: r.glue.to, what: `glue for ${r.move.what}` }] : []),
+                ...(r.cut ? [{ time: r.cut.to, what: `cut for ${r.move.what}` }] : []),
                 ...r.ways[0]!.stretches.map((s) => ({
                   time: r.from + (s.from + s.to) / 2,
                   what: `${r.move.what} on its way`,

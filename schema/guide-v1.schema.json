@@ -1210,6 +1210,10 @@
                   "description": "For end glue: drops, a line or, without either, the whole face the part lies on; what carries the glue, and how long to hold",
                   "$ref": "#/$defs/glue"
                 },
+                "cut": {
+                  "description": "This part is cut off before it moves: true, and the player finds the line by itself, where the part meets the rest of its sheet. The path leads away from its place. What no later step names is waste and is gone at the end of it",
+                  "$ref": "#/$defs/cut"
+                },
                 "view": {
                   "description": "The camera from this movement on, when the step's view does not show it",
                   "$ref": "#/$defs/view"
@@ -1817,6 +1821,34 @@
       "patternProperties": {
         "^x-": {}
       }
+    },
+    "cut": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "const": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "line": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vector"
+              },
+              "description": "The points of the cut, where the player does not find it: on a round side, or part of the way through"
+            }
+          },
+          "required": [
+            "line"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^x-": {}
+          }
+        }
+      ]
     }
   }
 }

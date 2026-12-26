@@ -28,8 +28,8 @@ const BLUE = "#2374c6";
 /** The rim's width, as a share of how far away it is. */
 const THIN = 0.0011;
 /** A hull a little larger, seen from inside: a rim as wide on the screen at every distance. `front` draws it before everything else, `small` keeps it thin on a small drop. */
-function rim(front: boolean, small = false): MeshBasicMaterial {
-  const m = new MeshBasicMaterial({ color: INK, side: BackSide });
+export function rim(front: boolean, small = false, color = INK): MeshBasicMaterial {
+  const m = new MeshBasicMaterial({ color, side: BackSide });
   m.onBeforeCompile = (x) => {
     x.vertexShader = x.vertexShader.replace(
       "#include <project_vertex>",
@@ -44,7 +44,7 @@ const above = (small: boolean) =>
   ` vec4 above = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + ${small ? "min(2.0 * thick, 0.3 * length(modelMatrix[0].xyz))" : "2.0 * thick"}, 1.0); gl_Position.z = above.z / above.w * gl_Position.w;`;
 /** The bottle is a sign, not a part: nothing stands before it. */
 const NEAR = " gl_Position.z = gl_Position.z * 0.04 - 0.96 * gl_Position.w;";
-function before<T extends Material>(m: T): T {
+export function before<T extends Material>(m: T): T {
   m.onBeforeCompile = (x) => {
     x.vertexShader = x.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>${NEAR}`);
   };
@@ -404,7 +404,12 @@ export function along(points: Vector3[], share: number): { at: Vector3; index: n
   return { at: points[i]!.clone().lerp(points[i + 1] ?? points[i]!, k), index: i, k };
 }
 /** A round string on its ground, with round ends. */
-function bead(points: { at: Vector3; normal: Vector3 }[], r: number, height: number, share: number): BufferGeometry {
+export function bead(
+  points: { at: Vector3; normal: Vector3 }[],
+  r: number,
+  height: number,
+  share: number,
+): BufferGeometry {
   const end = along(
     points.map((p) => p.at),
     share,

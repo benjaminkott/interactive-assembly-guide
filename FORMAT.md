@@ -212,6 +212,7 @@ An entry in `moves` brings one part to its place:
 | `again` | the same with [equal parts](#many-equal-parts), one after the other |
 | `end` | what the reader notices when the part is there: [`click`, `glue`, `screw` or a text](#when-the-part-is-there-end) |
 | `glue` | [where the glue goes](#glue) |
+| `cut` | this part is [cut off](#cut) before it moves |
 | `view` | the camera from this movement on |
 | `seconds` | how long it takes. Without it, the player calculates it |
 | `for`, `not` | the [sizes](#sizes) or [ways](#choices) that have this movement |
@@ -330,6 +331,35 @@ Two drops, then hold for half a minute:
 
 You can leave out every key. Give the places in the finished product, on the face of the part that gets the glue. Where the player finds no two
 flat faces, the reader sees only the word "Glue", and `check` says so.
+
+## Cut
+
+`cut` is for a part that is cut off first: the rest of a sheet round a pad, the end of a strip. A knife draws a blue line, then the part
+goes away on its `path`.
+
+```json
+{ "what": "offcut", "cut": true, "path": [[0, 0, 0], [0, 0, 40]] }
+```
+
+The model has the piece and the waste as two parts that touch. A [group](#the-guide) of both is the sheet:
+
+```
+"groups": { "sheet": { "name": "Felt sheet", "parts": ["pad", "offcut"] } }
+```
+
+Until the cut, the reader sees one sheet without a line in it, also on the first page and in the list of parts.
+
+| the guide says | the reader sees |
+|---|---|
+| `"cut": true` | the line where the part and the rest of its sheet meet, on the flat side that the reader sees |
+| `"cut": { "line": [[30, -14, 14], [30, 0, 28]] }` | a line along these points. Needed on a round side, where the player finds none |
+
+- The part always needs a `path` that begins in its place and leads away. `cut` does not go together with `again` or `"end": "glue"`.
+- The waste is gone at the end of its path, and later steps do not show it. If a later step or `finish.add` names the part, it stays.
+- The two parts may be up to 0.5 mm apart, for what the knife takes away. The gap is not seen before the cut.
+
+Where the player finds no line, the part goes away without one, and `check` says so. The complete example is in
+[test/fixtures/cut-out](https://github.com/benjaminkott/interactive-assembly-guide/blob/main/test/fixtures/cut-out/guide.json).
 
 ## A part that bends
 

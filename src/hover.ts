@@ -52,10 +52,12 @@ export function hovering(guide: Guide, points: Map<string, ArrayLike<number>>, m
     timeline.steps.forEach((plan, i) => {
       const moved = new Set(plan.runs.flatMap((r) => r.ways.flatMap((w) => timeline.members(w.what))));
       const stands = timeline.matrices(i, plan.length);
-      const all = [...plan.visible].map((name) => ({
-        name,
-        box: boxOf(name, stands.get(name)!).expandByScalar(play / 2),
-      }));
+      const all = [...plan.visible]
+        .filter((n) => !timeline.wasted.has(n))
+        .map((name) => ({
+          name,
+          box: boxOf(name, stands.get(name)!).expandByScalar(play / 2),
+        }));
       const floor = Math.min(...all.map(({ box }) => box.min.z)) + play;
       const held = all.filter(({ name, box }) => box.min.z <= floor || own.parts?.[name]?.kind === "context");
       const left = new Set(all.filter((x) => !held.includes(x)));

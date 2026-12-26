@@ -318,6 +318,17 @@ const glue = z
   .refine((g) => !(g.at && g.line), "glue has at for drops or line for a line, not both")
   .meta({ id: "glue" });
 
+const cut = z
+  .union([
+    z.literal(true),
+    z.strictObject({
+      line: line.describe(
+        "The points of the cut, where the player does not find it: on a round side, or part of the way through",
+      ),
+    }),
+  ])
+  .meta({ id: "cut" });
+
 const track = z.strictObject(trackShape).refine(oneWay, ONE_WAY).refine(oneAxis, ONE_AXIS);
 /** One of the equal parts that follow. Once parseGuide has read the guide, a name alone has become a way of its own. */
 const next = z
@@ -365,6 +376,11 @@ const move = z
       .describe(
         "For end glue: drops, a line or, without either, the whole face the part lies on; what carries the glue, and how long to hold",
       ),
+    cut: cut
+      .optional()
+      .describe(
+        "This part is cut off before it moves: true, and the player finds the line by itself, where the part meets the rest of its sheet. The path leads away from its place. What no later step names is waste and is gone at the end of it",
+      ),
     view: view.optional().describe("The camera from this movement on, when the step's view does not show it"),
     seconds: z
       .number()
@@ -378,6 +394,10 @@ const move = z
   .refine((m) => !m.glue || m.end === "glue", {
     message: 'a movement with glue ends with it: "end": "glue"',
     path: ["glue"],
+  })
+  .refine((m) => !m.cut || (m.path !== undefined && !m.again && m.end !== "glue"), {
+    message: "what is cut off leaves its place: give it a path from there, and neither again nor the end glue",
+    path: ["cut"],
   })
   .refine((m) => (m.with ?? []).every((t) => !t.wire === !m.wire), {
     message: "wires go on with wires, parts with parts; make it two movements",

@@ -55,7 +55,7 @@ export interface Solid {
 /** How far apart two faces may be and still be glued to each other: a printed part has some play in its seat. */
 const PLAY = 0.4;
 
-interface Face {
+export interface Face {
   a: Vector3;
   b: Vector3;
   c: Vector3;
@@ -64,7 +64,7 @@ interface Face {
   part: string;
   box: Box3;
 }
-function faces(solids: Solid[], near: Box3 | null): Face[] {
+export function faces(solids: Solid[], near: Box3 | null): Face[] {
   const out: Face[] = [];
   const u = new Vector3();
   const v = new Vector3();
@@ -86,14 +86,14 @@ function faces(solids: Solid[], near: Box3 | null): Face[] {
   }
   return out;
 }
-interface Plane {
+export interface Plane {
   n: Vector3;
   d: number;
   area: number;
   own: Face[];
 }
 /** The flat sides of a part, the largest first. */
-function planes(all: Face[]): Plane[] {
+export function planes(all: Face[]): Plane[] {
   const out: Plane[] = [];
   for (const f of [...all].sort((a, b) => b.area - a.area)) {
     const d = f.n.dot(f.a);
@@ -107,14 +107,14 @@ function planes(all: Face[]): Plane[] {
   }
   return out.sort((a, b) => b.area - a.area);
 }
-const across = (n: Vector3): [Vector3, Vector3] => {
+export const across = (n: Vector3): [Vector3, Vector3] => {
   const u = (Math.abs(n.x) < 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).cross(n).normalize();
   return [u, n.clone().cross(u)];
 };
 
-type Flat = [number, number];
+export type Flat = [number, number];
 /** A triangle seen from the front of its plane. */
-interface Tile {
+export interface Tile {
   f: Face;
   p: [Flat, Flat, Flat];
   x: number;
@@ -124,7 +124,7 @@ interface Tile {
   piece: number;
 }
 const turn = (a: Flat, b: Flat, c: Flat) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-function tiles(all: Face[], u: Vector3, v: Vector3): Tile[] {
+export function tiles(all: Face[], u: Vector3, v: Vector3): Tile[] {
   const known = new Map<string, number>();
   const up: number[] = [];
   const top = (i: number): number => {
@@ -189,7 +189,7 @@ const extent = (p: Flat[]) =>
     return s + a[0] * b[1] - a[1] * b[0];
   }, 0) / 2;
 /** The part of a stretch that runs inside a triangle, from 0 to 1. */
-function within(a: Flat, b: Flat, t: Tile): [number, number] | null {
+export function within(a: Flat, b: Flat, t: Tile): [number, number] | null {
   if (
     Math.max(a[0], b[0]) < t.x ||
     Math.min(a[0], b[0]) > t.X ||
@@ -217,7 +217,7 @@ function within(a: Flat, b: Flat, t: Tile): [number, number] | null {
   return to - from > 1e-9 ? [from, to] : null;
 }
 /** The outline of a side: its edges, each with the way inward. */
-function outline(all: Tile[]): { a: Flat; b: Flat; inward: Flat; t: Tile }[] {
+export function outline(all: Tile[]): { a: Flat; b: Flat; inward: Flat; t: Tile }[] {
   const key = (p: Flat) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
   const open = new Map<string, { a: Flat; b: Flat; inward: Flat; t: Tile }>();
   for (const t of all) {

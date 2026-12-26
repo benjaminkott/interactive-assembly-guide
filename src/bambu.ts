@@ -771,7 +771,10 @@ export function bambuGuide(
   );
   const plans = steps.map(({ timeline, index }) => timeline.steps[index]!);
   const told = new Set(plans.flatMap((s) => [...s.visible]));
-  const made = [...shapes.keys()].filter((n) => told.has(n) && (guide.parts?.[n]?.kind ?? "part") === "part");
+  // Waste is on no plate. A line under the picture names its sheet.
+  const made = [...shapes.keys()].filter(
+    (n) => told.has(n) && !whole.wasted.has(n) && (guide.parts?.[n]?.kind ?? "part") === "part",
+  );
 
   const bends = new Map<string, Bends>();
   for (const step of plans) {

@@ -4,6 +4,7 @@ import { askedAgain, chaptersOf, chosen, numbered, placesOf, someAnswers } from 
 import { partsOf, placeOf } from "./variant.js";
 import { once, Problem, type Path } from "./problem.js";
 import { Box3 } from "three";
+import { Cuts } from "./cut.js";
 import { Glues } from "./glue.js";
 import { hovering } from "./hover.js";
 import { passing } from "./through.js";
@@ -403,7 +404,12 @@ function followed(guide: Guide, parts: ReadonlySet<string>): { out: Problem[]; u
     before = plan.ahead ? new Set() : plan.visible;
   });
   for (const [n, p] of stands) {
-    if (!home(p) && !spare.has(n) && !timeline.members(n).every((m) => guide.parts?.[m]?.optional)) {
+    if (
+      !home(p) &&
+      !timeline.members(n).every((m) => timeline.wasted.has(m)) &&
+      !spare.has(n) &&
+      !timeline.members(n).every((m) => guide.parts?.[m]?.optional)
+    ) {
       remark([], `"${n}" ends at ${say(p)}, not in its place`);
     }
   }
@@ -447,6 +453,7 @@ function languagesOf(guide: Guide): Problem[] {
 /** What only the parts themselves tell: where the glue goes, where the pins are, what hangs in the air, and what goes through another part. */
 export async function dry(guide: Guide, load: () => Promise<Map<string, LoadedPart>>): Promise<Problem[]> {
   const glued = guide.steps.some((s) => s.moves?.some((m) => m.end === "glue"));
+  const cut = guide.steps.some((s) => s.moves?.some((m) => m.cut));
   const { fixed, put } = wiresOf(guide);
   const wired = fixed.length + put.length > 0;
   let parts: Map<string, LoadedPart>;
@@ -456,6 +463,7 @@ export async function dry(guide: Guide, load: () => Promise<Map<string, LoadedPa
     const why = e instanceof Error ? e.message : String(e);
     return [
       ...(glued ? [new Problem([], `where the glue goes was not looked at: ${why}`, "look")] : []),
+      ...(cut ? [new Problem([], `where something is cut was not looked at: ${why}`, "look")] : []),
       ...(wired ? [new Problem([], `where the pins are was not looked at: ${why}`, "look")] : []),
       new Problem([], `whether every part lies on something was not looked at: ${why}`, "look"),
       new Problem([], `whether a part goes through another one was not looked at: ${why}`, "look"),
@@ -466,7 +474,7 @@ export async function dry(guide: Guide, load: () => Promise<Map<string, LoadedPa
   );
   return [
     ...(wired ? astray(guide, points) : []),
-    ...(glued ? unclearGlue(guide, points) : []),
+    ...(glued || cut ? unclear(guide, points, (n) => parts.get(n)!.color) : []),
     ...hovering(guide, points, MOST),
     ...passing(guide, points, MOST),
   ];
@@ -518,8 +526,8 @@ function astray(guide: Guide, points: Map<string, ArrayLike<number>>): Problem[]
   return [...found.values()];
 }
 
-/** Glued moves of which the player cannot show where the glue goes. */
-function unclearGlue(guide: Guide, points: Map<string, ArrayLike<number>>): Problem[] {
+/** Glued moves and cuts of which the player cannot show the place, and cuts that look different from what the author means. */
+function unclear(guide: Guide, points: Map<string, ArrayLike<number>>, color: (part: string) => string): Problem[] {
   const room = new Box3();
   for (const p of points.values()) {
     room.union(new Box3().setFromArray(p));
@@ -533,18 +541,31 @@ function unclearGlue(guide: Guide, points: Map<string, ArrayLike<number>>): Prob
     if (!fresh.length) {
       continue;
     }
-    const glues = new Glues(
+    const timeline = new Timeline(
       own,
-      new Timeline(
-        own,
-        new Set([...points.keys()].filter((n) => !gone.has(n))),
-        room.min.distanceTo(room.max) / 2,
-        true,
-      ),
-      (n) => points.get(n)!,
+      new Set([...points.keys()].filter((n) => !gone.has(n))),
+      room.min.distanceTo(room.max) / 2,
+      true,
     );
+    const glues = new Glues(own, timeline, (n) => points.get(n)!);
+    const cuts = new Cuts(timeline, (n) => points.get(n)!);
     for (const i of fresh) {
       glues.of(i);
+      for (const [run, { off, stays }] of cuts.of(i)) {
+        const say = (message: string) =>
+          out.push(new Problem(placeOf(own, ["steps", i, "moves", run.nth]), message, "look"));
+        const name = (parts: Set<string>) => [...parts].map((n) => `"${n}"`).join(", ");
+        const all = new Set([...off, ...stays]);
+        if (new Set([...all].map((n) => color(n).toLowerCase())).size > 1) {
+          say(`${name(all)} are one sheet until the cut, but have different colours; give them the same color`);
+        }
+        const sheet = timeline.sheet(run);
+        if (!sheet) {
+          say(
+            `no group holds ${name(all)}, so the sheet is not one piece on the first page; name them together in groups`,
+          );
+        }
+      }
       seen.add(from[i]!);
     }
     out.push(
@@ -555,6 +576,10 @@ function unclearGlue(guide: Guide, points: Map<string, ArrayLike<number>>): Prob
             `the player cannot show where the glue goes: ${why}`,
             "look",
           ),
+      ),
+      ...cuts.unclear.map(
+        ({ step, move, why }) =>
+          new Problem(placeOf(own, ["steps", step, "moves", move]), `the player cannot show the cut: ${why}`, "look"),
       ),
     );
   }

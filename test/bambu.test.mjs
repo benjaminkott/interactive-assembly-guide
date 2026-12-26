@@ -303,6 +303,43 @@ test("glue, a click and a screw are Bambu Studio's own signs, on the part they a
     ],
   );
 });
+test("a cut is not drawn: the waste is on no plate, and a line names its sheet", () => {
+  const made = bambuGuide(
+    plates(),
+    parseGuide({
+      ...guide,
+      parts: { ...guide.parts, screw: { name: "Offcut" } },
+      groups: { sheet: { name: "Felt sheet", parts: ["base", "screw"] } },
+      steps: [
+        {
+          title: "Cut",
+          text: "Cut.",
+          show: ["sheet"],
+          moves: [
+            {
+              what: "screw",
+              cut: true,
+              path: [
+                [0, 0, 0],
+                [0, 0, 30],
+              ],
+            },
+          ],
+        },
+        {
+          title: "Pins",
+          moves: [{ what: "pin, left", from: [0, 0, 9], with: [{ what: "pin, right", from: [0, 0, 9] }] }],
+        },
+      ],
+    }),
+    model(product),
+  );
+  const { items } = read(unzipSync(made.file), "Metadata/assembly_step.json");
+  assert.ok(!made.parts.includes("screw"));
+  assert.match(JSON.stringify(items[0]), /Not in the picture: Felt sheet/);
+  assert.equal(items[0].keyframes.length, 1);
+  assert.equal(items[0].children.length, 1);
+});
 test("a way has its arrow and its word, and the arrow's head is where the part goes", () => {
   const [first, last] = drawn({
     moves: [{ what: "pin, left", legs: [{ by: [0, 0, -30], do: "push" }], end: "click" }],

@@ -43,6 +43,10 @@ export interface Run {
   from: number;
   to: number;
   glue?: { from: number; to: number };
+  /** When the line is cut along which the part comes off. */
+  cut?: { from: number; to: number };
+  /** Cut off and never needed again: it is gone at the end of its way. */
+  waste?: boolean;
   wiring?: Wiring;
   still: number /** which of the guide's moves of the step it is */;
   nth: number /** one of several equal parts that go in one after the other: which it is, and all of their runs */;
@@ -58,7 +62,9 @@ export const equals = (run: Run): Run[] => run.round?.all ?? [run];
 export interface Cue {
   from: number;
   view: View;
-  glue?: Run /** the ends of cables the camera shows from then on; which side they are seen from, the drawing finds out */;
+  glue?: Run;
+  /** The move whose cut is shown from then on; the drawing finds out from where all of the line is seen. */
+  cut?: Run /** the ends of cables the camera shows from then on; which side they are seen from, the drawing finds out */;
   ends?: Shot;
 }
 /** Ends of cables that are in one picture. */
@@ -100,6 +106,8 @@ const HOLD = 0.3;
 const FLIGHT = 0.8;
 /** Glue: how long it takes to go on, how long the end is held in the picture, and how long the step is seen before all of it. */
 const LAID = 2.2;
+/** How long a cut takes. */
+const CUTTING = 3.4;
 const PRESSED = 1.1;
 const LOOK = 0.9;
 /** Cables: how long their ends are marked before they come, how long a plug and the way between take, how far apart ends may be to be told apart in one picture, in steps from pin to pin. */
@@ -227,6 +235,7 @@ export class Timeline {
     const chapters = this.chaptered(marks);
     const held = new Map<string, Place>();
     let seen = new Set<string>();
+    const { wasted } = this;
     let shown: ReadonlySet<string> = seen;
     let view = FRONT;
     this.fixed = (guide.wires ?? []).map((w) => cableOf(guide, w));
@@ -285,7 +294,8 @@ export class Timeline {
             }
             held.set(way.what, last(way));
           }
-          return { move, nth, ways, from: 0, to, still: 0 };
+          const waste = move.cut !== undefined && this.isWaste(ways, i, nth);
+          return { move, nth, ways, from: 0, to, still: 0, ...(waste && { waste }) };
         };
         const first = run(move, (way) => move.seconds ?? lasts(way));
         if (!move.again?.length) {
@@ -312,7 +322,7 @@ export class Timeline {
         : chapters
           ? chapters.apart[i]!(new Set([...seen, ...moved]))
           : [...seen, ...moved];
-      const visible = new Set(step.show ? own : whole(own));
+      const visible = new Set((step.show ? own : whole(own)).filter((n) => !wasted.has(n)));
       const ahead = !own.length && visible.size > 0;
       const plan: StepPlan = {
         runs,
@@ -327,8 +337,11 @@ export class Timeline {
         ...(step.view && { said: step.view }),
       };
       this.time(plan);
+      for (const n of runs.filter((r) => r.waste).flatMap((r) => r.ways.flatMap((w) => this.members(w.what)))) {
+        wasted.add(n);
+      }
       if (!ahead) {
-        seen = new Set([...seen, ...visible]);
+        seen = new Set([...seen, ...visible].filter((n) => !wasted.has(n)));
       }
       shown = visible;
       view = plan.cues.findLast((c) => !c.ends)!.view;
@@ -342,7 +355,35 @@ export class Timeline {
     }
   }
 
-  /** Glued moves of which nobody knows where the glue goes: they have no time for it. */
+  /** What was cut off and is needed nowhere: no step after that shows it. */
+  readonly wasted = new Set<string>();
+  /** Whether nothing after this move names what it cuts off. A group that has more in it does not count: the rest of the sheet goes on. */
+  private isWaste(ways: Way[], step: number, nth: number): boolean {
+    const own = new Set(ways.flatMap((w) => this.members(w.what)));
+    const { steps, finish } = this.guide;
+    const names = steps.slice(step).flatMap((s, i) => [
+      ...(i ? (s.show ?? []) : []),
+      ...(s.moves ?? [])
+        .slice(i ? 0 : nth + 1)
+        .flatMap((m) => [m, ...(m.with ?? []), ...(m.again ?? [])])
+        .map((t) => (typeof t === "string" ? t : t.what)),
+    ]);
+    names.push(...(finish?.add ?? []).map((x) => (typeof x === "string" ? x : x.what)));
+    return !names.some((name) => {
+      const all = name === undefined ? [] : this.members(name);
+      return all.length > 0 && all.every((n) => own.has(n));
+    });
+  }
+  /** The sheet that a move cuts something off: the smallest group that has it and more. Until then it is one piece. */
+  sheet(run: Run): string | null {
+    const own = new Set(run.ways.flatMap((w) => this.members(w.what)));
+    const all = Object.keys(this.guide.groups ?? {})
+      .map((name) => ({ name, parts: new Set(this.members(name)) }))
+      .filter(({ parts }) => parts.size > own.size && [...own].every((n) => parts.has(n)));
+    return all.sort((a, b) => a.parts.size - b.parts.size)[0]?.name ?? null;
+  }
+
+  /** Glued moves of which nobody knows where the glue goes, and cuts without a line: they have no time for it. */
   private plain = new Set<Run>();
   /** The end, once `close` has added it: the plan after the last step's, what comes when the product is lit, what is there that is not the product's, and what the hands take in the order they take it. */
   end: { step: number; added: Set<string>; around: Set<string>; pieces: string[][] } | null = null;
@@ -369,7 +410,7 @@ export class Timeline {
     const before = this.steps[last]!;
     const places = this.places(last, Infinity);
     const stands = this.compose(places);
-    const ever = new Set(this.steps.flatMap((s) => (s.ahead ? [] : [...s.visible])));
+    const ever = new Set(this.steps.flatMap((s) => (s.ahead ? [] : [...s.visible])).filter((n) => !this.wasted.has(n)));
     const added = new Set((finish?.add ?? []).flatMap((x) => this.members(typeof x === "string" ? x : x.what)));
     // What stands beside the product at the end was for others to choose.
     const home = (n: string) => new Vector3().setFromMatrixPosition(stands.get(n)!).length() < 1e-3;
@@ -427,6 +468,8 @@ export class Timeline {
       const seconds = run.to - run.from;
       const glued = this.glue && move.end === "glue" && !this.plain.has(run);
       delete run.glue;
+      delete run.cut;
+      const cutting = this.glue && move.cut !== undefined && !this.plain.has(run);
       if (glued) {
         // Whether the camera moves for the glue is not known here, so there is time for it.
         // Before the first glue the step is seen whole for a moment.
@@ -442,6 +485,17 @@ export class Timeline {
         const to = from + LAID;
         run.glue = { from, to };
         cues.push({ from: t - LEAD, view, glue: run }, { from: to + REST, view });
+        t = to + REST + FLIGHT;
+      } else if (cutting) {
+        // The camera goes near to the sheet, and back before the part comes off.
+        const view = move.view ?? cues.findLast((c) => !c.ends)!.view;
+        if (t === LEAD) {
+          t += LOOK;
+        }
+        const from = t + FLIGHT;
+        const to = from + CUTTING;
+        run.cut = { from, to };
+        cues.push({ from: t - LEAD, view, cut: run }, { from: to + REST, view });
         t = to + REST + FLIGHT;
       } else if (move.view || cues.at(-1)!.ends) {
         cues.push({ from: t - LEAD, view: move.view ?? cues.findLast((c) => !c.ends)!.view });
@@ -897,9 +951,11 @@ export class Timeline {
     return out;
   }
 
-  /** What a step moves, by the names the guide uses. */
+  /** What a step moves, by the names the guide uses; what is cut off is still its whole sheet. */
   moved(index: number): string[] {
-    return [...new Set(this.steps[index]!.runs.flatMap((r) => r.ways.map((w) => w.what)))];
+    return [
+      ...new Set(this.steps[index]!.runs.flatMap((r) => (r.move.cut && this.sheet(r)) || r.ways.map((w) => w.what))),
+    ];
   }
 
   /**
@@ -941,7 +997,11 @@ export class Timeline {
           (b) => b.parts.length < a.parts.length && b.parts.length > 0 && b.parts.every((n) => a.parts.includes(n)),
         ),
     );
-    const covered = new Set(small.flatMap((a) => a.parts));
-    return [...[...this.parts].filter((n) => !covered.has(n)), ...small.map((a) => a.name)];
+    // A sheet that is cut later is one piece, whatever is done with what is cut out of it.
+    const sheets = new Set(this.steps.flatMap((s) => s.runs.flatMap((r) => (r.move.cut && this.sheet(r)) || [])));
+    const cut = new Set([...sheets].flatMap((name) => this.members(name)));
+    const own = small.filter((a) => sheets.has(a.name) || !a.parts.every((n) => cut.has(n)));
+    const covered = new Set([...cut, ...own.flatMap((a) => a.parts)]);
+    return [...[...this.parts].filter((n) => !covered.has(n)), ...new Set([...sheets, ...own.map((a) => a.name)])];
   }
 }

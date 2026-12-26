@@ -21,6 +21,57 @@ export interface Laying {
 const BOTTLE = 0.16;
 const DOT = 2.6;
 const BEAD = 1.5;
+/** The view nearest to the one the step has from which these places are seen, not from too flat, with nothing before it. */
+export function clearest(
+  base: View,
+  spots: { at: Vector3; normal: Vector3 }[],
+  solid: Mesh[],
+  size: number,
+): { view: View; seen: boolean[] } {
+  const worth = (v: View) => {
+    const eye = looking(v).eye;
+    return { eye, each: spots.map((s) => MathUtils.clamp((s.normal.dot(eye) - 0.08) / 0.5, 0, 1)) };
+  };
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const views = [
+    base,
+    ...[0, 15, -15, 30, -30, 45, -45, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150, 180].flatMap((by) =>
+      [-55, -35, -15, 8, 20, 32, 45, 60, 72].map((tilt): View => ({ turn: base.turn + by, tilt })),
+    ),
+  ];
+  const all = views.map((view) => {
+    const { eye, each } = worth(view);
+    const way = Math.acos(MathUtils.clamp(eye.dot(looking(base).eye), -1, 1)) / Math.PI;
+    return { view, eye, each, cost: 0.35 * way + (view.tilt < 0 && base.tilt >= 0 ? 0.08 : 0), most: 0 };
+  });
+  for (const v of all) {
+    v.most = sum(v.each) - v.cost;
+  }
+  all.sort((a, b) => b.most - a.most);
+  const some = spots.length > 12 ? Math.ceil(spots.length / 12) : 1;
+  let best: { view: View; seen: boolean[] } | null = null;
+  let value = -Infinity;
+  for (const v of all) {
+    if (v.most <= value) {
+      break;
+    }
+    const free = spots.map(
+      (s, i) =>
+        v.each[i]! > 0 &&
+        (i % some !== 0 ||
+          !new Raycaster(s.at.clone().addScaledVector(s.normal, 2e-3 * size), v.eye, 0, 6 * size).intersectObjects(
+            solid,
+            false,
+          ).length),
+    );
+    const own = sum(v.each.map((e, i) => (free[i] ? e : 0))) - v.cost;
+    if (own > value) {
+      value = own;
+      best = { view: v.view, seen: free };
+    }
+  }
+  return best!;
+}
 export class GlueStage {
   readonly look = new GlueLook();
   private layings = new Map<number, Laying[]>();
@@ -90,7 +141,7 @@ export class GlueStage {
           return m;
         });
       const rest = meshes([...plan.visible].filter((n) => !comes.has(n) && !later.has(n)));
-      const { view, seen } = this.facing(this.looks.get(cue) ?? cue.view, spots, rest);
+      const { view, seen } = clearest(this.looks.get(cue) ?? cue.view, spots, rest, this.size);
       const eye = looking(view).eye;
       const all = spots.map((_, i) => i);
       const front = all.filter((i) => seen[i]);
@@ -193,58 +244,6 @@ export class GlueStage {
       : by(own.at(-1)!) < by(own[0]!)
         ? own.reverse()
         : own;
-  }
-  /** The view nearest to the one the step has from which the glue is seen, not from too flat, with nothing before it. */
-  private facing(
-    base: View,
-    spots: { at: Vector3; normal: Vector3 }[],
-    solid: Mesh[],
-  ): { view: View; seen: boolean[] } {
-    const worth = (v: View) => {
-      const eye = looking(v).eye;
-      return { eye, each: spots.map((s) => MathUtils.clamp((s.normal.dot(eye) - 0.08) / 0.5, 0, 1)) };
-    };
-    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-    const views = [
-      base,
-      ...[0, 15, -15, 30, -30, 45, -45, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150, 180].flatMap((by) =>
-        [-55, -35, -15, 8, 20, 32, 45, 60, 72].map((tilt): View => ({ turn: base.turn + by, tilt })),
-      ),
-    ];
-    const all = views.map((view) => {
-      const { eye, each } = worth(view);
-      const way = Math.acos(MathUtils.clamp(eye.dot(looking(base).eye), -1, 1)) / Math.PI;
-      return { view, eye, each, cost: 0.35 * way + (view.tilt < 0 && base.tilt >= 0 ? 0.08 : 0), most: 0 };
-    });
-    for (const v of all) {
-      v.most = sum(v.each) - v.cost;
-    }
-    all.sort((a, b) => b.most - a.most);
-    const some = spots.length > 12 ? Math.ceil(spots.length / 12) : 1;
-    let best: { view: View; seen: boolean[] } | null = null;
-    let value = -Infinity;
-    for (const v of all) {
-      if (v.most <= value) {
-        break;
-      }
-      const free = spots.map(
-        (s, i) =>
-          v.each[i]! > 0 &&
-          (i % some !== 0 ||
-            !new Raycaster(
-              s.at.clone().addScaledVector(s.normal, 2e-3 * this.size),
-              v.eye,
-              0,
-              6 * this.size,
-            ).intersectObjects(solid, false).length),
-      );
-      const own = sum(v.each.map((e, i) => (free[i] ? e : 0))) - v.cost;
-      if (own > value) {
-        value = own;
-        best = { view: v.view, seen: free };
-      }
-    }
-    return best!;
   }
   /** Draws the glue of a moment. It lies flat and is gone when the part has come, or the last of several equal ones. How large a drop is depends on how near the camera stands. */
   draw(step: number | null, time: number, poses: Map<string, Stand>, sight: Sight): void {

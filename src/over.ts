@@ -65,7 +65,7 @@ interface Told {
 
 export class Over {
   /** Writes it anew. `host` holds the picture, and what `written` gave lies in it. */
-  write(host: HTMLElement, { glue, end, doing, round, arrows, marks, still, wires }: Overlay, told: Told): void {
+  write(host: HTMLElement, { glue, cut, end, doing, round, arrows, marks, still, wires }: Overlay, told: Told): void {
     const w = words(told.language);
     const own = (t: GuideText | undefined): string => say(t, told.language);
     const put = (el: HTMLElement | null, at: { x: number; y: number } | null) => {
@@ -105,8 +105,8 @@ export class Over {
     if (hint) {
       hint.classList.toggle("glue", Boolean(glue));
     }
-    const plug = glue ? null : wires.plug;
-    const hinted = glue ?? doing ?? (plug && { rooms: [[bounds(plug.corners)]], tips: [] });
+    const plug = glue || cut ? null : wires.plug;
+    const hinted = glue ?? cut ?? doing ?? (plug && { rooms: [[bounds(plug.corners)]], tips: [] });
     if (hint && plug && !doing) {
       tellIn(hint, plug.bare ? w.insert : w.plugIn);
       hint.classList.remove("turning");
@@ -122,6 +122,9 @@ export class Over {
               ? w.glueDrop
               : fill(w.glueDrops, glue.count),
       );
+      hint.classList.remove("turning");
+    } else if (hint && cut) {
+      tellIn(hint, w.cut);
       hint.classList.remove("turning");
     } else if (hint && doing) {
       const d = doing.stretch.do!;
@@ -244,7 +247,7 @@ export class Over {
       hint,
       hinted?.rooms,
       [...(hinted?.tips ?? []), ...(plug ? arrows.flat() : [])],
-      glue || !doing ? null : doing.stretch,
+      glue || cut || !doing ? null : doing.stretch,
     );
   }
 

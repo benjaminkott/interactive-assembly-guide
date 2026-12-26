@@ -14,7 +14,7 @@ can take many minutes. `--lang de` selects the language.
 ## The PDF
 
 - The first page has all parts and a list to tick off. Then each step has a picture for the beginning of each movement, with its arrow, and one for its end.
-- A step with glue has a picture that shows where the glue goes.
+- A step with glue has a picture that shows where the glue goes, and a cut has one with the whole line.
 - A movement in several stages has one picture, with the arrow of its first stage. The text must say the others.
 - Equal parts have all their arrows in one picture, with their number: "12 ×".
 - With [choices](../FORMAT.md#choices), the PDF shows all ways, A and B side by side. A way that the reader can leave out is marked "Optional".

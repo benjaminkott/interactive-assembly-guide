@@ -1,5 +1,6 @@
 /** Works a guide out for the parts that are loaded: its times, and where its glue goes. */
 import { Box3, Sphere } from "three";
+import { Cuts, type CutMemory } from "./cut.js";
 import type { Guide } from "./format.js";
 import { Glues, type GlueMemory } from "./glue.js";
 import type { LoadedPart } from "./load.js";
@@ -11,6 +12,7 @@ export interface Planned {
   guide: Guide;
   timeline: Timeline;
   glues: Glues;
+  cuts: Cuts;
 }
 
 export function radius(boxes: Box3[]): number {
@@ -35,13 +37,14 @@ export function productOf(guide: Guide, names: Iterable<string>): string[] {
 }
 
 /**
- * One for each set of loaded parts. It remembers the glue of the last guide: a move that stands as it did is not
+ * One for each set of loaded parts. It remembers the glue and the cuts of the last guide: a move that stands as it did is not
  * searched again, so a change to one step costs no more than that step.
  */
 export class Planner {
   private readonly size: number;
   private corners = new Map<string, ArrayLike<number>>();
   private glue: GlueMemory = new Map();
+  private cuts: CutMemory = new Map();
 
   constructor(private parts: ReadonlyMap<string, LoadedPart>) {
     this.size = radius(
@@ -62,16 +65,23 @@ export class Planner {
   /** `marks` says which steps are pages of chapters. Throws where the guide cannot be played; a stage goes on with what it has then. */
   plan(guide: Guide, marks: Mark[] = []): Planned {
     const next: GlueMemory = new Map();
+    const cut: CutMemory = new Map();
     let glues!: Glues;
+    let cuts!: Cuts;
     const timeline = new Timeline(
       guide,
       new Set(this.parts.keys()),
       this.size,
-      (built) => (glues = new Glues(guide, built, this.points, { last: this.glue, next })).unplaced(),
+      (built) => {
+        glues = new Glues(guide, built, this.points, { last: this.glue, next });
+        cuts = new Cuts(built, this.points, { last: this.cuts, next: cut });
+        return [...glues.unplaced(), ...cuts.unplaced()];
+      },
       marks,
     );
     timeline.close();
     this.glue = next;
-    return { guide, timeline, glues };
+    this.cuts = cut;
+    return { guide, timeline, glues, cuts };
   }
 }

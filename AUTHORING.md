@@ -178,6 +178,7 @@ picture of each step.
 | push a roller into a bent groove | `bend` with `slide` |
 | bend a flat strip round an edge | `bend`, first with a straight `line` |
 | open or close a slider that is there already | `from` where it stands open; or `path`, if it ends open |
+| cut it out or cut it off | `cut` on the waste, and a `path` that leads it away |
 | connect a wire | `wire`, from pin to pin |
 | move two mirrored parts, one in each hand | the second one in `with` |
 | do the same with equal parts: dowels, screws, feet | the first one in `what`, the others in `again` |
@@ -300,6 +301,27 @@ The picture and the text must say the same. There are three ways:
 and then glued needs more than one movement: bend it without glue, lift it off, glue it on
 ([step 2 of the tipper truck](examples/tipper-truck/guide.json)).
 
+### Cut out
+
+Use `cut` where the reader cuts a part to its shape: foam along a template, a strip to its length. Do not use it for a part that comes in its
+finished shape.
+
+**The model** needs the piece and the waste as two parts:
+
+- Both are in the place where they touch: the waste is the sheet with a hole that has the shape of the piece.
+- They have the same thickness and the same `color`. A gap of up to 0.5 mm is allowed; none is better.
+- A group of both is the sheet, with the name that the reader knows: "Felt sheet". Things that you buy have `"kind": "bought"`.
+- A template lies on the sheet, exactly over the piece. It is not part of the group, and it has `"optional": true`, because it ends beside the product.
+
+**The step** has four movements: the sheet comes, the template comes down, the waste is cut off, the template is lifted off and laid down.
+
+```json
+{ "what": "offcut", "cut": true, "path": [[0, 0, 0], [0, 0, 40]] }
+```
+
+Name the knife in `supplies`. The text says along what to cut: "Cut along the edge of the template, all the way round."
+All keys: [Cut](FORMAT.md#cut).
+
 ### A part that bends
 
 Show that it bends. The files hold it in its finished shape. `bend` says along which line it lies there, and which shapes it had
@@ -402,6 +424,7 @@ Look at the pictures from `look`, one step after the other:
 - [ ] The joint is on the side that the camera sees, and near enough.
 - [ ] `click`, `glue` and `screw` are where they really happen, and nowhere else.
 - [ ] The glue is on the correct face of the correct part, and nothing hides it.
+- [ ] Before a cut the sheet is one piece, on the first page too. The line runs where the knife goes, and the knife is in `supplies`.
 - [ ] Every wire ends at the pin that its name says, and the names are the ones on the board.
 - [ ] Text, picture and part names say the same.
 - [ ] The last picture shows the finished product from its best side, with everything in its place.

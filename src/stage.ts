@@ -34,6 +34,7 @@ import { NO_ROOM, type Room } from "./room.js";
 import { ArrowStage } from "./arrow-stage.js";
 import { CameraStage, type Opening } from "./camera-stage.js";
 import type { Edges } from "./film-size.js";
+import { CutStage } from "./cut-stage.js";
 import { GlueStage } from "./glue-stage.js";
 import { DrawnParts } from "./drawn-parts.js";
 import { OutlineStage } from "./outline-stage.js";
@@ -93,6 +94,8 @@ export interface Overlay {
     rooms: Rect[][];
     tips: Spot[];
   } | null;
+  /** what the word for a cut stands beside: the knife, now and along its way */
+  cut: { rooms: Rect[][]; tips: Spot[] } | null;
   end: {
     run: Run;
     rooms: Rect[][];
@@ -181,6 +184,7 @@ export class Stage {
   private rested = 0;
   private sharp = 1;
   private glue!: GlueStage;
+  private cuts!: CutStage;
   private wires!: WireStage;
   private portraits!: Portraits;
   private moments: Moments | null = null;
@@ -281,7 +285,7 @@ export class Stage {
   }
 
   /** Makes everything that goes by the guide. The parts, the light and the camera do not. */
-  private take({ guide, timeline, glues }: Planned, product?: Iterable<string>): void {
+  private take({ guide, timeline, glues, cuts }: Planned, product?: Iterable<string>): void {
     const { parts, size, scene, host, camera } = this;
     this.guide = guide;
     this.timeline = timeline;
@@ -293,12 +297,13 @@ export class Stage {
       }),
     );
     this.glue = new GlueStage(timeline, parts, glues, size, scene, host, camera, this.looks);
+    this.cuts = new CutStage(timeline, parts, cuts, size, host, camera, this.looks, this.accent);
     this.wires = new WireStage(timeline, parts, size);
     this.wires.recolor(this.accent, this.edges.color);
     const one = guide.outline === "new";
     this.arrows = new ArrowStage(timeline, parts, size, scene, camera, host, this.framing, this.wires, this.room, one);
     this.portraits = new Portraits(this.renderer, parts, this.wires, timeline, this.edges);
-    scene.add(this.wires.group, this.glue.group);
+    scene.add(this.wires.group, this.glue.group, this.cuts.group);
   }
 
   /**
@@ -309,7 +314,7 @@ export class Stage {
     const old = this.frame;
     this.whole();
     this.parts.reset((n) => plan.guide.parts?.[n]?.color ?? this.loaded.get(n)!.color);
-    for (const own of [this.glue, this.wires]) {
+    for (const own of [this.glue, this.cuts, this.wires]) {
       this.scene.remove(own.group);
       own.dispose();
     }
@@ -564,6 +569,7 @@ export class Stage {
       }
     }
     const layings = this.glue.of(frame.step);
+    this.cuts.of(frame.step);
     if (frame.step !== null && this.wires.any) {
       this.wires.frame(frame.step, this.looks);
       this.scene.updateMatrixWorld(true);
@@ -640,8 +646,14 @@ export class Stage {
           );
         }
       }
+      for (const run of plan?.runs ?? []) {
+        if (run.waste && this.wayHas(run, n)) {
+          p.clear = Math.min(p.clear, 1 - MathUtils.smoothstep(frame.time, (run.from + run.to) / 2, run.to));
+        }
+      }
       this.parts.shade(p, through.has(n));
     }
+    this.cuts.join(frame.step, frame.time, poses, seen);
     if (frame.step === null && frame.built) {
       this.wires.show(this.timeline.end!.step, Infinity, poses, frame.built);
     } else {
@@ -726,6 +738,7 @@ export class Stage {
     if (step === null) {
       return {
         glue: null,
+        cut: null,
         end: null,
         doing: null,
         round: null,
@@ -805,6 +818,10 @@ export class Stage {
     return {
       glue: hand &&
         bottle && { kind: hand.kind, count: hand.count, rooms: bottle, tips: hand.drops.map((p) => spot(p.clone())) },
+      cut: this.cuts.knife && {
+        rooms: this.cuts.knife.rooms.map((points) => [frame(points)]),
+        tips: this.cuts.knife.tips.map((p) => spot(p.clone())),
+      },
       arrows: this.arrows.signs.map((a) => a.map((p) => spot(p.clone()))),
       end: ended ? { run: ended, rooms: [rooms(ended, this.now)], tips } : null,
       doing,
@@ -867,6 +884,7 @@ export class Stage {
     }
     this.accent = accent;
     this.glowing.color.set(accent);
+    this.cuts.recolor(accent);
     this.outline?.recolor(accent);
     if (this.frame) {
       this.show(this.frame);
@@ -896,6 +914,7 @@ export class Stage {
    * With `built` they stand as in the product, seen from the front, with the cables of these steps. What else lies far apart in the product, a pair of straps for instance, is laid side by side. Drawn in a corner of the stage's own canvas, which is drawn again before the browser shows it.
    */
   portrait(names: string[], size: number, built?: ReadonlySet<number>): HTMLCanvasElement {
+    this.cuts.join(built ? this.timeline.end!.step : null, 0, null, new Set(names));
     try {
       return this.portraits.draw(names, size, this.now, built);
     } finally {
@@ -915,7 +934,9 @@ export class Stage {
     this.moments ??= new Moments(this.renderer, this.parts, this.edges);
     const at = (time: number): Moment => ({
       poses: this.timeline.matrices(step, time),
-      visible: [...this.timeline.steps[step]!.visible],
+      visible: [...this.timeline.steps[step]!.visible].filter(
+        (n) => !(time && this.timeline.steps[step]!.runs.some((r) => r.waste && this.wayHas(r, n))),
+      ),
       through: new Set(this.through(step)),
     });
     const both = [at(0), at(Infinity)];
@@ -923,6 +944,7 @@ export class Stage {
     try {
       this.renderer.shadowMap.autoUpdate = true;
       this.wires.show(step, end ? Infinity : 0, now.poses);
+      this.cuts.join(step, end ? Infinity : 0, now.poses, new Set(now.visible));
       return this.moments.draw(
         now,
         alone ? [now] : both,
@@ -940,6 +962,9 @@ export class Stage {
       this.stale = true;
     }
   }
+
+  private wayHas = (run: Run, name: string): boolean =>
+    run.ways.some((w) => this.timeline.members(w.what).includes(name));
 
   /** Moves the camera on by `dt` seconds and renders when something changed. */
   tick(dt: number): void {
@@ -989,6 +1014,7 @@ export class Stage {
       const sight = new Sight(this.camera, this.host.clientWidth, this.host.clientHeight);
       this.glue.draw(at, time, this.now, sight);
       this.glue.placeBottle(at, time, this.now, sight);
+      this.cuts.draw(at, time, sight);
       this.camera.updateMatrixWorld();
       this.wires.name(this.camera);
       this.widen();
@@ -1079,6 +1105,7 @@ export class Stage {
   dispose(): void {
     this.outline?.dispose();
     this.glue.dispose();
+    this.cuts.dispose();
     this.wires.dispose();
     this.scene.remove(this.layer);
     this.scene.traverse((o) => {
