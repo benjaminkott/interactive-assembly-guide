@@ -3,7 +3,7 @@
   "files": {
     "includes": [
       "src/**/*.ts",
-      "scripts/**/*.{ts,mjs}",
+      "scripts/**/*.ts",
       "test/**/*.mjs",
       "site/**/*.{ts,css}",
       "editor/*.css",

@@ -186,7 +186,7 @@ You can also put the player [into your own page](embedding.md), or make a [PDF a
 ## The visual editor
 
 To edit steps without writing JSON, run the experimental visual editor from the source code. It runs separately from
-the player and the command. You need Git and Node 22 or newer.
+the player and the command. You need Git and Node 22.18 or newer.
 
 ```sh
 git clone https://github.com/benjaminkott/interactive-assembly-guide.git

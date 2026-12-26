@@ -5,7 +5,7 @@ A guide that shows the problem helps most: `guide.json` and its model files, as 
 
 ## Change the code
 
-You need Node 22 or newer, and Chrome for the tests that draw.
+You need Node 22.18 or newer, and Chrome for the tests that draw.
 
 ```sh
 npm install

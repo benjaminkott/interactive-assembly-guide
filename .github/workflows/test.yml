@@ -62,7 +62,7 @@ jobs:
       fail-fast: false
       matrix:
         # The files that take longest, one lane each; the four of "rest" share every other file, new ones too.
-        tests: [player, editor, "contents choosing", rest 1, rest 2, rest 3, rest 4]
+        tests: [player, editor, film, "contents choosing", rest 1, rest 2, rest 3, rest 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -79,7 +79,7 @@ jobs:
       - env:
           TESTS: ${{ matrix.tests }}
         run: |
-          own="player editor contents choosing"
+          own="player editor film contents choosing"
           files=()
           turn=0
           for file in test/*.test.mjs; do

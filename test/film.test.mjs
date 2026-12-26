@@ -84,7 +84,9 @@ test("a piece has no opening unless it is asked for", async () => {
   const length = async (name, ...more) => {
     const args = ["--step", "0", "--pieces", "--size", "240x320", ...more];
     await command("film", hook, "--out", join(dir, `${name}/hook.mp4`), ...args);
-    return (await told(readFileSync(join(dir, name, "hook-00-overview.mp4")))).times.length;
+    const { times } = await told(readFileSync(join(dir, name, "hook-00-overview.mp4")));
+    assert.ok(evenly(times), name);
+    return times.length;
   };
   const [plain, opened] = await Promise.all([length("plain"), length("opened", "--opening")]);
   assert.equal(plain, 46, "the overview alone stands for a moment");
@@ -154,7 +156,7 @@ test("the usual film has 1080 lines, and 720 where the browser cannot encode mor
   const { page, guide } = await open("shelf-hook");
   const films = await guide.evaluate(async (g) => {
     const bytes = async (options) => [
-      ...new Uint8Array(await (await g.film({ steps: [0], ...options })).arrayBuffer()),
+      ...new Uint8Array(await (await g.film({ steps: [0], opening: false, ...options })).arrayBuffer()),
     ];
     const full = await bytes({});
     const can = VideoEncoder.isConfigSupported;

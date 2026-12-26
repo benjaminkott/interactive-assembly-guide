@@ -11,7 +11,7 @@ The player loads your `guide.json` and its model files from your server. It uses
 
 | your page | what to load |
 |---|---|
-| without a build | `assembly-guide.js`, a copy of `dist/standalone.js`. It contains everything, about 2.3 MB before compression |
+| without a build | `assembly-guide.js`, a copy of `dist/standalone.js`. It contains everything, about 2.7 MB before compression |
 | with a bundler | `import "@bk2k/interactive-assembly-guide";`. npm installs `@bk2k/ui`, `lit` and `three` with the package |
 
 ## Plain HTML
