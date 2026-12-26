@@ -209,7 +209,7 @@ interface Listed {
 type Line = ReturnType<typeof cuesOf>["cues"][number];
 const list: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
 /** The film of a loop: `frame` puts one picture into it, `close` ends it. */
-const filming = (p: Page, out: string, shot: PageScreenshotOptions = {}, crf = 27) => {
+const filming = (p: Page, out: string, shot: PageScreenshotOptions = {}) => {
   const film = spawn(
     "ffmpeg",
     [
@@ -231,7 +231,7 @@ const filming = (p: Page, out: string, shot: PageScreenshotOptions = {}, crf = 2
       "-preset",
       "slow",
       "-crf",
-      String(crf),
+      "27",
       "-pix_fmt",
       "yuv420p",
       ...BT709,
@@ -287,9 +287,6 @@ async function loop(name: string) {
   const { guide, step, cut, width = 480, height = 360 } = LOOPS[name];
   if (LOOPS[name].take !== undefined) {
     return choosing(name);
-  }
-  if (LOOPS[name].tour) {
-    return touring(name);
   }
   await Promise.all(
     LOOKS.map((look) =>
@@ -358,77 +355,6 @@ const press = (p: Page, [x, y]: number[]) =>
     },
     [x, y],
   );
-/** A guide with chapters, whole: a finger opens the first chapter and goes through it, and the contents have its tick. */
-async function touring(name: string) {
-  const { guide } = LOOPS[name];
-  await Promise.all(
-    LOOKS.map((look) =>
-      opened(player(guide, 0, ""), look, { width: 900, height: 660, scale: 1, still: false }, async (p) => {
-        await settled(p);
-        const out = join(MEDIA, `${name}-${look}`);
-        const film = filming(p, out, {}, 32); // a long loop, of flat pictures
-        // From here on this script has the clock; the small pictures are drawn by the same one.
-        const move = (dt: number) =>
-          p.evaluate((dt) => {
-            const g = document.querySelector("assembly-guide")!;
-            g.advance(dt);
-            // biome-ignore lint/complexity/useLiteralKeys: it is private, as the player calls it by itself
-            g["portray"]();
-          }, dt);
-        const rest = async (seconds: number, speed = 1) => {
-          for (let i = 0; i < seconds * FPS; i++) {
-            await move(speed / FPS);
-            await film.frame();
-          }
-        };
-        const tap = async (what: string) => {
-          const at = await p.evaluate((what) => {
-            const r = document
-              .querySelector("assembly-guide")!
-              .renderRoot.querySelector<HTMLElement>(what)!
-              .getBoundingClientRect();
-            return [r.x + r.width / 2, r.y + r.height / 2];
-          }, what);
-          await press(p, at);
-          await rest(0.5);
-          await p.evaluate((what) => {
-            document.getElementById("tap")!.remove();
-            document.querySelector("assembly-guide")!.renderRoot.querySelector<HTMLElement>(what)!.click();
-          }, what);
-          await move(0);
-        };
-        await move(0);
-        await rest(1.8);
-        await tap(".chapter");
-        await rest(1.6);
-        await tap(".next");
-        while (await p.evaluate(() => document.querySelector("assembly-guide")!.number !== "end")) {
-          // Twice as fast as it plays: what is shown here is the way through, not the step.
-          await rest(
-            (await p.evaluate(async () => {
-              const g = document.querySelector("assembly-guide")!;
-              await g.updateComplete;
-              return cuesOf(g, g.step).seconds;
-            })) /
-              2.5 +
-              0.3,
-            2.5,
-          );
-          await tap(".next");
-        }
-        await rest(2.4);
-        await p.evaluate(() => {
-          document.querySelector("assembly-guide")!.step = 0;
-        });
-        await rest(1.8);
-        await p.evaluate(() => document.querySelector("assembly-guide")!.settle());
-        await move(0);
-        await shot(p, `${out}.jpg`);
-        await film.close();
-      }),
-    ),
-  );
-}
 /** A question of the guide: each way plays, a finger takes one, and the guide goes on with it. */
 async function choosing(name: string) {
   const { guide, step, take = 0, still = 0 } = LOOPS[name];
@@ -768,8 +694,7 @@ const PICTURES: Record<string, () => Promise<unknown>> = {
     for (const f of ["plate", "hook", "screw-top", "screw-bottom"]) {
       cpSync(`examples/shelf-hook/${f}.stl`, join(folder, `${f}.stl`));
     }
-    const { stdout } = await run(process.execPath, ["dist/cli.js", "new", folder]);
-    writeFileSync(join(MEDIA, "draft.txt"), stdout.replaceAll(folder, "guide"));
+    await run(process.execPath, ["dist/cli.js", "new", folder]);
     const step = Number(process.env.DRAFT_STEP ?? 1);
     await both("draft", player("draft", step, ""), { width: 900, height: 520, scale: 1.25 }, (p) => seek(p, 0.45));
   },
@@ -777,14 +702,6 @@ const PICTURES: Record<string, () => Promise<unknown>> = {
   served: () =>
     both("served", player("examples/shelf-hook", 2, ""), { width: 900, height: 520, scale: 1.25 }, (p) =>
       seek(p, 0.62),
-    ),
-  /** An invented page that has the player on it. */
-  embedded: () =>
-    both(
-      "embedded",
-      `<style>main{padding:28px 36px;display:grid;gap:16px}h1{margin:0;font-size:30px}nav{display:flex;gap:22px;align-items:center;padding:14px 36px;border-bottom:1px solid var(--bk-line);color:var(--bk-text-muted)}nav b{color:var(--bk-text);font-size:18px;margin-inline-end:auto}p{margin:0;color:var(--bk-text-muted)}.p{height:470px;border:1px solid var(--bk-line);border-radius:12px;overflow:hidden}</style><nav><b>My workshop</b><span>Furniture</span><span>Toys</span><span>About me</span></nav><main><h1>Side table</h1><p>Build it yourself</p><div class="p">${player("examples/side-table", 9, "", "height:100%")}</div></main>`,
-      { width: 960, height: 680, scale: 1 },
-      (p) => seek(p, 0.4),
     ),
   /** The printed sheet: a PDF to open, and a picture of its fourth page, the size it has on paper. */
   sheet: async () => {
@@ -955,8 +872,6 @@ const PICTURES: Record<string, () => Promise<unknown>> = {
         }),
       ),
     ),
-  /** The page of the sheet that has both ways side by side. */
-  "sheet-ways": async () => paper(await sheet("", "examples/key-rail"), 860, 1, "sheet-ways.jpg"),
   /** The page about print and film: a page of the sheet of the guide that its player shows. */
   "print-sheet": async () => paper(await sheet("", "examples/shelf-hook"), 860, 1, "print-sheet.jpg"),
   reel,

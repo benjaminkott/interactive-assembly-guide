@@ -151,10 +151,78 @@ test("a cable is told by its pins", () => {
     ],
   );
 });
-test("every moment of the site's loops has its line", () => {
+/** Steps that the site has no loop of, with what plays in them: screws, a bend, equal parts and each kind of glue. */
+const CASES = {
+  screw: {
+    guide: "examples/shelf-hook",
+    step: 1,
+    cues: [
+      { path: "moves.0.from", say: "The plate starts 40 mm in front of its place and goes home." },
+      { path: "moves.1.legs.0", say: "The screw 4 × 20 goes 25 mm to the back." },
+      { path: "moves.1.legs.1", say: "The screw 4 × 20 goes 20 mm to the back and turns 3 times." },
+      { path: "moves.1.end", say: "The screw is tight." },
+      { path: "moves.1.again.0", say: "Number 2 of 2." },
+    ],
+  },
+  bend: {
+    guide: "site/demos/band",
+    step: 2,
+    cues: [
+      { path: "moves.0.bend.from.0", say: "The band is still flat, 26 mm above its place." },
+      { path: "moves.0.bend.from.1", say: "The band bends along the line." },
+    ],
+  },
+  again: {
+    guide: "examples/side-table",
+    step: 1,
+    cues: [
+      { path: "moves.0.path", say: "The dowel 8 × 30 follows its path." },
+      { path: "moves.0.end", say: "The picture says “Halfway”." },
+      { path: "moves.0.again.0", say: "Number 2 of 12." },
+      { path: "moves.0.again.1", say: "Number 3 of 12." },
+      { path: "moves.0.again.2", say: "Number 4 of 12." },
+      { path: "moves.0.again.3", say: "Number 5 of 12." },
+      { path: "moves.0.again.4", say: "Number 6 of 12." },
+      { path: "moves.0.again.5", say: "Number 7 of 12." },
+      { path: "moves.0.again.6", say: "Number 8 of 12." },
+      { path: "moves.0.again.7", say: "Number 9 of 12." },
+      { path: "moves.0.again.8", say: "Number 10 of 12." },
+      { path: "moves.0.again.9", say: "Number 11 of 12." },
+      { path: "moves.0.again.10", say: "Number 12 of 12." },
+    ],
+  },
+  face: {
+    guide: "site/demos/glue",
+    step: 2,
+    cues: [
+      { path: "moves.0.end", say: "Glue goes on the whole face." },
+      { path: "moves.0.path", say: "The badge follows its path." },
+      { path: "moves.0.end", say: "Press it on." },
+    ],
+  },
+  drops: {
+    guide: "site/demos/glue",
+    step: 3,
+    cues: [
+      { path: "moves.0.glue", say: "Four drops of glue, one at each place." },
+      { path: "moves.0.path", say: "The pen block follows its path." },
+      { path: "moves.0.end", say: "Press it on." },
+    ],
+  },
+  line: {
+    guide: "site/demos/glue",
+    step: 4,
+    cues: [
+      { path: "moves.0.glue", say: "A line of glue, from point to point." },
+      { path: "moves.0.path", say: "The front rail follows its path." },
+      { path: "moves.0.end", say: "Hold it for 30 seconds." },
+    ],
+  },
+};
+test("every moment of the site's loops, and of other steps, has its line", () => {
   assert.ok(readdirSync(new URL("../site/media", import.meta.url)).includes("loops.json"));
-  for (const [name, { guide, step, cues }] of Object.entries(read("site/media/loops.json"))) {
-    const { of } = LOOPS[name];
+  for (const [name, { guide, step, cues }] of Object.entries({ ...CASES, ...read("site/media/loops.json") })) {
+    const of = LOOPS[name]?.of;
     const whole = read(`${guide}/guide.json`);
     const lines = of
       ? linesOf(

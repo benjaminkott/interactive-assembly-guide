@@ -10,8 +10,6 @@ export interface Loop {
   take?: number;
   /** The seconds after which it ends. */
   cut?: number;
-  /** The whole player instead of a step. */
-  tour?: boolean;
   width?: number;
   height?: number;
 }
@@ -35,20 +33,11 @@ export interface Film {
   room: [left: number, top: number, right: number, bottom: number];
 }
 export const LOOPS: Record<string, Loop> = {
-  push: { guide: "site/demos/shelf", step: 1, still: 0.3 },
-  screw: { guide: "examples/shelf-hook", step: 1, still: 0.75 },
   click: { guide: "examples/shelf-hook", step: 2, still: 0.6 },
-  bend: { guide: "site/demos/band", step: 2, still: 0.6 },
-  again: { guide: "examples/side-table", step: 1, still: 0.3 },
-  face: { guide: "site/demos/glue", step: 2, still: 0.4 },
-  drops: { guide: "site/demos/glue", step: 3, still: 0.4 },
-  line: { guide: "site/demos/glue", step: 4, still: 0.4 },
   cut: { guide: "site/demos/cut", step: 1, still: 0.45 },
   // Not a step (99 is the end, however many steps the ways taken have): the lines beside them are those of the key `of`. Without `cut` the end would go on for 16 seconds, in which the product turns once.
   choose: { guide: "examples/key-rail", step: 2, of: "choices.0", take: 1, still: 0.5 },
   end: { guide: "examples/key-rail", step: 99, of: "finish", cut: 5.3, still: 1 },
-  // The whole player: the contents, the first chapter from its parts to its tick, and the contents again.
-  chapters: { guide: "examples/toy-harbour", step: 0, tour: true },
 };
 /**
  * The film behind the claim of the start page, which site-reel.ts draws and explains: the guides in their order, with how
@@ -131,7 +120,6 @@ export const ALL = {
     "parts",
     "draft",
     "served",
-    "embedded",
     "sheet",
     "film",
     "look",
@@ -143,7 +131,6 @@ export const ALL = {
     "narrow",
     "code",
     "table",
-    "sheet-ways",
     "print-sheet",
     "reel",
     "sharing",

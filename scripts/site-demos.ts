@@ -1,4 +1,4 @@
-/** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a felt pad that is cut out, a light with its wires. */
+/** The small models that show one idea each on the site: a band round a box, a desk tray that is glued, a felt pad that is cut out, a light with its wires. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Vector3 } from "three";
 import { hardware } from "./hardware.ts";
@@ -8,7 +8,6 @@ import {
   drill,
   glb,
   hole,
-  type Hole,
   lathe,
   level,
   type Mesh,
@@ -40,67 +39,6 @@ const rounded = (x0: number, y0: number, x1: number, y1: number, r: number): Out
   ...arc(x0 + r, y1 - r, r, 90, 180),
   ...arc(x0 + r, y0 + r, r, 180, 270),
 ];
-/** Drawn as seen from the front, with its back at `y`, growing towards the reader. */
-const upright = (outline: Outline, y: number, thick: number, c: number, holes: Hole[] = []) =>
-  placed(prism(outline, 0, thick, c, holes), [0, y, 0], [0, -1, 0], [1, 0, 0]);
-const through = (x: number, z: number, shape: Outline, thick: number) => [
-  hole([x, z, thick], [0, 0, 1], [[shape, thick]], true),
-  hole([x, z, 0], [0, 0, -1], [[shape.map(([a, b]): Point => [a, -b]).reverse(), 0]], true),
-];
-
-// ── The wall shelf: the heads of the studs go through the wide end of the keyholes, then the shelf comes down on them ──
-
-const DROP = 13;
-const STUD = 34;
-const UP = 22;
-const key = (() => {
-  const slot = 3.6;
-  const wide = 7.6;
-  const a = (Math.asin(slot / wide) * 180) / Math.PI;
-  return [...arc(0, 0, slot, 0, 180, 10), ...arc(0, -DROP, wide, 90 + a, 450 - a, 22)];
-})();
-write("shelf", [
-  {
-    name: "plate",
-    color: "#4d6b80",
-    points: [
-      ...upright(rounded(-50, -4, 50, 40, 6), 6, 6, 1),
-      ...[-STUD, STUD].flatMap((x) =>
-        placed(
-          lathe(
-            [
-              [0, 0],
-              [3.2, 0],
-              [3.2, 5.2],
-              [6.4, 5.2],
-              [6.4, 7.6],
-              [5.6, 8.4],
-              [0, 8.4],
-            ],
-            24,
-          ),
-          [x, 0, UP],
-          [0, -1, 0],
-          [1, 0, 0],
-        ),
-      ),
-    ],
-  },
-  {
-    name: "shelf",
-    color: "#e0a03c",
-    points: [
-      ...upright(
-        rounded(-62, -26, 62, 46, 7),
-        -0.4,
-        4.2,
-        0.8,
-        [-STUD, STUD].flatMap((x) => through(x, UP, key, 4.2)),
-      ),
-      ...prism(rounded(-62, -52, 62, -4.4, 7), -26, -20, 0.8),
-    ],
-  },
-]);
 
 // ── The band: made in the shape it ends in, with enough edges across it to bend ───────────────────────────────────────
 
