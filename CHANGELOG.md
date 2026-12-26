@@ -51,6 +51,10 @@ What changed for people who use the package, newest first. An alpha version can 
 - `check`, `new` and `bambu` read a 3MF whose main model has another name than `3dmodel.model`, and one with attributes in single quotes.
 - A part that is cut off stays whenever a later step names it, also in `set`, `through`, a mark, a view, the glue or at the end of a wire.
   It was gone unless a later step showed or moved it.
+- An option that a command does not take is an error, such as `check guide --varient 5x5` or `sheet guide --step 1`. It was passed over
+  without a word, and the command did something else. So is a missing value, or a second folder. `--help` works after every command.
+- A port in use, a missing file, an empty or cut-off model file or an impossible `--size` is told in one sentence. The command crashed
+  before, or `check` passed the guide. A video has from 16 to 8192 pixels a side.
 
 ## 0.1.0-alpha.8
 

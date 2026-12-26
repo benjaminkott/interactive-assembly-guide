@@ -24,6 +24,10 @@ export const SHAPES: Record<FilmShape, FilmSize> = {
 };
 export const isShape = (name: string): name is FilmShape => Object.hasOwn(SHAPES, name);
 
+/** The least and the most pixels a side of a film may have: with fewer nothing is seen, with many more the browser gives up. */
+export const SMALLEST = 16;
+export const LARGEST = 8192;
+
 /** The shorter side of the page that a film is laid out on; more pixels make it sharper, not its words smaller. */
 export const LAID_OUT = 720;
 /** Pixels of the film for one of the page. A smaller film is laid out in its own size. */

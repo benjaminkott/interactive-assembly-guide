@@ -6,13 +6,15 @@ import { fileURLToPath } from "node:url";
 import { zipSync } from "fflate";
 import { isZip, objectNames, readJson, unnamedObjects } from "./archive.js";
 import { bambuGuide, plain3mf } from "./bambu.js";
+import { whole } from "./broken.js";
 import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, readGuide, say, type Guide } from "./format.js";
 import { problemsOf, type Problem } from "./resolve.js";
 import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf, type Place } from "./choices.js";
-import { isShape, SHAPES } from "./film-size.js";
+import { isShape, LARGEST, SHAPES, SMALLEST } from "./film-size.js";
 import { filesOf, keep } from "./keep.js";
 import { look, measure } from "./look.js";
 import { begin, convert } from "./new.js";
+import { given, isCommand } from "./options.js";
 import { film, markdown, picturesOf, sheet } from "./publish.js";
 import { dry, remarks, unnamed } from "./remarks.js";
 import { loadParts } from "./load.js";
@@ -71,7 +73,12 @@ function open(
   const read = new Map<string, string[] | null>();
   const objects = (file: string) => {
     if (!read.has(file)) {
-      read.set(file, existsSync(join(folder, file)) ? objectNames(readFileSync(join(folder, file))) : null);
+      const path = join(folder, file);
+      const bytes = existsSync(path) ? readFileSync(path) : null;
+      if (bytes) {
+        whole(file, bytes);
+      }
+      read.set(file, bytes && objectNames(bytes));
     }
     return read.get(file)!;
   };
@@ -249,7 +256,15 @@ function serve(folder: string, port: number, variant?: string, ways?: string[]):
     }
   });
   return new Promise((done, fail) => {
-    server.once("error", fail);
+    server.once("error", (e: NodeJS.ErrnoException) =>
+      fail(
+        e.code === "EADDRINUSE"
+          ? new GuideError([`port ${port} is in use: choose another one with --port`])
+          : e.code === "EACCES"
+            ? new GuideError([`port ${port} may not be used here: choose one from 1024 on with --port`])
+            : e,
+      ),
+    );
     server.listen(port, "127.0.0.1", () => done(server));
   });
 }
@@ -272,39 +287,36 @@ async function served<T>(
   }
 }
 
-async function main([command, folder, ...rest]: string[]): Promise<void> {
-  const option = (name: string) => {
-    const i = rest.indexOf(name);
-    const v = i < 0 ? undefined : rest[i + 1];
-    if (i >= 0 && !v) {
-      throw new GuideError([`${name} needs a value`]);
-    }
-    return v;
-  };
+async function main([command, ...rest]: string[]): Promise<void> {
+  const help = [command, ...rest].some((arg) => arg === "--help" || arg === "-h");
+  if (help || !isCommand(command)) {
+    console.log(USAGE);
+    process.exitCode = help || !command || command === "help" ? 0 : 1;
+    return;
+  }
+  const { target: folder, option, has } = given(command, rest);
   if (command === "schema" || command === "instructions") {
     return void process.stdout.write(readFileSync(command === "schema" ? SCHEMA : INSTRUCTIONS));
   }
-  if (
-    !command ||
-    !folder ||
-    !["new", "step", "parts", "look", "check", "serve", "build", "pack", "sheet", "film", "markdown", "bambu"].includes(
-      command,
-    )
-  ) {
+  if (!folder) {
     console.log(USAGE);
-    process.exitCode = !command || /^(help|--help|-h)$/.test(command) ? 0 : 1;
+    process.exitCode = 1;
     return;
   }
   const variant = option("--variant");
   if (command === "serve") {
-    return console.log(address(await serve(folder, Number(option("--port") ?? 4173), variant)));
+    const port = option("--port") ?? "4173";
+    if (!/^\d+$/.test(port) || Number(port) > 65535) {
+      throw new GuideError(["--port is a number from 0 to 65535; 0 takes any that is free"]);
+    }
+    return console.log(address(await serve(folder, Number(port), variant)));
   }
   const up = option("--up");
   if (up !== undefined && up !== "y" && up !== "z") {
     throw new GuideError(["--up is y or z"]);
   }
   if (command === "new") {
-    return begin(folder, SCHEMA, { plain: rest.includes("--plain"), ...(up && { up }) });
+    return begin(folder, SCHEMA, { plain: has("--plain"), ...(up && { up }) });
   }
   if (command === "step") {
     const out = option("--out");
@@ -379,6 +391,9 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     if (!size && !isShape(asked)) {
       throw new GuideError([`--size is ${Object.keys(SHAPES).join(", ")} or written like 1280x720`]);
     }
+    if (size?.slice(1).some((side) => Number(side) < SMALLEST || Number(side) > LARGEST)) {
+      throw new GuideError([`--size ${asked}: each side has from ${SMALLEST} to ${LARGEST} pixels`]);
+    }
     const link = option("--link");
     const end = many ? `#chapter-${many}` : "";
     if (link !== undefined && !linkable(link, end)) {
@@ -387,9 +402,9 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
       ]);
     }
     const language = option("--lang") ?? "en";
-    const pieces = rest.includes("--pieces");
+    const pieces = has("--pieces");
     // Pieces are for a video of one's own, which has its own beginning.
-    const wanted = (name: string) => !rest.includes(`--no-${name}`) && (!pieces || rest.includes(`--${name}`));
+    const wanted = (name: "opening" | "brand") => !has(`--no-${name}`) && (!pieces || has(`--${name}`));
     const films = pieces
       ? pages.map((p) => ({ out: pieceOf(out, p, guide, language, pages), steps: [p.page] }))
       : [{ out, steps: pages.map(({ page }) => page) }];
@@ -408,7 +423,7 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
           : film(url, films, {
               language,
               ...(isShape(asked) ? { shape: asked } : { width: Number(size![1]), height: Number(size![2]) }),
-              bar: !rest.includes("--no-bar"),
+              bar: !has("--no-bar"),
               opening: wanted("opening"),
               brand: wanted("brand"),
             }),
@@ -426,7 +441,7 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     await served(folder, variant, (url) =>
       markdown(url, out, {
         language: option("--lang") ?? "en",
-        pictures: !rest.includes("--no-pictures"),
+        pictures: !has("--no-pictures"),
         ...(chapter !== undefined && { chapter }),
       }),
     );
@@ -439,6 +454,9 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     }
     if (!guide.model) {
       throw new GuideError(['a guide for Bambu Studio needs a "model" with z up']);
+    }
+    if (existsSync(into) && statSync(into).isDirectory()) {
+      throw new GuideError([`--into ${into} is a folder, not a .3mf`]);
     }
     keeps(out);
     const made = bambuGuide(readFileSync(into), guide, files[guide.model]!, option("--lang") ?? "en", files);
@@ -489,14 +507,43 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
   throw new GuideError([`${command} needs ${command === "build" ? "--out or --single" : "--out"}`]);
 }
 
+/** What a mistake with a file or folder is in words; null for anything else, which is a fault of this program. */
+function fileMistake(e: unknown): string | null {
+  const { code, path, syscall } = e as NodeJS.ErrnoException;
+  // Its own files are not the reader's to mend.
+  if (!(e instanceof Error) || !syscall || path?.startsWith(HERE + sep)) {
+    return null;
+  }
+  // Reading a folder as a file fails without its path.
+  const what = path ?? "what was given as a file";
+  switch (code) {
+    case "ENOENT":
+      return `${what} does not exist`;
+    case "EISDIR":
+      return `${what} is a folder, not a file`;
+    case "ENOTDIR":
+    case "EEXIST":
+      return `${what}: a file is where a folder has to be`;
+    case "EACCES":
+    case "EPERM":
+    case "EROFS":
+      return `${what} may not be ${syscall === "scandir" || syscall === "read" ? "read" : "opened or written"}`;
+    case "ENOSPC":
+      return `${path ? `${path}: ` : ""}the disk is full`;
+    default:
+      return null;
+  }
+}
+
 try {
   await main(process.argv.slice(2));
 } catch (e) {
-  if (!(e instanceof GuideError) && !(e instanceof SyntaxError)) {
+  const said = e instanceof GuideError || e instanceof SyntaxError ? e.message : fileMistake(e);
+  if (said === null) {
     throw e;
   }
   console.error(
-    e.message
+    said
       .split("\n")
       .map((l) => `✖ ${l}`)
       .join("\n"),

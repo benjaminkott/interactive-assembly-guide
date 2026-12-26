@@ -1,8 +1,9 @@
 /** From model files to a first guide: the commands `new` and `step`. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { objectNames, unnamedObjects } from "./archive.js";
 import { bodiesOf } from "./bodies.js";
+import { whole as uncut } from "./broken.js";
 import { draft, written } from "./draft.js";
 import { glbOf, modelFiles, partFiles, plainGuide } from "./first.js";
 import { FILE, GuideError, type Guide } from "./format.js";
@@ -86,6 +87,9 @@ export async function begin(
   if (!existsSync(folder)) {
     throw new GuideError([`${folder} does not exist`]);
   }
+  if (!statSync(folder).isDirectory()) {
+    throw new GuideError([`${folder} is a file: new takes the folder it is in`]);
+  }
   const all = readdirSync(folder);
   const { stl, whole, step } = modelFiles(all);
   if (whole.length > 1) {
@@ -95,6 +99,9 @@ export async function begin(
     throw new GuideError([`${folder} has no .stl, .3mf, .glb or .step`]);
   }
   usable([...stl, ...whole], all);
+  for (const file of [...stl, ...(step ? [] : whole)]) {
+    uncut(file, readFileSync(join(folder, file)));
+  }
   const model = step ? glbOf(whole[0]!) : whole[0];
   if (step && (await convert(join(folder, whole[0]!), join(folder, model!), options.up)) < 2) {
     throw new GuideError([`no guide was written: it needs the parts one by one`]);

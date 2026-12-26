@@ -36,7 +36,7 @@ npx assembly-guide build guide --single guide.html    # one .html file that open
 npx assembly-guide pack guide --out drawer.guide      # one file for <assembly-guide src="…">
 ```
 
-`serve` shows the guide on http://localhost:4173. `--port 8080` selects a different port.
+`serve` shows the guide on http://localhost:4173. `--port 8080` selects a different port, `--port 0` any free one.
 
 ## Make a PDF, a video or a text
 
@@ -51,6 +51,8 @@ See [PDF and video](sheet-and-film.md) and [Bambu Studio](bambu-studio.md).
 
 ## Options
 
+`--help` after any command shows all commands. An option that a command does not take is an error, and so is one without its value.
+
 | option | commands | |
 |---|---|---|
 | `--step <n>` | `look`, `film` | one step. `end` is the last page, `0` the first page, and the [`id`](../FORMAT.md#a-step) of a step is possible too |
@@ -58,7 +60,7 @@ See [PDF and video](sheet-and-film.md) and [Bambu Studio](bambu-studio.md).
 | `--variant <name>` | all that read a guide | one [size](../FORMAT.md#sizes). Without it, the first one; only `check` [looks at all sizes](#what-check-looks-at) |
 | `--choose <way,way>` | `look`, `film` | the [ways](../FORMAT.md#choices) to show: `--choose strips,"no tray"`. Without it, the first way of each choice |
 | `--lang <language>` | `sheet`, `film`, `markdown`, `bambu` | the language of the texts |
-| `--size <shape>` | `film` | `wide` (1920x1080, the usual one), `tall` (1080x1920), `portrait` (1080x1350), `square` (1080x1080), or numbers: `--size 1280x720`. Odd numbers are rounded down to even ones: `321x181` makes 320x180. See [For YouTube, Shorts and Instagram](sheet-and-film.md#for-youtube-shorts-and-instagram) |
+| `--size <shape>` | `film` | `wide` (1920x1080, the usual one), `tall` (1080x1920), `portrait` (1080x1350), `square` (1080x1080), or numbers: `--size 1280x720`, from 16 to 8192 pixels a side. Odd numbers are rounded down to even ones: `321x181` makes 320x180. See [For YouTube, Shorts and Instagram](sheet-and-film.md#for-youtube-shorts-and-instagram) |
 | `--pieces` | `film` | one file of each page, beside `--out` and named after the step |
 | `--no-bar` | `film` | no title bar |
 | `--no-opening` | `film` | the video begins with the parts, not with the finished product and the name of the guide |
