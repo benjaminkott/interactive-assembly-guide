@@ -35,6 +35,26 @@ export function singlePages(label) {
   return { dir, urls, pack };
 }
 
+/** The share of the picture that is not its background. */
+export async function drawn(page, guide) {
+  await page.waitForTimeout(300);
+  const png = await guide.locator(".stage").screenshot();
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      n += Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 60;
+    }
+    return n / (d.length / 4);
+  }, png.toString("base64"));
+}
+
 /** The shelf hook with German beside English, in a folder in `dir`; the examples are in English only. */
 export function bilingual(dir) {
   const folder = join(dir, "bilingual");

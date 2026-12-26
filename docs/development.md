@@ -14,8 +14,8 @@ at the same time. Each one draws in a browser without a graphics card, which kee
 
 A test that needs Chrome takes it from `test/browser.mjs`, which also builds a guide as one page and clears it away again.
 
-CI also opens the shelf hook in Firefox and WebKit and steps through it in both directions. To run this check after
-`npm run build` on a Linux computer without a display:
+CI also plays a few guides in Firefox and WebKit, the engine of Safari: steps, choices, a 3MF, a lost picture and the text
+without 3D. To run this check after `npm run build` on a Linux computer without a display:
 
 ```sh
 npx playwright install --with-deps firefox webkit
