@@ -107,46 +107,90 @@ function mainOf(files: Files): string | undefined {
   );
 }
 
-/** The main model, and every model that it takes objects from. */
+/** The main model and every model that it takes objects from, each after those it needs itself. */
 function usedIn(files: Files, main: string): string[] {
-  const used = new Set([main]);
-  for (const path of used) {
+  const seen = new Set<string>();
+  const used: string[] = [];
+  const add = (path: string): void => {
+    seen.add(path);
     const xml = strFromU8(files[path]!);
     for (const { tag } of [...tags(xml, "component"), ...tags(xml, "item")]) {
       const other = attribute(tag, "p:path")?.replace(/^\//, "");
-      if (other !== undefined && files[other]) {
-        used.add(other);
+      if (other !== undefined && files[other] && !seen.has(other)) {
+        add(other);
       }
     }
-  }
-  return [...used];
+    used.push(path);
+  };
+  add(main);
+  return used;
+}
+/** Whether two of these models have an object of the same number. */
+function shareNumbers(files: Files, paths: string[]): boolean {
+  const all = paths.flatMap((path) => [
+    ...new Set([...tags(strFromU8(files[path]!), "object")].map(({ tag }) => attribute(tag, "id"))),
+  ]);
+  return new Set(all).size < all.length;
+}
+/** A model whose objects, and what means them, have the numbers that `numberOf` gives for a file and a number in it. */
+function renumbered(xml: string, path: string, numberOf: (key: string) => number): string {
+  const change = (name: string, id: string, keyOf: (tag: string) => string): void => {
+    let out = "";
+    let done = 0;
+    for (const { tag, at, end } of tags(xml, name)) {
+      const own = new RegExp(`(\\s${id}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
+      out += xml.slice(done, at) + tag.replace(own, (_, start: string) => `${start}"${numberOf(keyOf(tag))}"`);
+      done = end;
+    }
+    xml = out + xml.slice(done);
+  };
+  change("object", "id", (tag) => `${path}#${attribute(tag, "id")}`);
+  change("component", "objectid", (tag) => objectOf(tag, path));
+  change("item", "objectid", (tag) => objectOf(tag, path));
+  return xml;
 }
 /**
  * A 3MF for the loader of three.js. That one takes the first relationship to any model for the main one, and reads only the last
- * model that lies in 3D/ itself. A file in which this is not the model that `check` reads is packed again, with the usual names
- * and without the models that nothing uses; every other file stays as it is.
+ * model that lies in 3D/ itself. It finds objects by their number alone, whichever file they are in, and colours by their number
+ * in the same file. A file that it would read otherwise than `check` is packed again, with the usual names, without the models
+ * that nothing uses, and with a number of its own for each object if two models share one; every other file stays as it is.
  */
 export function forLoader(bytes: Uint8Array, files: Files): Uint8Array {
   const main = mainOf(files);
   if (main === undefined) {
     return bytes;
   }
-  const [, ...others] = usedIn(files, main);
+  const used = usedIn(files, main);
+  const others = used.slice(0, -1);
   const first = [...tags(strFromU8(files[RELATIONS] ?? new Uint8Array()), "Relationship")]
     .map(({ tag }) => attribute(tag, "Target") ?? "")
     .find((target) => /\.model$/i.test(target));
   const top = Object.keys(files).filter((f) => /^3D\/[^/]*\.model$/.test(f));
-  if (first === `/${main}` && top.at(-1) === main && others.every((f) => /^3D\/.*\/[^/]*\.model$/.test(f))) {
+  // The loader reads all of these, also those that nothing uses.
+  const below = Object.keys(files).filter((f) => /^3D\/.*\/[^/]*\.model$/.test(f));
+  if (
+    first === `/${main}` &&
+    top.at(-1) === main &&
+    others.every((f) => below.includes(f)) &&
+    !shareNumbers(files, [...below, main])
+  ) {
     return bytes;
   }
+  const numbers = new Map<string, number>();
+  const numberOf = (key: string): number => {
+    numbers.set(key, numbers.get(key) ?? numbers.size + 1);
+    return numbers.get(key)!;
+  };
+  const shared = shareNumbers(files, used);
+  const model = (f: string) => (shared ? strToU8(renumbered(strFromU8(files[f]!), f, numberOf)) : files[f]!);
   const out: Files = {
     [RELATIONS]: strToU8('<Relationships><Relationship Target="/3D/3dmodel.model"/></Relationships>'),
   };
-  // What others are put together from comes before them. The loader finds objects by their number alone, so the paths may change.
-  others.reverse().forEach((f, i) => {
-    out[`3D/Objects/${i}.model`] = files[f]!;
+  // The loader looks at no path of an object, so the files may have other names.
+  others.forEach((f, i) => {
+    out[`3D/Objects/${i}.model`] = model(f);
   });
-  out["3D/3dmodel.model"] = files[main]!;
+  out["3D/3dmodel.model"] = model(main);
   return zipSync(out, { level: 0 });
 }
 

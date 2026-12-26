@@ -72,8 +72,8 @@ const BUILT = threeMf(
   [1, 2, 3, 4, 5, 7, 10],
 );
 const IN_3MF = ['A & B <x> äö "q"', "Drawer", "Knob > round", "Leg", "Leg.1", "Table top"];
-/** The parts the player has, as it reads them in the browser: what `parts` measures. */
-function inPlayer(file, bytes, names) {
+/** What `parts` says of each part, which it measures in the player in the browser. */
+function measured(file, bytes, names) {
   const folder = join(dir, file);
   mkdirSync(folder);
   writeFileSync(join(folder, file), bytes);
@@ -86,8 +86,10 @@ function inPlayer(file, bytes, names) {
   assert.doesNotMatch(check.stdout, /is in no step/);
   const parts = run("parts", folder);
   assert.equal(parts.status, 0, parts.stderr);
-  return [...parts.stdout.matchAll(/^part {3}(.*?) {2}\[/gm)].map((m) => m[1]).sort();
+  return parts.stdout;
 }
+/** The parts the player has, as it reads them in the browser. */
+const inPlayer = (...of) => [...measured(...of).matchAll(/^part {3}(.*?) {2}\[/gm)].map((m) => m[1]).sort();
 
 test("GLB: check and the player have the same names, as they stand in the file", async () => {
   assert.deepEqual(objectNames(MODEL).sort(), ["", ...IN_GLB]);
@@ -145,6 +147,63 @@ test("3MF: the player draws the main model that check reads, wherever it lies am
     const file = zipSync(content);
     assert.deepEqual(objectNames(file), ["Lid"], name);
     assert.deepEqual(inPlayer(`${name}.3mf`, file, ["Lid"]), ["Lid"], name);
+  }
+});
+test("3MF: objects of the same number in several models keep their own shape and colour in the player", () => {
+  const sized = (xml, size) => xml.replaceAll('"9"', `"${size}"`);
+  const model = (objects, items = "") =>
+    strToU8(
+      `<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06"><resources>${objects}</resources><build>${items}</build></model>`,
+    );
+  const colour = (value) => `<basematerials id="5"><base name="c" displaycolor="${value}"/></basematerials>`;
+  const from = (path, id, xml) =>
+    xml.replace(`objectid="${id}"`, `p:path="/3D/Objects/${path}.model" objectid="${id}"`);
+  const painted = 'pid="5" pindex="0"';
+  const lid = model(colour("#ff0000") + object(1, painted));
+  const box = model(colour("#0000ff") + sized(object(1, painted), 20));
+  const relations = unzipSync(threeMf([], []))["_rels/.rels"];
+  const files = {
+    "in two files": {
+      "3D/Objects/a.model": lid,
+      "3D/Objects/b.model": box,
+      "3D/3dmodel.model": model(
+        from("a", 1, object(2, 'name="Lid"', [1])) + from("b", 1, object(3, 'name="Box"', [1])),
+        '<item objectid="2"/><item objectid="3"/>',
+      ),
+    },
+    "in the main model too, with a piece of a piece": {
+      "3D/Objects/a.model": lid,
+      "3D/Objects/b.model": model(from("a", 1, object(1, 'name="Lid"', [1]))),
+      "3D/3dmodel.model": model(
+        colour("#0000ff") + sized(object(1, `name="Box" ${painted}`), 20),
+        `<item objectid="1"/>${from("b", 1, '<item objectid="1"/>')}`,
+      ),
+    },
+    "in a model that nothing uses": {
+      "3D/Objects/a.model": lid,
+      "3D/Objects/b.model": model(sized(object(1), 50)),
+      "3D/3dmodel.model": model(
+        from("a", 1, object(2, 'name="Lid"', [1])) + colour("#0000ff") + sized(object(3, `name="Box" ${painted}`), 20),
+        '<item objectid="2"/><item objectid="3"/>',
+      ),
+    },
+  };
+  for (const [name, content] of Object.entries(files)) {
+    const file = zipSync({ "_rels/.rels": relations, ...content });
+    const read = plain3mf(file);
+    const drawn = measured(`${name}.3mf`, file, ["Lid", "Box"]);
+    for (const [part, size, color] of [
+      ["Lid", 9, "#ff0000"],
+      ["Box", 20, "#0000ff"],
+    ]) {
+      assert.equal(Math.max(...read.get(part)), size, `${name}: ${part} in check`);
+      const line = drawn.split("\n").find((l) => l.startsWith(`part   ${part} `));
+      assert.match(
+        line,
+        new RegExp(`size \\[?${size}, ?${size}, ?${size}\\]? +${color}`),
+        `${name}: ${part} in the player`,
+      );
+    }
   }
 });
 test("3MF: an object that is a piece of itself is read once, and one of endless pieces is refused", () => {
