@@ -82,6 +82,35 @@ product.
 - **No step "Done"**: the player shows the end by itself. `finish` adds a last sentence, and `add` shows the product in use: keys on
   the hooks, bottles in the rack.
 
+### A sequence that is easy to follow
+
+Tell the work as you would show it to a friend at the table. Before you write a movement, write the titles alone, one below the other.
+They must tell the whole work without the pictures.
+
+- **Say first what is built.** With several sizes, the first page names the size: write a `title` or an `intro` for each one in `changes`:
+  "Counter with 3 digits". The parts on the table must be the parts of this size, in the correct number.
+- **Explain a thing once.** The reader learned it the first time. The second time is one short step without the details; see
+  [the same subassembly several times](#the-same-subassembly-several-times).
+- **Give the time to what is difficult or new**, not to what comes often. The step where the product comes together is the one that the reader
+  waits for. Do not put five parts into it: one step for the first part with its side and its direction, one for the others, one to
+  close it.
+- **Every step ends with something the reader can check**: it clicks, no gap is left, it turns.
+- **End with the product in the hand.** The last step closes it. `finish` says what to try now: "Turn each wheel. It clicks from digit
+  to digit."
+
+A counter with three equal wheels, told in two ways:
+
+| not like this | like this |
+|---|---|
+| 1. Fold a strip round a wheel | 1. Fold a strip round a wheel |
+| 2. Press the cap on | 2. Press the cap on |
+| 3. Build the other wheels: all movements of 1 and 2 again, for two wheels side by side | 3. Build two more wheels: they come in finished |
+| 4. Put on the first wheels: housing, wheel, ring and wheel in one step | 4. Put the first wheel on: which side goes first, and what the hand feels |
+| 5. Put on the other wheels | 5. Add a ring and a wheel, twice |
+| 6. Close the lid | 6. Close the lid: seen from near, first the hook, then the click |
+
+The left one shows the easy work twice, and hurries where the reader has questions.
+
 ### No part appears by itself
 
 The reader must see which parts to take now. Thus **a part of the product that a step shows for the first time comes in with a
@@ -231,6 +260,23 @@ Eight screws, four in front and four at the back. The first one is seen from nea
 - Do not write a `view` for each part. The camera would never rest.
 - If a part that waits hides the holes, bring that part in the next step.
 
+### The same subassembly several times
+
+Three equal wheels, each made of a wheel, a strip and a cap. Show **one** from beginning to end, with all its details. Then one step brings in
+the others, finished:
+
+```
+{ "title": "Build two more wheels",
+  "text": "Do the same with the other two wheels: first the strip, then the cap. You need three in total.",
+  "moves": [{ "what": "wheel 2", "from": [0, -90, 0], "again": ["wheel 3"] }] }
+```
+
+- `wheel 2` and `wheel 3` are `groups` with all their parts. They slide in as finished pieces, so the reader sees how many there must be.
+- Say the number in the title or the text. With several sizes, write the step `for` each number.
+- Do not play the movements of the first one again, also not faster or side by side.
+- What is **different** about the others is a step of its own, or a note: a mirrored side, a different screw.
+- Do this for two or more. If the second one is mirrored and easy to do wrong, show it too.
+
 ### Mirrored parts
 
 Write one side in `what` and the other side in `with`. Do not make one group of both: then they have only one arrow.
@@ -340,6 +386,8 @@ Most guides need none of these. FORMAT.md has the keys and a complete example of
 
 Look at the pictures from `look`, one step after the other:
 
+- [ ] The titles alone tell the whole work, and the first page says which size is built.
+- [ ] Nothing is explained twice. Equal subassemblies are built once, then come in finished.
 - [ ] Every new part comes in with a movement, the base too, and the text says which part to take.
 - [ ] At the beginning and at the end of each step, everything lies on the floor or on something.
 - [ ] At the beginning, every part is seen whole. Nothing is inside another part.

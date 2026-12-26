@@ -10,6 +10,8 @@ What changed for people who use the package, newest first. An alpha version can 
   with Shift and the arrow keys. `0` brings back the view of the step.
 - The ring that shows that the model has the focus is round at the corners and closed at the bottom. It appears for the
   keyboard only, not after a click.
+- [How to write a guide](AUTHORING.md#a-sequence-that-is-easy-to-follow) says how to tell the work well: what comes first, what to
+  show once only, and where to take time.
 
 ## 0.1.0-alpha.6
 
