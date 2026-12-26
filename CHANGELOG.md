@@ -2,7 +2,7 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
-## Unreleased
+## 0.1.0-alpha.9
 
 - New for programs that draw a guide by themselves: `poses.js` says which parts there are and where each one is at any moment of a step,
   also for parts that bend. It needs three.js, but neither the player nor a browser. See

@@ -27,7 +27,7 @@ You can also [run the visual editor locally](docs/get-started.md#the-visual-edit
 You need Node 22 or newer. Until the package is on npm, install it from GitHub:
 
 ```sh
-npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.8/bk2k-interactive-assembly-guide-0.1.0-alpha.8.tgz playwright-core
+npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.9/bk2k-interactive-assembly-guide-0.1.0-alpha.9.tgz playwright-core
 ```
 
 npm 12 installs from an address only with `--allow-remote=root`; a later `npm ci` needs it, too. `playwright-core` and Chrome are
