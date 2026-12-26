@@ -72,9 +72,14 @@ export class Along {
     if (out) {
       return out;
     }
-    const p = this.shapes[i]!.body.points;
+    out = this.project(this.shapes[i]!.body.points);
+    this.seen.set(i, out);
+    return out;
+  }
+
+  private project(p: Float32Array): Float32Array {
     const { u, v, line: d } = this;
-    out = new Float32Array(p.length);
+    const out = new Float32Array(p.length);
     for (let k = 0; k < p.length; k += 3) {
       const x = p[k]!;
       const y = p[k + 1]!;
@@ -83,7 +88,6 @@ export class Along {
       out[k + 1] = x * v[0] + y * v[1] + z * v[2];
       out[k + 2] = x * d[0] + y * d[1] + z * d[2];
     }
-    this.seen.set(i, out);
     return out;
   }
   extent(i: number): number {
@@ -91,15 +95,17 @@ export class Along {
     return b[5]! - b[4]!;
   }
 
-  /** What stands before, behind and beside one part. `fine` is how many rays its outline gets across, `only` names whom to look at, `shift` puts the part elsewhere. `round`: the line is its axis, and it sits in the others as in a drilled hole. */
+  /** Look from a part in the set or from a moving part outside it. Only the set's projections are cached.
+   * `fine` is how many rays its outline gets across, `only` names whom to look at, `shift` puts the part elsewhere.
+   * `round`: the line is its axis, and it sits in the others as in a drilled hole. */
   look(
-    i: number,
+    part: number | { points: Float32Array; touch?: number },
     only?: (j: number) => boolean,
     fine = MOST,
     shift?: V,
     round: { thread: number; barbed: boolean } | null = null,
   ): Look {
-    let own = this.points(i);
+    let own = typeof part === "number" ? this.points(part) : this.project(part.points);
     if (shift) {
       const m = [dot(shift, this.u), dot(shift, this.v), dot(shift, this.line)];
       own = own.map((x, k) => x + m[k % 3]!);
@@ -129,14 +135,14 @@ export class Along {
         last[c] = rays.depth[k]!;
       }
     }
-    const { touch } = this;
+    const touch = typeof part === "number" ? this.touch : (part.touch ?? this.touch);
     const thin = 0.02 + touch * 0.5;
     const near = Math.max(touch, 0.12 * narrow);
     const sides = Float64Array.of(b[0]! - near, b[1]! + near, b[2]! - near, b[3]! + near);
     for (let j = 0; j < this.shapes.length; j++) {
       const o = this.boxes[j]!;
       if (
-        j === i ||
+        j === part ||
         (only && !only(j)) ||
         o[0]! > sides[1]! ||
         o[1]! < sides[0]! ||

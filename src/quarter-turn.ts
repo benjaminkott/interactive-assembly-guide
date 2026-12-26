@@ -55,16 +55,15 @@ export function quarterTurn(part: Shape, plate: Shape, others: Shape[], out: V, 
   }
   const axis = new Vector3(...out).negate();
   const rotated = new Float32Array(points.length);
+  const along = new Along(nearby, out, Math.min(0.35, thickness * 0.07));
   // Allow a shallow detent in the pocket. Check the withdrawal itself with a tighter tolerance.
   const clear = (degrees: number) => {
     const rotation = new Quaternion().setFromAxisAngle(axis, (degrees * Math.PI) / 180);
     for (let n = 0; n < points.length; n += 3) {
       p.fromArray(points, n).sub(centre).applyQuaternion(rotation).add(centre).toArray(rotated, n);
     }
-    const moving = { ...part, body: { ...part.body, points: rotated } };
     const leaving = Math.abs(degrees) === 90;
-    const touch = leaving ? 0.02 : Math.min(0.35, thickness * 0.07);
-    const look = new Along([moving, ...nearby], out, touch).look(0, undefined, 120);
+    const look = along.look({ points: rotated, touch: leaving ? 0.02 : undefined }, undefined, 120);
     return [...look.pairs.values()].every((pair) => !pair.within && (!leaving || !pair.ahead));
   };
   const fits = (sign: number) => {
