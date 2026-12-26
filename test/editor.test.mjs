@@ -141,6 +141,8 @@ const still = (page) =>
     window.stood = was && Math.hypot(x - was.x, y - was.y) < 0.5 ? was : { x, y, since: Date.now() };
     return Date.now() - window.stood.since > 300;
   });
+/** Until the picture shows what the hand or a key has done: the handles are put in their places as it is drawn. */
+const drawn = (page) => page.waitForFunction(() => !document.querySelector("guide-picture").picture.stale);
 const centre = async (own) => {
   const b = await own.boundingBox();
   return [b.x + b.width / 2, b.y + b.height / 2];
@@ -168,7 +170,7 @@ test("the start of a movement stays under the hand, and the guide is written onc
     await page.mouse.down();
     await page.mouse.move(at[0] + dx / 2, at[1], { steps: 4 });
     await page.mouse.move(at[0] + dx, at[1], { steps: 4 });
-    await page.waitForTimeout(200);
+    await drawn(page);
   };
   await go(90);
   const held = await centre(start);
@@ -179,7 +181,7 @@ test("the start of a movement stays under the hand, and the guide is written onc
   await page.mouse.up();
   assert.equal(await text(page), was);
   assert.equal(await page.evaluate(() => window.changes), 0);
-  await page.waitForTimeout(200);
+  await drawn(page);
   assert.ok(Math.hypot(...(await centre(start)).map((x, k) => x - at[k])) < 1);
 
   await go(90);
