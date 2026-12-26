@@ -4,6 +4,7 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- A part that bends rolls round at an even pace. It no longer starts slowly and rushes through the middle.
 - STEP parts with no reference direction now keep their intended orientation instead of turning a quarter turn on import.
 - `check` points out when `set` and the first movement of the same part or group give different starting positions.
 - `new` can suggest inserting a lug sideways and turning it a quarter turn, as on the shelf hook. Check the fit and direction on the parts.

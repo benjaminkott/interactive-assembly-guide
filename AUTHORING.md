@@ -343,6 +343,7 @@ All keys: [Cut](FORMAT.md#cut).
 Show that it bends. The files hold it in its finished shape. `bend` says along which line it lies there, and which shapes it had
 before. Take the line and its radius from the source. For a roller, the line starts at the end that goes in first, and the way in is a
 second line with the real slant; if not, it goes through the wall. A flat line has the same length as the finished line.
+Do not list shapes between flat and finished: the part stops at each. Give the bend `seconds`, about 3 for a strip that goes all the way round.
 
 ### Wires
 

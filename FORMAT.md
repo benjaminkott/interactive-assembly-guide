@@ -427,6 +427,8 @@ Where the player finds no line, the part goes away without one, and `check` says
 | `from[].move` | how far the whole part is from its place |
 | `from[].do`, `from[].seconds` | the word and the time until the next shape. The word `bend` is possible here too |
 
+One shape before is enough for a movement that flows: the player finds the shapes between. It stops at every shape that `from` lists.
+
 The part keeps its length. It bends only where the model has edges across it: a long face without edges stays straight.
 
 ## Wires

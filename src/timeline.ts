@@ -23,6 +23,8 @@ export interface Stretch {
   from: number;
   to: number;
   snap: boolean;
+  /** The part changes its shape on it. */
+  bends?: boolean;
   do?: Leg["do"] | "bend";
 }
 export interface Way {
@@ -176,10 +178,12 @@ export const snap = (x: number, left: number): number =>
       ? 1 - left + (left * 0.35 * (x - 0.6)) / 0.28
       : 1 - left * 0.65 * (1 - ((x - 0.88) / 0.12) ** 2);
 export const ease = (x: number): number => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+/** For a part that bends: a hand rolls it round at an even pace, and `ease` would rush through the middle of it. */
+const evenly = (x: number): number => (1 - Math.cos(Math.PI * x)) / 2;
 
 /** How far along its stretch a part is, `x` of its time through. */
 const gone = (s: Stretch, size: number, x: number): number =>
-  s.snap ? snap(x, Math.min(0.3, (RESIST * size) / (s.total || 1))) : ease(x);
+  s.snap ? snap(x, Math.min(0.3, (RESIST * size) / (s.total || 1))) : s.bends ? evenly(x) : ease(x);
 /** When a part has gone so far along its stretch, in seconds from the beginning of the move. */
 function when(s: Stretch, size: number, far: number): number {
   let [a, b] = [0, 1];
@@ -811,6 +815,7 @@ export class Timeline {
           from,
           to: t,
           snap: click && i === bend.from.length - 1,
+          ...(bent && { bends: true }),
           ...(word !== undefined && { do: word }),
         };
       }),

@@ -88,6 +88,22 @@ test("a strip starts flat, keeps its length and ends bent in its place", () => {
   assert.equal(one.do, undefined);
   assert.equal(two.do, "bend");
 });
+test("a part bends at an even pace", () => {
+  const line = [
+    [0, -20, 10],
+    [0, 20, 10],
+  ];
+  const t = plan({ line: bridge, from: [{ line, seconds: 2 }] });
+  const { from } = t.steps[0].runs[0];
+  // The end's direction tells how far it is: 90 degrees in 2 s, never faster than 1.6 times the average.
+  const turned = Array.from({ length: 21 }, (_, i) => {
+    const [a, b] = at(t, from + i / 10, points);
+    return (Math.atan2(b[2] - a[2], b[1] - a[1]) * 180) / Math.PI;
+  });
+  const steps = turned.slice(1).map((v, i) => v - turned[i]);
+  assert.ok(steps.every((d) => d > 0));
+  assert.ok(Math.max(...steps) < (1.6 * 90) / 20, `${Math.max(...steps)}`);
+});
 test("a roller runs along its line, straight beyond the end", () => {
   const t = plan({
     line: [
