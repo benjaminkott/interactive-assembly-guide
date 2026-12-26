@@ -67,6 +67,16 @@ export const FEATURES = [
     ],
   },
   {
+    id: "cutting",
+    name: "Cutting",
+    line: "Cut a piece out of a sheet or to length.",
+    more: [
+      ["Prepare your model", "prepare.html"],
+      ["All keys for a cut", "format-movements.html#cut"],
+      ["How to write a cut", "authoring-movements.html#cut-out"],
+    ],
+  },
+  {
     id: "choices",
     name: "Choices and sizes",
     line: "One guide for different parts and sizes.",

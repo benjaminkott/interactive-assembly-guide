@@ -647,6 +647,7 @@ const PICTURES = {
         ["glue", "examples/side-table", 11, 0.24],
         ["wires", "site/demos/wires", 1, 0.9],
         ["bending", "site/demos/band", 2, 0.6],
+        ["cutting", "site/demos/cut", 1, 0.45],
       ]) {
         await both(`feature-${id}`, player(guide, step), { width: 480, height: 270 }, async (p) => {
           if (at) {

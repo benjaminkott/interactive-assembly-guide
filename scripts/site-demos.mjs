@@ -1,7 +1,7 @@
-/** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a light with its wires. */
+/** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a felt pad that is cut out, a light with its wires. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { screwHead, socketScrew, thumbScrew } from "./screws.mjs";
-import { circle, drill, glb, hole, lathe, placed, prism, v } from "./solids.mjs";
+import { circle, drill, glb, hole, lathe, level, placed, prism, ring, skin, v } from "./solids.mjs";
 
 const write = (name, parts) => {
   const folder = new URL(`../site/demos/${name}/`, import.meta.url);
@@ -155,6 +155,46 @@ write("glue", [
     ),
   },
   { name: "rail", color: "#5f8a6b", points: prism(rounded(-55, -37, 55, -28, 1.5), 10, 17, 0) },
+]);
+
+// ── A felt pad, cut out along a template and laid into a tray ─────────────────────────────────────────────────────────
+
+/** A rounded rectangle round the middle: half its width, half its depth, the radius of its corners. */
+const around = (x, y, r) => rounded(-x, -y, x, y, r);
+const [FLOOR, FELT] = [3, 3];
+const padded = around(58, 38, 10);
+/** A plate with a hole through it, of the shape `inner` round [x, y]. */
+const plate = (outline, z0, z1, c, inner, x = 0, y = 0) =>
+  prism(outline, z0, z1, c, [
+    hole([x, y, z1], [0, 0, 1], [[inner, z1 - z0]], true),
+    hole([x, y, z0], [0, 0, -1], [[inner.map(([a, b]) => [a, -b]).reverse(), 0]], true),
+  ]);
+write("cut", [
+  {
+    name: "tray",
+    color: "#d9c7a3",
+    points: (() => {
+      const out = [];
+      const wall = [
+        ring(around(61, 41, 11), 0),
+        ring(around(62, 42, 12), 1),
+        ring(around(68, 48, 16), 21),
+        ring(around(67.2, 47.2, 15.2), 22),
+        ring(around(65.6, 45.6, 13.6), 22),
+        ring(around(64.8, 44.8, 13), 21),
+        ring(around(59, 39, 10.5), FLOOR),
+      ];
+      level(out, wall[0], null, false);
+      skin(out, wall);
+      level(out, wall.at(-1), null, true);
+      const grip = plate(rounded(66, -24, 85, 24, 8), 16, 21, 0.8, around(3.5, 15, 3.4), 76);
+      return [...out, ...grip, ...placed(grip, [0, 0, 0], [0, 0, 1], [-1, 0, 0])];
+    })(),
+  },
+  { name: "pad", color: "#5f8a6b", points: prism(padded, FLOOR, FLOOR + FELT, 0) },
+  // The rest of the sheet: its hole has the shape of the pad, without a gap.
+  { name: "offcut", color: "#5f8a6b", points: plate(around(78, 56, 2), FLOOR, FLOOR + FELT, 0, padded) },
+  { name: "template", color: "#b98d62", points: plate(padded, FLOOR + FELT, FLOOR + FELT + 1.5, 0, circle(9, 32)) },
 ]);
 
 // ── A light in a cabinet, for the wires: a controller, a lamp, a switch and the plug of the power supply ──────────────

@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schema/guide-v1.schema.json",
+  "format": "assembly-guide",
+  "version": 1,
+  "title": "Tray with a felt pad",
+  "model": "cut.glb",
+  "supplies": [{ "name": "Craft knife" }, { "name": "Cutting mat" }],
+  "parts": {
+    "tray": { "name": "Tray" },
+    "pad": { "name": "Felt pad" },
+    "offcut": { "name": "Felt offcut" },
+    "template": { "name": "Cardboard template", "optional": true }
+  },
+  "groups": { "sheet": { "name": "Felt sheet", "parts": ["pad", "offcut"] } },
+  "steps": [
+    {
+      "title": "Cut out the pad",
+      "text": "Lay the template on the felt. Cut along its edge, all the way round. Then lift the template off.",
+      "show": ["sheet", "template"],
+      "view": { "turn": 20, "tilt": 45 },
+      "moves": [
+        { "what": "sheet", "from": [0, -70, 0], "seconds": 0.8 },
+        { "what": "template", "from": [0, 0, 45] },
+        { "what": "offcut", "cut": true, "path": [[0, 0, 0], [0, 0, 40]] },
+        { "what": "template", "path": [[0, 0, 0], [0, 0, 40], [0, 100, 40], [0, 100, -3]] }
+      ]
+    },
+    {
+      "title": "Lay the pad in",
+      "text": "Lay the pad flat into the tray.",
+      "show": ["tray", "pad"],
+      "view": { "turn": 20, "tilt": 40 },
+      "moves": [{ "what": "tray", "from": [0, -90, 0] }, { "what": "pad", "from": [0, 0, 60] }]
+    }
+  ]
+}

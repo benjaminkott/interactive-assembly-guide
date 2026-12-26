@@ -9,6 +9,7 @@ export const LOOPS = {
   face: { guide: "site/demos/glue", step: 2, still: 0.4 },
   drops: { guide: "site/demos/glue", step: 3, still: 0.4 },
   line: { guide: "site/demos/glue", step: 4, still: 0.4 },
+  cut: { guide: "site/demos/cut", step: 1, still: 0.45 },
   // Not a step (99 is the end, however many steps the ways taken have): the lines beside them are those of the key `of`. Without `cut` the end would go on for 16 seconds, in which the product turns once.
   choose: { guide: "examples/key-rail", step: 2, of: "choices.0", take: 1, still: 0.3 },
   end: { guide: "examples/key-rail", step: 99, of: "finish", cut: 5.3, still: 1 },

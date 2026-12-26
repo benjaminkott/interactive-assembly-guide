@@ -297,6 +297,47 @@
    }
   ]
  },
+ "cut": {
+  "guide": "site/demos/cut",
+  "step": 1,
+  "width": 480,
+  "height": 360,
+  "of": "3d81a60d",
+  "length": 14.17,
+  "seconds": 12.97,
+  "cues": [
+   {
+    "from": 0.0231,
+    "to": 0.0848,
+    "path": "moves.0.from",
+    "say": "The felt sheet starts 70 mm in front of its place and goes home."
+   },
+   {
+    "from": 0.1118,
+    "to": 0.1977,
+    "path": "moves.1.from",
+    "say": "The cardboard template starts 45 mm above its place and goes home."
+   },
+   {
+    "from": 0.2863,
+    "to": 0.5484,
+    "path": "moves.2.cut",
+    "say": "The knife cuts along the line."
+   },
+   {
+    "from": 0.6371,
+    "to": 0.7207,
+    "path": "moves.2.path",
+    "say": "The felt offcut follows its path."
+   },
+   {
+    "from": 0.7477,
+    "to": 0.9499,
+    "path": "moves.3.path",
+    "say": "The cardboard template follows its path."
+   }
+  ]
+ },
  "choose": {
   "guide": "examples/key-rail",
   "step": 2,

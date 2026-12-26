@@ -51,6 +51,12 @@ export const demos = {
       ),
     },
   },
+  "format-movements.html": {
+    cut: {
+      show: `<div class="moves small"><figure><!-- loop: cut | A knife cuts a felt pad out of a sheet along a template, and the rest of the sheet goes away --><figcaption><b>Cut out</b>The knife runs along the template. Then the rest of the sheet goes away.</figcaption></figure></div>`,
+      first: true,
+    },
+  },
   "format-steps.html": {
     "": { show: stepKeys },
     "views-and-poses": {

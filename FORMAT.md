@@ -334,7 +334,7 @@ flat faces, the reader sees only the word "Glue", and `check` says so.
 
 ## Cut
 
-`cut` is for a part that is cut off first: the rest of a sheet round a pad, the end of a strip. A knife draws a blue line, then the part
+`cut` is for a part that is cut off first: the rest of a sheet round a pad, the end of a strip. A knife draws a line, then the part
 goes away on its `path`.
 
 ```json

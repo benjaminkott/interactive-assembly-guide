@@ -183,6 +183,9 @@ export function inWords(guide, move, part) {
         ? `${(COUNT[drops.length] ?? `${drops.length}`).replace(/^./, (c) => c.toUpperCase())} drop${drops.length > 1 ? "s" : ""} of glue, one at each place.`
         : "Glue goes on the whole face.";
   }
+  if (kind === "cut") {
+    return "The knife cuts along the line.";
+  }
   if (kind === "end") {
     return move.end === "click"
       ? "It clicks."
@@ -247,6 +250,9 @@ export function cuesOf(player, step) {
     if (run.glue) {
       add(run.glue.from - 0.8, run.glue.to, i, move.glue?.at || move.glue?.line ? "glue" : "end");
       out.at(-1).say = inWords(guide, move, "glue");
+    }
+    if (run.cut) {
+      add(run.cut.from, run.cut.to, i, "cut");
     }
     const stretches = run.ways[0].stretches;
     if (move.legs || move.bend) {

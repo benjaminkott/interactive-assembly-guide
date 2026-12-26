@@ -1,0 +1,88 @@
+<!-- title: Cutting in 3D assembly instructions -->
+<!-- description: Show how a piece is cut out of a sheet or cut to length. Prepare the model, write the cut in guide.json, and correct common problems. -->
+  <bk-page-section heading="Cutting" level="1" description="A knife draws the line of the cut, and then the waste goes away.">
+    <!-- sections -->
+    <div class="player"><assembly-guide src="site/demos/cut/guide.json" step="1"></assembly-guide></div>
+  </bk-page-section>
+
+  <bk-page-section id="use" layout="split" heading="When to use a cut">
+    <div class="text">
+      <p>Use it where the reader cuts a part to its shape: felt along a template, foam for a box, a strip to its length.</p>
+      <p>Before the cut, the reader sees one sheet without a line in it. The list of parts shows the sheet too, not the piece and the waste.</p>
+      <p>Do not use it for a part that comes in its finished shape.</p>
+    </div>
+  </bk-page-section>
+
+  <bk-page-section id="model" layer="sunken" heading="Prepare the model" description="Model the piece and the waste as two parts. Do not model the line or the knife.">
+    <bk-grid cols="2" min="lg">
+      <div class="text">
+        <ul>
+          <li>The waste is the sheet with a hole. The hole has the shape of the piece.</li>
+          <li>The piece lies in the hole, and the two touch. A gap of up to 0.5 mm is allowed.</li>
+          <li>Both have the same thickness and the same colour.</li>
+          <li>A template is one more part. It lies on the sheet, exactly over the piece.</li>
+        </ul>
+      </div>
+      <figure class="drawing"><!-- drawing: cut --></figure>
+    </bk-grid>
+  </bk-page-section>
+
+  <bk-page-section id="write" heading="Write a cut">
+    <div class="text"><ol>
+      <li>Put the piece and the waste in one group. This group is the sheet.</li>
+      <li>Move the waste. Write <code>"cut": true</code> and a <code>path</code> that begins in its place and leads away.</li>
+      <li>Write the knife in <code>supplies</code>. Say in the text along what the reader cuts.</li>
+    </ol></div>
+    <!-- json: cut supplies groups steps.0 -->
+    <bk-cluster><bk-button icon="download" href="site/demos/cut/guide.json" download>Download the complete guide.json</bk-button></bk-cluster>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="A straight cut">
+        <p>A strip that is cut to its length works in the same way. The model has the strip in its final length and the rest of it, end to end. The rest goes away to the side.</p>
+        <bk-code language="json" wrap>"groups": { "whole-strip": { "name": "Foam strip", "parts": ["strip", "strip-end"] } }
+
+{ "what": "strip-end", "cut": true, "path": [[0, 0, 0], [40, 0, 0]] }</bk-code>
+        <p>Say the length in the text: “Cut the strip to 60 mm.”</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A cut on a round side">
+        <p>The player finds the line only on a flat side. For a tube or a round rod, write the points of the line in <code>cut</code>. Each point lies on the surface.</p>
+        <bk-code language="json" wrap>{ "what": "tube-end", "cut": { "line": [[30, -14, 14], [30, 0, 28], [30, 14, 14]] }, "path": [[0, 0, 0], [40, 0, 0]] }</bk-code>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
+
+  <bk-page-section id="options" layer="sunken" heading="Options">
+    <bk-table class="options" label="Options for a cut" surface data-long><table>
+      <thead><tr><th scope="col">Option</th><th scope="col">What it does</th><th scope="col">Example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>cut</code></th><td>The part is cut off before it moves. The player finds the line where the part and the rest of its sheet meet.</td><td><bk-code variant="plain" data-language="json">"cut": true</bk-code></td></tr>
+        <tr><th scope="row"><code>line</code></th><td>The points of the line, from the first to the last. Use it where the player does not find the line.</td><td><bk-code variant="plain" data-language="json">"cut": { "line": [[-58, 0, 6], [58, 0, 6]] }</bk-code></td></tr>
+        <tr><th scope="row"><code>path</code></th><td>The way of the waste after the cut. A cut always needs it. At its end the waste is gone. If a later step names the part, it stays.</td><td><bk-code variant="plain" data-language="json">"path": [[0, 0, 0], [0, 0, 40]]</bk-code></td></tr>
+      </tbody>
+    </table></bk-table>
+  </bk-page-section>
+
+  <bk-page-section id="problems" heading="Common problems" description="Run this command after each change. The numbers in a message start at 0: steps.0 is the first step. A line with ! is a warning.">
+    <bk-code variant="terminal" copyable>npx assembly-guide check guide</bk-code>
+    <bk-surface padding="none"><bk-accordion multiple>
+      <bk-accordion-item heading="The player finds no line">
+        <bk-code wrap>! steps.0.moves.2: the player cannot show the cut: no flat side of "offcut" goes on in another part, 0.5 mm away at most; let them touch, or say where with cut.line</bk-code>
+        <p>Make sure that the piece and the waste touch, and that their flat sides are at the same height. On a round side, write <code>line</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="A point of the line is not on the sheet">
+        <bk-code wrap>! steps.0.moves.2: the player cannot show the cut: [-58, 0, 20] in cut.line is not on the sheet</bk-code>
+        <p>Write points on the surface of the sheet. Compare them with the numbers from <code>assembly-guide parts</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The piece and the waste have different colours">
+        <bk-code wrap>! steps.0.moves.2: "offcut", "pad" are one sheet until the cut, but have different colours; give them the same color</bk-code>
+        <p>Give both parts the same <code>color</code>, in the model or in <code>parts</code>.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The sheet is not a group">
+        <bk-code wrap>! steps.0.moves.2: no group holds "offcut", "pad", so the sheet is not one piece on the first page; name them together in groups</bk-code>
+        <p>Add a group with the piece and the waste to <code>groups</code>. Use its name for the sheet.</p>
+      </bk-accordion-item>
+      <bk-accordion-item heading="The waste has no path">
+        <bk-code wrap>steps.0.moves.2.cut: what is cut off leaves its place: give it a path from there, and neither again nor the end glue</bk-code>
+        <p>Write a <code>path</code> that begins with <code>[0, 0, 0]</code> and leads away.</p>
+      </bk-accordion-item>
+    </bk-accordion></bk-surface>
+  </bk-page-section>
