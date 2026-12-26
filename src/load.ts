@@ -22,7 +22,7 @@ import {
   type Read,
   modelsIn,
 } from "./archive.js";
-import { forLoader, unitOf } from "./threemf.js";
+import { cornersOf, forLoader, shapesIn, unitOf } from "./threemf.js";
 import { clashes } from "./variant.js";
 import { GuideError, parseGuide, partNames, Problem, unknownNames, type Guide } from "./format.js";
 
@@ -61,6 +61,10 @@ export async function openUrl(src: string, signal?: AbortSignal, variant?: strin
     read: (file) => get(new URL(file.split("/").map(encodeURIComponent).join("/"), base)),
   };
 }
+
+/** A .3mf where there is no browser to read it: every object that it lays out, corner by corner. */
+export const plain3mf = (bytes: Uint8Array): Map<string, Float32Array> =>
+  new Map([...shapesIn(modelsIn(bytes))].map(([name, shape]) => [name, cornersOf(shape)]));
 
 /** `read3mf` stands in for three.js where there is no browser. */
 export async function loadParts(

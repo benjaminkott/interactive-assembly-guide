@@ -185,14 +185,15 @@ const DOCS: Doc[] = [
     name: "embedding-data.html",
     title: "Assembly guides from your own data",
     description:
-      "Give the player a guide as an object, check guides in your own tool, and set a content security policy.",
+      "Give the player a guide as an object, check or draw guides in your own program, and set a content security policy.",
     label: "Your own data and tools",
-    lead: "A packed guide, a guide as an object, checks, and a security policy.",
+    lead: "A packed guide, a guide as an object, checks, your own drawing, and a security policy.",
     sections: [
       "one-file-in-place-of-a-folder",
       "answer-a-choice-for-the-reader",
       "a-guide-from-your-own-data",
       "check-a-guide-in-your-own-tool",
+      "draw-a-guide-in-your-own-program",
       "content-security-policy",
     ],
   },

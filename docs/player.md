@@ -132,6 +132,9 @@ These modules need no browser and no three.js. With them you can check a guide o
 | `@bk2k/interactive-assembly-guide/archive.js` | `openPacked`, `objectNames` |
 | `@bk2k/interactive-assembly-guide/guide.schema.json` | the JSON schema of the format |
 
+`@bk2k/interactive-assembly-guide/poses.js` needs no browser either, but three.js. `openPoses` says where each part is at a moment, see
+[Draw a guide in your own program](embedding.md#draw-a-guide-in-your-own-program).
+
 ## What the reader can do
 
 - **Overview**: the first page shows all parts at their true size and in their true number, with a list to tick off. The browser remembers

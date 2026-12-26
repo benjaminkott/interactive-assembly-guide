@@ -244,6 +244,78 @@ place(["steps", 0, "view", "turn"]);    // ["steps", 2, "view", "turn"]
 Both accept `objects`, a function that returns the names of the objects in a model file. `objectNames` in `archive.js` reads them. The names
 of the parts are then checked too. Neither function needs a browser.
 
+## Draw a guide in your own program
+
+`poses.js` says where each part is at a moment. With it you can draw a guide with [three.js](https://threejs.org), without the player.
+This draws step 1 half way through, into a `scene` of yours:
+
+```js
+import { Mesh, MeshStandardMaterial } from "three";
+import { openPoses } from "@bk2k/interactive-assembly-guide/poses.js";
+import { resolveGuide } from "@bk2k/interactive-assembly-guide/resolve.js";
+
+const load = async (file) => new Uint8Array(await (await fetch(`guide/${file}`)).arrayBuffer());
+const data = await (await fetch("guide/guide.json")).json();
+
+const { guide } = resolveGuide(data, { ways: [] });
+const poses = await openPoses(guide, load);
+
+for (const [name, { matrix, bend }] of poses.at(1, 0.5)) {
+  const { geometry, color } = poses.parts.get(name);
+  const own = geometry.clone();
+  bend?.(own); // only parts that bend have it
+  const mesh = new Mesh(own, new MeshStandardMaterial({ color, flatShading: true }));
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.copy(matrix);
+  scene.add(mesh);
+}
+```
+
+- **Lengths** are millimetres, and z is up. A part whose matrix changes nothing is in its place in the finished product.
+- **Steps count from 1**, up to `guide.steps.length`. The start, the end and the first and last page of a chapter are no steps here.
+- **The share** goes from 0, before the first movement, to 1, after the last. The movements follow each other without a pause.
+- **A part that is not in the map is not to be seen**: it comes in a later step, this step does not show it, or it was cut off and is
+  not needed any more. Do not draw it.
+- **Choices** have to be made first. `ways: []` takes the first way of each choice, `ways: ["strips"]` the one you name. A guide with
+  open choices is refused.
+
+`poses.members("lid")` lists the parts of a group, and `poses.moved(1)` the parts that step 1 moves. `poses.at(1, 0.5, ["lid"])` gives only
+the parts of `lid`, and then only the movements of these parts take time.
+
+### Many moments, as for a film
+
+Make each mesh once. Give `bend` the finished shape as well: then it can write into the same geometry again and again, and is much faster.
+
+```js
+const meshes = new Map();
+for (const [name, { geometry, color }] of poses.parts) {
+  const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, flatShading: true }));
+  mesh.matrixAutoUpdate = false;
+  scene.add(mesh);
+  meshes.set(name, { mesh, finished: geometry, bent: geometry.clone() });
+}
+
+function show(step, share) {
+  const now = poses.at(step, share);
+  for (const [name, { mesh, finished, bent }] of meshes) {
+    const pose = now.get(name);
+    mesh.visible = pose !== undefined;
+    if (!pose) {
+      continue;
+    }
+    pose.bend?.(bent, finished);
+    mesh.geometry = pose.bend ? bent : finished;
+    mesh.matrix.copy(pose.matrix);
+    mesh.matrixWorldNeedsUpdate = true;
+  }
+}
+```
+
+Do not change the geometries in `poses.parts`: the places are worked out from them. Clone them first.
+
+`poses.js` also runs in Node. There the parts of a 3MF are grey, unless the guide gives them a `color`. The camera, arrows, wires and glue
+are not part of it.
+
 ## Content security policy
 
 The player runs under this policy:

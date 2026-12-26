@@ -75,6 +75,10 @@
       "types": "./dist/resolve.d.ts",
       "default": "./dist/resolve.js"
     },
+    "./poses.js": {
+      "types": "./dist/poses.d.ts",
+      "default": "./dist/poses.js"
+    },
     "./archive.js": {
       "types": "./dist/archive.d.ts",
       "default": "./dist/archive.js"

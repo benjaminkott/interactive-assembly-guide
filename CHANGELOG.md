@@ -4,6 +4,9 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- New for programs that draw a guide by themselves: `poses.js` says which parts there are and where each one is at any moment of a step,
+  also for parts that bend. It needs three.js, but neither the player nor a browser. See
+  [Draw a guide in your own program](docs/embedding.md#draw-a-guide-in-your-own-program).
 - The player shows the same model of a 3MF as `check` reads, also when the file holds several models or its main model has an unusual
   name or place. Some of these files did not open, or showed another model.
 - The player keeps the parts of a 3MF apart when objects in several of its models have the same number. It drew one in place of the

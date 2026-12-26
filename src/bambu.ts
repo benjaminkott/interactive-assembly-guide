@@ -27,17 +27,10 @@ import { needed } from "./paper.js";
 import { answersOf, supplyKey } from "./when.js";
 import { TURN, Timeline, angle, axisOf, turns, type Mark, type Run, type StepPlan, type Stretch } from "./timeline.js";
 import { joined, wiresOf } from "./pins.js";
-import {
-  attribute,
-  cornersOf,
-  meshOf,
-  objectsOf,
-  shapesIn,
-  transformOf,
-  type Shape,
-  type Triangle,
-} from "./threemf.js";
+import { attribute, meshOf, objectsOf, shapesIn, transformOf, type Shape, type Triangle } from "./threemf.js";
 import { fill, words } from "./words.js";
+
+export { plain3mf } from "./load.js";
 
 /** A closed body: what can lie on a plate alone. */
 interface Piece extends Shape {
@@ -437,10 +430,6 @@ function printedObjects(files: Record<string, Uint8Array>): Printed[] {
     return /<component\s/.test(xml) || volumes.length ? [{ id, name, volumes }] : [];
   });
 }
-
-/** A .3mf where there is no browser to read it: every object that it lays out, corner by corner. */
-export const plain3mf = (bytes: Uint8Array): Map<string, Float32Array> =>
-  new Map([...shapesIn(modelsIn(bytes))].map(([name, shape]) => [name, cornersOf(shape)]));
 
 /** The finished parts of the guide, by their names in it: all of its model, and what it takes out of other files. */
 function finished(guide: Guide, model: Uint8Array, others: Record<string, Uint8Array>): Map<string, Shape> {
