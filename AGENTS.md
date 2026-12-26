@@ -54,4 +54,18 @@ Do not make a test looser so that it passes. Say what you did not check.
 - `main` has to work at any time. Work on a branch.
 - **The history is one straight line.** No merge commits. Rebase a branch on `main`, then `git merge --ff-only`. Tidy up a
   branch before it lands: one commit for each thing, no "fix the fix", no work in progress.
-- Commit messages say what changed and why, and name no tool.
+
+### Commit messages
+
+`fix: equal parts have the same colour in their small pictures`
+
+- Before writing a commit message, check `git log -20 --format=%s` for the wording and prefixes used here. Follow the
+  same rules for the final squash commit on `main`.
+- Write the subject in English as `prefix: short description`. Use a lowercase prefix, one space after the colon and
+  no full stop at the end. Describe what changed in plain words. Start with a lowercase word unless it is a proper name.
+- Use `feat:` for new behaviour, `fix:` for a correction, `perf:` for speed or memory, `docs:` for documentation,
+  `test:` for tests and `ci:` for automation. Use `site:` or `player:` for changes specific to those areas.
+- Explain why the change was needed. If the subject does not make that clear, leave a blank line and add a short
+  paragraph. Name no tool that made the change.
+- For a release, use exactly `release: <version>` with the version from `package.json`, for example
+  `release: 0.1.0-alpha.8`. Leave the leading `v` for the Git tag.
