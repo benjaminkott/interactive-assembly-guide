@@ -6,6 +6,10 @@ What changed for people who use the package, newest first. An alpha version can 
 
 - The model follows the pointer at once when you turn it, also on a slow computer, where it lagged far behind before. Turning
   also takes less work.
+- The model can be moved too: with the right or the middle mouse button, with Shift and the left one, with two fingers, or
+  with Shift and the arrow keys. `0` brings back the view of the step.
+- The ring that shows that the model has the focus is round at the corners and closed at the bottom. It appears for the
+  keyboard only, not after a click.
 
 ## 0.1.0-alpha.6
 

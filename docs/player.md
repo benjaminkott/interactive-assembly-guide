@@ -140,14 +140,15 @@ These modules need no browser and no three.js. With them you can check a guide o
   "Go on where you were". A QR code there opens the same place on a phone.
 - **End**: the parts come together and the finished product turns once.
 
-### Turn and zoom the model
+### Turn, move and zoom the model
 
 | input | on a page that scrolls | when the player fills the window |
 |---|---|---|
 | wheel | scrolls the page. With Ctrl or ⌘, or after a click on the model, it zooms | zooms |
+| mouse | the left button turns the model; the right or the middle one moves it, and so does the left one with Shift or Ctrl | the same |
 | one finger | sideways turns the model, up and down scrolls the page | turns the model |
-| two fingers | zoom | zoom |
-| keys, when the model has the focus | arrow keys turn it, `+` and `-` zoom, `0` or `Home` goes back to the view of the step | the same |
+| two fingers | move and zoom | the same |
+| keys, when the model has the focus | arrow keys turn it, with Shift they move it, `+` and `-` zoom, `0` or `Home` goes back to the view of the step | the same |
 
 ### Keys
 
@@ -161,7 +162,7 @@ These modules need no browser and no three.js. With them you can check a guide o
 | Home, End | in the list | first or last row |
 | Enter | in the list | goes to this step, chapter or question |
 | arrow keys, Home, End | on the slider | go through the movement |
-| arrow keys, `+` and `-`, `0` or Home | on the model | turn it, zoom, go back to the view of the step |
+| arrow keys, Shift + arrow keys, `+` and `-`, `0` or Home | on the model | turn it, move it, zoom, go back to the view of the step |
 
 ### Accessibility
 

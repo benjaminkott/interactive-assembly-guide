@@ -809,6 +809,12 @@ export class Stage {
     this.arrows.forget();
     this.stale = true;
   }
+  /** Moves the model across the picture, in shares of its height. */
+  shift(right: number, up: number): void {
+    this.framing.shift(right, up);
+    this.arrows.forget();
+    this.stale = true;
+  }
   /** Steps back or comes nearer until all of the step fills the picture; the reader's own turn stays. */
   gather(): void {
     this.framing.gather();

@@ -602,10 +602,13 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
       <bk-button size="sm" variant="ghost" @click=${() => this.give(null)}>Cancel</bk-button></bk-surface>`;
   }
 
+  /** Where the right button was pressed. */
+  private right: Px | null = null;
   private tapped: (Px & { part: string }) | null = null;
   /** Before the drawing's own listener: a grey copy is taken hold of, everything else turns the picture. */
   private press = (e: PointerEvent): void => {
     this.other = null;
+    this.right = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
     if (e.button || !(e.target instanceof HTMLCanvasElement) || !this.work || this.work.step === null) {
       return;
     }
@@ -909,6 +912,15 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     }
     e.preventDefault();
     const { clientX: x, clientY: y } = e;
+    // The same button moves the model: only one that is let go where it was pressed asks for the list.
+    if (e.buttons) {
+      const up = await new Promise<PointerEvent>((r) => addEventListener("pointerup", r, { once: true }));
+      if (Math.hypot(up.clientX - x, up.clientY - y) > 5) {
+        return;
+      }
+    } else if (e.button === 2 && this.right && Math.hypot(this.right.x - x, this.right.y - y) > 5) {
+      return;
+    }
     this.under = this.picture!.partsAt(x, y);
     await this.updateComplete;
     const menu = this.renderRoot.querySelector<HTMLElement>(".under");

@@ -575,8 +575,18 @@ test("a right click names everything under the pointer, and a part from another 
     return Date.now() - window.spot.since > 300 && [x, y];
   });
   const on = await spot.jsonValue();
-  await page.mouse.click(...on, { button: "right" });
   const menu = page.locator("guide-picture .under");
+  // The same button moves the model, and then nothing is asked for.
+  await page.mouse.move(...on);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(on[0] + 60, on[1] + 20, { steps: 4 });
+  await page.mouse.move(...on, { steps: 4 });
+  await page.mouse.move(on[0] + 12, on[1], { steps: 2 });
+  await page.mouse.up({ button: "right" });
+  await page.waitForTimeout(400);
+  assert.equal(await menu.isVisible(), false);
+  on[0] += 12;
+  await page.mouse.click(...on, { button: "right" });
   await menu.getByRole("menuitem").first().waitFor();
   await menu.locator('bk-menu-item[description="in this step"]').first().waitFor();
   await menu.getByRole("menuitem").last().click();

@@ -2461,7 +2461,7 @@ export class AssemblyGuide extends LitElement {
       : html`<div class="tools">${viewOf(this.listing, w, this.turnList)}${this.along}</div>`;
     return html`<section class="frame ${listing ? "listing" : ""}" style=${listing ? `--picture:${this.kept}px` : nothing} aria-label=${this.say(guide.title)} @focusout=${this.keepFocus}>
       ${this.switchFirst ? tools : nothing}
-      <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div>
+      <div class="stage" @pointermove=${this.hover} @pointerleave=${this.leave} @pointerdown=${this.press} @click=${this.tap}><div class="over">${written(step?.marks?.map((m) => this.say(m.text)))}<div class="hint" aria-hidden="true"></div></div><div class="tip" hidden></div><div class="ring"></div>
         ${asked ? waysToGo(asked, (x) => this.pictureOf(asked, x), this.viewsOf(asked.index).flat, this.tools) : nothing}
         ${
           this.bare

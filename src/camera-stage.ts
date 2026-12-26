@@ -1,5 +1,5 @@
 /** The camera: where it stands for a page, how it flies there, what the reader turns, and that words and buttons do not cover what matters. */
-import { Box3, MathUtils, type PerspectiveCamera, Raycaster, Sphere, Spherical, Vector2, Vector3 } from "three";
+import { Box3, MathUtils, MOUSE, type PerspectiveCamera, Raycaster, Sphere, Spherical, Vector2, Vector3 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ease, type Cue, Stand, type Timeline } from "./timeline.js";
 import type { View } from "./format.js";
@@ -95,9 +95,22 @@ export class CameraStage {
     camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(camera, canvas);
     this.controls.enableDamping = !calm;
-    this.controls.enablePan = false;
+    // The right and the middle button move it, the left one with Shift or Ctrl, and two fingers.
+    this.controls.mouseButtons.MIDDLE = MOUSE.PAN;
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button === 1) {
+        e.preventDefault(); // the browser would begin to scroll by itself
+      }
+    });
     this.controls.addEventListener("start", () => {
       this.fly = null;
+      if (this.middle) {
+        this.controls.cursor.copy(this.middle);
+        this.controls.maxTargetRadius = this.leash();
+        // The camera's angle spans the free part of the picture only, and the model is to stay under the pointer.
+        const { top, bottom } = this.room(this.aimed!.step);
+        this.controls.panSpeed = host.clientHeight / (host.clientHeight - top - bottom);
+      }
     });
     this.controls.addEventListener("change", () => stage.moved());
     this.controls.addEventListener("end", () => stage.released());
@@ -118,11 +131,17 @@ export class CameraStage {
   stop(): void {
     this.fly = null;
     const at = this.camera.position.clone();
+    const target = this.controls.target.clone();
     this.controls.enableDamping = false;
     this.controls.update(); // takes what is left of the swing at once
     this.controls.enableDamping = !this.calm;
     this.camera.position.copy(at);
-    this.camera.lookAt(this.controls.target);
+    this.controls.target.copy(target);
+    this.camera.lookAt(target);
+  }
+  /** How far the reader may move the picture away from where the page looks, so that the model is never lost. */
+  private leash(): number {
+    return Math.max(this.size, this.far / 3, this.controls.target.distanceTo(this.middle!));
   }
   /** Whether the reader's pointer, finger and wheel turn the picture. */
   turning(on: boolean): void {
@@ -290,6 +309,23 @@ export class CameraStage {
     at.radius = MathUtils.clamp(at.radius / nearer, own / 4, own * 2.5);
     this.camera.position.copy(back(new Vector3().setFromSpherical(at))).add(this.controls.target);
     this.camera.lookAt(this.controls.target);
+  }
+  /** Moves the model across the picture, in shares of its height: to the right and up. */
+  shift(right: number, up: number): void {
+    if (!this.middle) {
+      return;
+    }
+    this.fly = null;
+    const { target } = this.controls;
+    const most = this.leash();
+    const off = this.camera.position.clone().sub(target);
+    const tall = 2 * off.length() * Math.tan(MathUtils.degToRad(this.camera.fov / 2));
+    this.camera.updateMatrixWorld();
+    const [x, y] = [0, 1].map((i) => new Vector3().setFromMatrixColumn(this.camera.matrixWorld, i));
+    target.addScaledVector(x!, -right * tall).addScaledVector(y!, -up * tall);
+    target.sub(this.middle).clampLength(0, most).add(this.middle);
+    this.camera.position.copy(target).add(off);
+    this.camera.lookAt(target);
   }
   /** Back to the view the page has. */
   home(): void {
@@ -708,6 +744,7 @@ export class CameraStage {
     this.stage.light(room.min.z, whole);
     this.far = far;
     this.middle = middle.clone();
+    this.controls.maxTargetRadius = Infinity; // until the hand takes hold again
     return { middle, pos, changed };
   }
   /** Goes there. */
