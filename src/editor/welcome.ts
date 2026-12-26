@@ -62,7 +62,7 @@ export function header(app: GuideEditor) {
     return brand;
   }
   const { history, folder } = work;
-  const open = history.dirty || work.extra.length > 0;
+  const open = history.dirty || app.typed.waits || work.extra.length > 0;
   const state = open ? "Not saved" : folder.writes ? "Saved" : "No changes";
   return html`${brand}
     ${app.roomy ? roomy(app, state) : nothing}

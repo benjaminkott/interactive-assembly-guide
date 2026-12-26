@@ -35,26 +35,28 @@ const begin = async (el?: Element) => {
 };
 function field(app: GuideEditor, t: Thing, name: string | null) {
   const work = app.work!;
-  let left = false;
-  const keep = (e: Event) => {
-    if (left) {
-      return;
-    }
-    left = true;
-    const value = (e.target as HTMLInputElement).value.trim();
+  const typed = `name of ${t.parts.join(" ")}`;
+  const take = (typed: string) => {
+    const value = typed.trim();
     app.naming = null;
     if (value && value !== name) {
       app.does(nameThing(work.text, t, value, work.language));
     }
+    return null;
+  };
+  const type = (e: Event) => app.typed.keep(typed, (e.target as HTMLInputElement).value, take);
+  const keep = () => {
+    void app.typed.take(typed);
+    app.naming = null;
   };
   const key = (e: KeyboardEvent) => {
     if (e.key === "Enter") {
-      keep(e);
+      keep();
     } else if (e.key === "Escape") {
-      left = true;
+      app.typed.drop(typed);
       app.naming = null;
       e.stopPropagation();
     }
   };
-  return html`<bk-input-text size="sm" label="Name of these ${t.parts.length} parts" .value=${name ?? ""} ${ref(begin)} @keydown=${key} @change=${keep}></bk-input-text>`;
+  return html`<bk-input-text size="sm" label="Name of these ${t.parts.length} parts" ?data-typed=${!!app.typed.of(typed)} .value=${app.typed.of(typed)?.value ?? name ?? ""} ${ref(begin)} @input=${type} @keydown=${key} @change=${keep}></bk-input-text>`;
 }

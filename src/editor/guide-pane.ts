@@ -7,6 +7,7 @@ import { keptAll } from "./kept.js";
 import { listed } from "./shown.js";
 import { field, keptSection } from "./step-pane.js";
 import { picture } from "./steps-pane.js";
+import { leaves } from "./typed.js";
 import { rename } from "./words.js";
 
 /** The parts by the names the reader knows them by, with how many there are. */
@@ -31,16 +32,29 @@ export function guidePage(app: GuideEditor) {
   const { written } = work;
   const loose = work.loose;
   const name = (own: { id: string; name: string; count: number }) => {
-    const change = (e: Event) => {
-      const field = e.target as HTMLInputElement;
-      const value = field.value.trim();
-      if (!value || value === own.name) {
-        field.value = own.name;
-      } else {
+    const key = `name ${own.id}`;
+    const typed = app.typed.of(key);
+    const take = (typed: string) => {
+      const value = typed.trim();
+      if (value && value !== own.name) {
         app.does(rename(work.text, own.id, value, work.language, work.parts.keys()));
       }
+      return null;
     };
-    return html`<div class="name-row">${picture(app, own.id)}<bk-input-text size="sm" aria-label="Name of ${own.name}" .value=${live(own.name)} @change=${change}></bk-input-text><bk-text variant="small" muted>${own.count > 1 ? `× ${own.count}` : ""}</bk-text></div>`;
+    const type = (e: Event) => {
+      const { value } = e.target as HTMLInputElement;
+      if (value === own.name) {
+        app.typed.drop(key);
+      } else {
+        app.typed.keep(key, value, take);
+      }
+    };
+    const leave = (e: Event) => {
+      if (leaves(e)) {
+        void app.typed.take(key);
+      }
+    };
+    return html`<div class="name-row">${picture(app, own.id)}<bk-input-text size="sm" aria-label="Name of ${own.name}" ?data-typed=${!!typed} .value=${live(typed?.value ?? own.name)} @input=${type} @change=${() => void app.typed.take(key)} @focusout=${leave}></bk-input-text><bk-text variant="small" muted>${own.count > 1 ? `× ${own.count}` : ""}</bk-text></div>`;
   };
   return html`<bk-stack gap="6">
     <bk-text>This is the guide that your readers follow to build the product. Go through its steps: look at each one, correct it, and go to the next.</bk-text>

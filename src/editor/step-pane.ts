@@ -13,39 +13,64 @@ import { joinedSection } from "./joined-pane.js";
 import { remedyFor, type Remedy } from "./remedy.js";
 import { traySection } from "./tray-pane.js";
 import { partsSection } from "./way-pane.js";
+import { leaves } from "./typed.js";
 import { addPart, addStep, joinStep, moveStep, removeStep } from "./steps.js";
 import { remove, set, type Path } from "./text.js";
 import type { Work } from "./work.js";
 import { addNote, noteKind, noteText, removeNote, setKind, setNote, setText, setView, type Kind } from "./words.js";
 
-/** A field for a text of the guide. One that has to be there keeps its last words while it is empty. */
+interface Wants {
+  long?: boolean;
+  rows?: number;
+  needed?: boolean;
+  hint?: string;
+  /** Puts the words into the guide; without any, takes the text away. */
+  write?: (value: string) => string;
+  /** What else stands in the field. */
+  more?: unknown;
+}
+/**
+ * A field for a text of the guide, in the language that is worked on. Another language only shows through while there are
+ * no words in this one. The guide has every letter at once, but an emptied text goes only when somebody leaves the field;
+ * one that is needed gets its last words back.
+ */
 export function field(
   app: GuideEditor,
   path: Path,
   label: string,
   now: GuideText | undefined,
-  { long = false, needed = false, hint = "" } = {},
+  { long = false, rows = 2, needed = false, hint = "", write, more = nothing }: Wants = {},
 ) {
   const work = app.work!;
   const { language } = work;
-  const value = now === undefined ? "" : say(now, language);
+  const own = typeof now === "object" ? now[language] : now;
   const key = path.join(".");
+  const typed = app.typed.of(key);
+  const put = write ?? ((value: string) => setText(work.text, path, value, language));
+  const take = (value: string) => {
+    if (value.trim()) {
+      app.does(put(value), key);
+    } else if (!needed) {
+      app.does(put(""));
+    }
+    return null;
+  };
   const type = (e: Event) => {
-    const own = e.target as HTMLInputElement & { error: string };
-    own.error = needed && !own.value.trim() ? "Enter a text" : "";
-    if (!own.error) {
-      app.does(setText(work.text, path, own.value, language), key);
+    const { value } = e.target as HTMLInputElement;
+    const blank = !value.trim();
+    if (!blank && app.does(put(value), key)) {
+      app.typed.drop(key);
+    } else {
+      app.typed.keep(key, value, take, needed && blank ? "Enter a text" : "");
     }
   };
   const leave = (e: Event) => {
-    const own = e.target as HTMLInputElement & { error: string };
-    if (own.error) {
-      own.error = "";
-      own.value = value;
+    if (leaves(e)) {
+      void app.typed.take(key);
+      work.history.settle();
     }
-    work.history.settle();
   };
-  return html`<bk-input-text label=${label} hint=${hint} ?multiline=${long} ?autogrow=${long} rows=${long ? 2 : nothing} .value=${live(value)} @input=${type} @change=${leave}></bk-input-text>`;
+  return html`<bk-input-text label=${label} hint=${hint} placeholder=${own === undefined && now ? say(now, language) : nothing} ?multiline=${long} ?autogrow=${long} rows=${long ? rows : nothing} ?data-typed=${!!typed} .value=${live(typed?.value ?? own ?? "")} .error=${typed?.error ?? ""} @input=${type} @focusout=${leave}>${more}</bk-input-text>`;
 }
 
 export function keptSection(app: GuideEditor, all: Kept[]) {
@@ -160,22 +185,12 @@ function notes(app: GuideEditor) {
   return html`<bk-stack gap="3" class="notes">
     ${all.map((n, i) => {
       const kind = noteKind(n);
-      const type = (e: Event) => {
-        const { value } = e.target as HTMLInputElement;
-        if (value.trim()) {
-          app.does(setNote(work.text, step, i, value, work.language), `note ${step} ${i}`);
-        }
-      };
-      const leave = (e: Event) => {
-        if (!(e.target as HTMLInputElement).value.trim()) {
-          app.does(removeNote(work.text, step, i));
-        }
-        work.history.settle();
-      };
-      return html`<bk-input-text label=${names[kind]} multiline autogrow rows="1" .value=${live(say(noteText(n), work.language))} @input=${type} @change=${leave}>
-        <bk-menu slot="label-end" placement="bottom-end"><bk-button slot="trigger" size="sm" variant="ghost" icon="more-horiz" label="Change the ${names[kind].toLowerCase()}"></bk-button>
+      const path = ["steps", step, "notes", i];
+      const more = html`<bk-menu slot="label-end" placement="bottom-end"><bk-button slot="trigger" size="sm" variant="ghost" icon="more-horiz" label="Change the ${names[kind].toLowerCase()}"></bk-button>
           ${(["tip", "warning", "plain"] as const).map((k) => html`<bk-menu-item type="radio" name="kind" ?checked=${k === kind} @click=${afterwards(() => app.does(setKind(work.text, step, i, k)))}>${names[k]}</bk-menu-item>`)}
-          <bk-menu-divider></bk-menu-divider><bk-menu-item icon="delete" tone="danger" @click=${afterwards(() => app.does(removeNote(work.text, step, i)))}>Delete</bk-menu-item></bk-menu></bk-input-text>`;
+          <bk-menu-divider></bk-menu-divider><bk-menu-item icon="delete" tone="danger" @click=${afterwards(() => app.does(removeNote(work.text, step, i)))}>Delete</bk-menu-item></bk-menu>`;
+      const write = (value: string) => setNote(work.text, step, i, value, work.language);
+      return field(app, path, names[kind], noteText(n), { long: true, rows: 1, write, more });
     })}
     <bk-cluster gap="2"><bk-button size="sm" variant="ghost" flush="start" icon="lightbulb" @click=${() => void add("tip")}>Add a tip</bk-button><bk-button size="sm" variant="ghost" icon="warning" @click=${() => void add("warning")}>Add a warning</bk-button></bk-cluster></bk-stack>`;
 }

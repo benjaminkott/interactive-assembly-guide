@@ -16,6 +16,8 @@ import { endOf } from "./joined.js";
 import { Keeper } from "./keeper.js";
 import type { GuidePicture } from "./picture.js";
 import { preview } from "./preview.js";
+import { jsonKey, refused } from "./json-pane.js";
+import { Typed } from "./typed.js";
 import { stepPane } from "./step-pane.js";
 import { stepsPane } from "./steps-pane.js";
 import type { Path } from "./text.js";
@@ -44,7 +46,6 @@ export class GuideEditor extends LitElement {
     problem: { state: true },
     tab: { state: true },
     follow: { state: true },
-    json: { state: true },
     seen: { state: true },
     notes: { state: true },
     adding: { state: true },
@@ -60,8 +61,6 @@ export class GuideEditor extends LitElement {
   declare tab: "step" | "json";
   /** Whether the equal parts of a move go the same way as the one that is worked on. */
   declare follow: boolean;
-  /** What somebody has typed into guide.json and cannot be taken over yet. */
-  declare json: { text: string; error: string } | null;
   /** The reader's view is open. */
   declare seen: boolean;
   /** What the draft has to say about itself. */
@@ -75,6 +74,10 @@ export class GuideEditor extends LitElement {
   /** The joined parts that get a name now, by their first part. */
   declare naming: string | null;
   keeper: Keeper | null = null;
+  /** What is typed into the fields and not in the guide yet. */
+  readonly typed = new Typed(() => this.requestUpdate());
+  /** The place in guide.json that was seen last. */
+  private left = "";
   /** The lines to be marked in guide.json. */
   spot: Path | null = null;
   private wide = matchMedia(ROOM);
@@ -88,7 +91,6 @@ export class GuideEditor extends LitElement {
     this.problem = null;
     this.tab = "step";
     this.follow = true;
-    this.json = null;
     this.seen = false;
     this.notes = [];
     this.adding = false;
@@ -105,7 +107,7 @@ export class GuideEditor extends LitElement {
     const redraw = () => this.requestUpdate();
     const look = () => void this.look();
     const leave = (e: BeforeUnloadEvent) => {
-      if (this.work?.history.dirty) {
+      if (this.unsaved) {
         e.preventDefault();
       }
     };
@@ -115,9 +117,9 @@ export class GuideEditor extends LitElement {
     addEventListener("focus", look);
     addEventListener("beforeunload", leave);
     this.ends = [
-      onShortcut("undo", () => this.typing() || void this.work?.undo()),
-      onShortcut("redo", () => this.typing() || void this.work?.redo()),
-      onShortcut("redo-too", () => this.typing() || void this.work?.redo()),
+      onShortcut("undo", () => (this.typing() ? false : void this.work?.undo())),
+      onShortcut("redo", () => (this.typing() ? false : void this.work?.redo())),
+      onShortcut("redo-too", () => (this.typing() ? false : void this.work?.redo())),
       onShortcut("save", () => void this.save()),
       onShortcut("escape", () => this.picture?.escape() ?? false),
       () => clearInterval(every),
@@ -138,9 +140,9 @@ export class GuideEditor extends LitElement {
       end();
     }
   }
-  /** In the text of guide.json the keys for undo are the field's own, until what is typed there is taken over. */
-  private typing(): false | undefined {
-    return document.activeElement?.matches(".json") ? false : undefined;
+  /** The keys for undo are the field's own in guide.json, and wherever something is typed that the guide does not have yet. */
+  private typing(): boolean {
+    return !!document.activeElement?.matches(".json, [data-typed]");
   }
   /** Whether the three panes have room. */
   get roomy(): boolean {
@@ -183,7 +185,8 @@ export class GuideEditor extends LitElement {
     this.work = work;
     this.keeper = new Keeper(work);
     this.tab = "step";
-    this.json = this.spot = this.hint = null;
+    this.typed.clear();
+    this.spot = this.hint = null;
     for (const type of ["change", "go", "pick", "node", "saved", "doubts"]) {
       work.addEventListener(type, () => this.requestUpdate());
     }
@@ -192,20 +195,35 @@ export class GuideEditor extends LitElement {
       work.addEventListener(type, () => (this.hint = null));
     }
     work.addEventListener("go", () => {
-      this.json = this.naming = null;
+      this.naming = null;
       this.list = false;
+      void this.settle();
       // Another step begins at its top.
       void this.updateComplete.then(() => this.querySelector("bk-panel > bk-stack")?.scrollIntoView());
     });
     work.addEventListener("change", () => remember(work));
   }
+  /** Another step is looked at: the guide takes over what is typed. What it cannot take is said, and waits. */
+  private async settle(): Promise<void> {
+    const { left } = this;
+    await this.typed.takeAll(false);
+    if (left !== jsonKey(this.work!) && this.typed.of(left)?.error) {
+      toast(
+        `The editor cannot read what you typed in guide.json for ${refused(this, left)}. It waits there until you correct or discard it.`,
+        { tone: "warning" },
+      );
+    }
+  }
+  private get unsaved(): boolean {
+    return !!this.work && (this.work.history.dirty || this.typed.waits);
+  }
   /** Asks before changes are lost that are in no file. */
   async leave(): Promise<boolean> {
     return (
-      !this.work?.history.dirty ||
+      !this.unsaved ||
       (await confirmDialog({
         heading: "Leave without saving?",
-        message: `Your changes to “${this.work.folder.name}” are not saved.`,
+        message: `Your changes to “${this.work!.folder.name}” are not saved.`,
         confirmLabel: "Leave without saving",
         danger: true,
       }))
@@ -238,7 +256,16 @@ export class GuideEditor extends LitElement {
     if (!keeper || !work) {
       return;
     }
-    (document.activeElement as HTMLElement | null)?.dispatchEvent(new Event("commit"));
+    if (!(await this.typed.takeAll())) {
+      toast(
+        `The editor cannot read what you typed in guide.json for ${refused(this)}. Correct or discard it, then save again.`,
+        {
+          tone: "danger",
+          heading: "Not saved",
+        },
+      );
+      return;
+    }
     if (!work.history.dirty && !work.extra.length) {
       return;
     }
@@ -336,8 +363,8 @@ export class GuideEditor extends LitElement {
   /** Shows where something stands in the text. */
   async show(path: Path): Promise<void> {
     this.tab = "json";
-    this.spot = path;
-    this.json = null;
+    // Its places are not known in a text that is only typed.
+    this.spot = this.typed.of(jsonKey(this.work!)) ? null : path;
     this.requestUpdate();
   }
   /** On to the next step. That finishes this one, as long as nothing in it waits to be joined. */
@@ -365,6 +392,7 @@ export class GuideEditor extends LitElement {
   protected override updated(): void {
     const { work } = this;
     document.title = work ? `${work.history.dirty ? "• " : ""}${work.folder.name} · Guide editor` : "Guide editor";
+    this.left = work ? jsonKey(work) : "";
     if (this.tab === "json" && this.spot) {
       this.mark();
     }

@@ -6,6 +6,10 @@ What changed for people who use the package, newest first. An alpha version can 
 
 - Mirrored parts of a GLB or 3MF are no longer drawn inside out. A GLB that keeps its positions between other values or as whole
   numbers (`KHR_mesh_quantization`) is drawn in its true shape, size and place.
+- Editor: what you type stays in its field until the guide has it. A text in two languages no longer jumps to the other one when you
+  empty it, and no letters vanish from names or guide.json while the page is drawn again. “Undo” in a name is the field's own.
+- Editor: “Save” first takes over what you typed in guide.json. Text that cannot be read is not called saved, and it waits in its step
+  while you look at another one. Windows line ends stay as they are.
 - A part that bends rolls round at an even pace. It no longer starts slowly and rushes through the middle.
 - A band that closes to a ring keeps its shape at both ends. Points beside the joint went with the wrong end and were pulled out of
   the band.

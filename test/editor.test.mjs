@@ -863,6 +863,166 @@ test("the text can be changed by hand; what cannot be read is said and waits", a
   await done(page);
 });
 
+/** The shelf hook in English and German, laid out as a person would. */
+const spoken = (eol = "\n") => {
+  const guide = valueOf(textOf("shelf-hook"));
+  guide.title = { en: "Shelf hook", de: "Haken" };
+  guide.steps.forEach((s, i) => {
+    s.title = { en: `Step ${i + 1}`, de: `Schritt ${i + 1}` };
+    s.text = { en: "Screw it on.", de: "Schraube es fest." };
+  });
+  return JSON.stringify(guide, null, 2).replaceAll("\n", eol);
+};
+/** A redraw as it comes when the hints are ready or a small picture is drawn. */
+const redraw = (page) =>
+  page.evaluate(async () => {
+    const editor = document.querySelector("guide-editor");
+    editor.requestUpdate();
+    await editor.updateComplete;
+  });
+/** Until the file is as it should be. */
+async function filed(page, right) {
+  const end = Date.now() + 10000;
+  while (!right(await inFile(page))) {
+    assert.ok(Date.now() < end, "the file was not written");
+    await page.waitForTimeout(50);
+  }
+}
+const showText = (page) => page.getByRole("radio", { name: "guide.json" }).click();
+const state = (page, name) => page.locator("bk-shell-app .file", { hasText: name }).waitFor();
+
+test("a text in two languages is written anew in one of them, and the other never gets into the field", async () => {
+  const page = await open();
+  await folder(page, "hook", HOOK(spoken()));
+  await row(page, 1).click();
+  const field = page.getByLabel("Instruction", { exact: true });
+  await field.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await redraw(page);
+  assert.equal(await field.inputValue(), "");
+  await page.keyboard.type("New");
+  assert.equal(await field.inputValue(), "New");
+  assert.deepEqual((await steps(page))[0].text, { en: "New", de: "Schraube es fest." });
+  // Emptied by mistake: the words come back, and nothing else is undone.
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+z");
+  assert.equal(await field.inputValue(), "New");
+  assert.equal((await steps(page))[0].text.en, "New");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  assert.equal((await steps(page))[0].text.en, "New");
+  await field.blur();
+  assert.deepEqual((await steps(page))[0].text, { de: "Schraube es fest." });
+  await redraw(page);
+  assert.equal(await field.inputValue(), "");
+  assert.equal(await field.getAttribute("placeholder"), "Schraube es fest.");
+  await done(page);
+});
+
+test("a redraw takes no letters from a name or from guide.json, and undo in a name is the field's own", async () => {
+  const page = await open();
+  await folder(page, "hook", HOOK(spoken()));
+  const title = page.getByLabel("Title", { exact: true });
+  await title.fill("Changed before");
+  await title.blur();
+  const name = page.getByRole("textbox", { name: /^Name of / }).first();
+  const was = await name.inputValue();
+  await name.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" on");
+  await redraw(page);
+  await page.keyboard.type("e");
+  assert.equal(await name.inputValue(), `${was} one`);
+  await page.keyboard.press("Control+z");
+  assert.equal(valueOf(await text(page)).title.en, "Changed before");
+  await name.fill(`${was} two`);
+  await name.press("Enter");
+  await page.locator(`bk-input-text[aria-label="Name of ${was} two"]`).waitFor();
+  assert.match(await text(page), new RegExp(`${was} two`));
+
+  await row(page, 1).click();
+  await showText(page);
+  const json = page.locator(".json textarea");
+  const old = await json.inputValue();
+  const at = old.indexOf("Screw it on.");
+  await json.focus();
+  await json.evaluate((own, at) => own.setSelectionRange(at, at), at);
+  await page.keyboard.type("Now ");
+  await redraw(page);
+  await page.keyboard.type("go: ");
+  assert.equal(await json.inputValue(), old.replace("Screw it on.", "Now go: Screw it on."));
+  await json.blur();
+  await page.waitForFunction(() => /Now go: Screw/.test(document.querySelector("guide-editor").work.text));
+  await done(page);
+});
+
+test("saving takes over what is typed in guide.json first; what cannot be read is not called saved", async () => {
+  const page = await open();
+  await folder(page, "hook", HOOK(spoken()));
+  await row(page, 1).click();
+  await showText(page);
+  const json = page.locator(".json textarea");
+  const old = await json.inputValue();
+  await json.fill(old.replace("Screw it on.", "By hand."));
+  await state(page, "Not saved");
+  await page.keyboard.press("Control+s");
+  await filed(page, (t) => t.includes("By hand."));
+  await state(page, "· Saved");
+  // Back to what the field had at first: the browser itself does not call that a change.
+  await json.fill(old);
+  await json.blur();
+  await page.waitForFunction(() => !/By hand\./.test(document.querySelector("guide-editor").work.text));
+  await page.keyboard.press("Control+s");
+  await filed(page, (t) => !t.includes("By hand."));
+  const file = await inFile(page);
+  await json.fill(old.replace("{", "{ nonsense"));
+  await page.keyboard.press("Control+s");
+  await page.locator("bk-toast", { hasText: "Not saved" }).waitFor();
+  await state(page, "Not saved");
+  assert.equal(await inFile(page), file);
+  await done(page);
+});
+
+test("a text of guide.json that cannot be read is said and waits, also while another step is looked at", async () => {
+  const page = await open();
+  await folder(page, "hook", HOOK(spoken()));
+  await row(page, 1).click();
+  await showText(page);
+  const json = page.locator(".json textarea");
+  const wrong = (await json.inputValue()).replace("Screw it on.", "A long edit.").replace(/\}$/, "");
+  await json.fill(wrong);
+  await row(page, 2).click();
+  await heading(page, "Step 2 of 2").waitFor();
+  await page.locator("bk-toast", { hasText: "step 1" }).waitFor();
+  assert.doesNotMatch(await json.inputValue(), /A long edit/);
+  await state(page, "Not saved");
+  await row(page, 1).click();
+  await heading(page, "Step 1 of 2").waitFor();
+  assert.equal(await json.inputValue(), wrong);
+  await button(page, "Discard this change").waitFor();
+  await json.fill(`${wrong}}`);
+  await json.blur();
+  await page.waitForFunction(() => /A long edit/.test(document.querySelector("guide-editor").work.text));
+  await button(page, "Discard this change").waitFor({ state: "hidden" });
+  await done(page);
+});
+
+test("a word changed in guide.json leaves the line ends of the file as they are", async () => {
+  const page = await open();
+  const own = spoken("\r\n");
+  await folder(page, "hook", HOOK(own));
+  await row(page, 1).click();
+  await showText(page);
+  const json = page.locator(".json textarea");
+  await json.fill((await json.inputValue()).replace("Screw it on.", "By hand."));
+  await json.blur();
+  await page.waitForFunction(() => /By hand/.test(document.querySelector("guide-editor").work.text));
+  assert.equal(await text(page), own.replace("Screw it on.", "By hand."));
+  await done(page);
+});
+
 test("in a window of middle width the steps and the step take turns beside the picture", async () => {
   const page = await open("?example=shelf-hook", { width: 800, height: 700 });
   await ready(page);
