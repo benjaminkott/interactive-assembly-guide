@@ -7,7 +7,7 @@ import { missing, type Folder } from "./folder.js";
 import type { First } from "./first.js";
 import { History, type Edit } from "./history.js";
 import { inStep, type Member } from "./moves.js";
-import { canChange, routeOf } from "./route.js";
+import { canChange, fixedNode, routeOf } from "./route.js";
 import { Room } from "./room.js";
 import { languageOf, membersIn, nameIn, shownOf, sightFor, type Shown, type Sight } from "./shown.js";
 import { valueOf } from "./text.js";
@@ -142,7 +142,7 @@ export class Work extends EventTarget {
     try {
       const shown = shownOf(valueOf(text), this.shown.sight);
       const at = shown.from.indexOf(step);
-      return at < 0 ? [] : doubtsAt(shown, this.planned(shown).timeline, this.room, at);
+      return at < 0 ? [] : doubtsOf(shown, this.planned(shown), this.room, at);
     } catch {
       return null;
     }
@@ -283,7 +283,8 @@ export class Work extends EventTarget {
     if (this.node !== null) {
       // A stop may be gone, or the movement is now one that the editor only shows.
       const own = this.member && routeOf(this.member.track);
-      this.node = own && canChange(own) ? Math.min(this.node, own.nodes.length - 2) : null;
+      const least = own && canChange(own) && fixedNode(this.member!, own) === 0 ? 1 : 0;
+      this.node = own && canChange(own) ? Math.max(least, Math.min(this.node, own.nodes.length - 2 + least)) : null;
     }
     this.look();
     this.tell("change");
@@ -324,7 +325,7 @@ export class Work extends EventTarget {
       }
       const end = performance.now() + 8;
       while (i < shown.from.length && performance.now() < end) {
-        this.doubts.set(this.history.ids[shown.from[i]!]!, doubtsAt(shown, plan.timeline, this.room, i));
+        this.doubts.set(this.history.ids[shown.from[i]!]!, doubtsOf(shown, plan, this.room, i));
         i++;
       }
       if (i < shown.from.length) {
@@ -338,6 +339,8 @@ export class Work extends EventTarget {
   }
 }
 
+const doubtsOf = (shown: Shown, { timeline, cuts }: Planned, room: Room, i: number): Doubt[] =>
+  doubtsAt(shown, timeline, room, i, cuts);
 const reader =
   (folder: Folder, extra: First["extra"]) =>
   async (file: string): Promise<Uint8Array> => {

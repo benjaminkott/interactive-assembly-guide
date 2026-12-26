@@ -1,5 +1,6 @@
 /** What the person should look at: whether every step can be done as the picture shows it, found from the shapes and the order. */
 import { Matrix4, type Box3 } from "three";
+import type { Cuts } from "../cut.js";
 import { last, type StepPlan, type Timeline } from "../timeline.js";
 import { wayOf, type V } from "./moves.js";
 import { isHome, type Room } from "./room.js";
@@ -8,14 +9,14 @@ import { listed, nameIn, type Shown } from "./shown.js";
 export interface Doubt {
   /** The step in the file. */
   step: number;
-  kind: "blocked" | "floats" | "appears" | "jumps";
+  kind: "blocked" | "floats" | "appears" | "jumps" | "apart";
   /** What is wrong, in one line. */
   text: string;
   /** The parts it is about. */
   parts: string[];
   /** What moves there, by its name in the guide. */
   what?: string;
-  /** Other parts that say why: what is in the way, or what would hold the part. */
+  /** Other parts that say why: what is in the way, what would hold the part, or what it is cut off from. */
   by: string[];
   /** Where in the picture it goes wrong. */
   at?: V;
@@ -47,7 +48,7 @@ export function around(timeline: Timeline, plan: StepPlan, step: number, run: nu
 }
 
 /** The doubts about one step of the picture; asked step by step, because looking at the shapes takes a moment. */
-export function doubtsAt(shown: Shown, timeline: Timeline, room: Room, i: number): Doubt[] {
+export function doubtsAt(shown: Shown, timeline: Timeline, room: Room, i: number, cuts?: Cuts): Doubt[] {
   const { guide } = shown;
   const plan = timeline.steps[i]!;
   const step = shown.from[i]!;
@@ -125,6 +126,20 @@ export function doubtsAt(shown: Shown, timeline: Timeline, room: Room, i: number
   if (jumps.length) {
     const text = `${names(jumps)} ${jumps.length > 1 ? "are" : "is"} in place already and ${jumps.length > 1 ? "come" : "comes"} in again.`;
     out.push({ step, kind: "jumps", text, parts: jumps, by: [] });
+  }
+
+  // What is cut off and what stays are one sheet until then, if a group holds them.
+  for (const [run, { off, stays }] of cuts?.of(i) ?? []) {
+    if (!timeline.sheet(run)) {
+      out.push({
+        step,
+        kind: "apart",
+        text: "The sheet is in parts before the cut.",
+        parts: [...off],
+        what: run.move.what!,
+        by: [...stays],
+      });
+    }
   }
   return out;
 }

@@ -21,6 +21,7 @@ import {
   axisAfter,
   canChange,
   changeRoute,
+  fixedNode,
   matrixAt,
   matrixBetween,
   moveNode,
@@ -103,6 +104,10 @@ export class Handles {
     const { member } = this;
     const own = member?.what ? routeOf(member.track) : null;
     return own && canChange(own) ? own : null;
+  }
+  /** The node that has no handle, because it is the part's place in the product. */
+  fixed(r: Route): number {
+    return this.member ? fixedNode(this.member, r) : r.nodes.length - 1;
   }
   get held(): boolean {
     return this.hold !== null;
@@ -225,7 +230,7 @@ export class Handles {
   /** What a key does to a node; false where it does nothing. */
   key(e: KeyboardEvent, i: number): boolean {
     const r = this.route;
-    if (!r || e.ctrlKey || e.metaKey || e.altKey || i === r.nodes.length - 1) {
+    if (!r || e.ctrlKey || e.metaKey || e.altKey || i === this.fixed(r)) {
       return false;
     }
     const far = e.shiftKey ? this.step / 10 : this.step;
@@ -247,7 +252,7 @@ export class Handles {
       this.write(this.by(r, i, d.multiplyScalar(far)), name);
     } else if (/^[rt]$/i.test(e.key)) {
       this.turn(i, /t/i.test(e.key), e.shiftKey ? 5 : 90, name);
-    } else if (e.key === "Delete" && i > 0) {
+    } else if (e.key === "Delete" && i > 0 && i < r.nodes.length - 1) {
       this.remove(i);
     } else {
       return false;
@@ -258,7 +263,7 @@ export class Handles {
   // ── The hand ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
   take(e: PointerEvent, node: number, kind: Hold["kind"]): void {
-    if (e.button || !this.route || node === this.route.nodes.length - 1) {
+    if (e.button || !this.route || node === this.fixed(this.route)) {
       return;
     }
     e.preventDefault();
@@ -380,7 +385,10 @@ export class Handles {
     if (key !== this.ghosted) {
       this.ghosted = key;
       this.clear(stage);
-      for (let i = 0; r && i < r.nodes.length - 1; i++) {
+      for (let i = 0; r && i < r.nodes.length; i++) {
+        if (i === this.fixed(r)) {
+          continue;
+        }
         for (const n of parts) {
           const geometry = this.view.work().parts.get(n)!.geometry;
           const mesh = new Mesh(geometry, this.faces[Number(i === this.view.work().node)]!);
@@ -460,6 +468,7 @@ export class Handles {
     const { frame, middle } = this;
     const now = this.view.work().node;
     const last = r.nodes.length - 1;
+    const fixed = this.fixed(r);
     const d = (all: Px[]) => `M${all.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}`;
     const at = r.nodes.map((_, i) => spot(this.spot(r, i)));
     /** Points along a stretch: a part that turns about a line beside it goes round. */
@@ -470,7 +479,7 @@ export class Handles {
       return Array.from({ length: n }, (_, k) => along(i, k / n));
     });
     way.push(at[last]!);
-    if (on && now !== null && now < last) {
+    if (on && now !== null && now !== fixed) {
       // Where above the floor it is.
       const own = this.spot(r, now);
       const foot = spot(own.clone().setZ(this.floor()));
@@ -483,32 +492,35 @@ export class Handles {
     if (!on) {
       return { lines, buttons };
     }
-    if (now !== null && now < last) {
+    if (now !== null && now !== fixed) {
       this.rings(r, now, spot, inside, lines, buttons);
     }
     r.nodes.forEach((_, i) => {
       const name = nameOfNode(r, i);
-      if (i === last) {
-        buttons.push(html`<span class="node end" style=${inside({ x: at[i]!.x, y: at[i]!.y + 28 })}>End</span>`);
-        return;
+      if (i < last) {
+        const words = turnWords(r, i);
+        const [a, b] = [at[i]!, at[i + 1]!];
+        const mid = along(i, 0.5);
+        const far = Math.hypot(a.x - b.x, a.y - b.y);
+        if (words) {
+          buttons.push(
+            html`<span class="turns" style=${inside(mid, 60)}><bk-icon name="rotate-right"></bk-icon>${words[0]!.toUpperCase()}${words.slice(1)}</span>`,
+          );
+        }
+        if (far > 64 && !r.screws.has(i)) {
+          buttons.push(
+            html`<button type="button" class="plus" style=${inside(words ? along(i, 0.8) : mid)} aria-label="Add a stop after ${name.toLowerCase()}" title="Add a stop" @click=${() => this.add(i)}><bk-icon name="add"></bk-icon></button>`,
+          );
+        }
       }
-      const words = turnWords(r, i);
-      const [a, b] = [at[i]!, at[i + 1]!];
-      const mid = along(i, 0.5);
-      const far = Math.hypot(a.x - b.x, a.y - b.y);
-      if (words) {
+      if (i === fixed) {
+        buttons.push(html`<span class="node end" style=${inside({ x: at[i]!.x, y: at[i]!.y + 28 })}>${name}</span>`);
+      } else {
+        const kind = i === 0 || i === last ? "start" : "stop";
         buttons.push(
-          html`<span class="turns" style=${inside(mid, 60)}><bk-icon name="rotate-right"></bk-icon>${words[0]!.toUpperCase()}${words.slice(1)}</span>`,
+          html`<button type="button" class="node ${kind}" data-node=${i} style=${inside(at[i]!)} aria-pressed=${now === i} aria-label=${name} aria-description="Arrow keys move the part. Page up and Page down change its height. R turns it. T turns it over." @pointerdown=${(e: PointerEvent) => this.press(e, i)} @click=${() => this.view.work().open(i)} @keydown=${(e: KeyboardEvent) => this.typed(e, i)} @blur=${() => this.view.work().history.settle()}>${kind === "stop" ? i : name}</button>`,
         );
       }
-      if (far > 64 && !r.screws.has(i)) {
-        buttons.push(
-          html`<button type="button" class="plus" style=${inside(words ? along(i, 0.8) : mid)} aria-label="Add a stop after ${name.toLowerCase()}" title="Add a stop" @click=${() => this.add(i)}><bk-icon name="add"></bk-icon></button>`,
-        );
-      }
-      buttons.push(
-        html`<button type="button" class="node ${i ? "stop" : "start"}" data-node=${i} style=${inside(a)} aria-pressed=${now === i} aria-label=${name} aria-description="Arrow keys move the part. Page up and Page down change its height. R turns it. T turns it over." @pointerdown=${(e: PointerEvent) => this.press(e, i)} @click=${() => this.view.work().open(i)} @keydown=${(e: KeyboardEvent) => this.typed(e, i)} @blur=${() => this.view.work().history.settle()}>${i || "Start"}</button>`,
-      );
     });
     return { lines, buttons };
   }

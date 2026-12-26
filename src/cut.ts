@@ -128,66 +128,73 @@ export class Cuts {
             stays: new Set(rest.filter(goesOn)),
           };
     }
-    const beside = faces(rest.map(solid), null);
-    let best: Cut | null = null;
-    let most = 0;
-    for (const side of planes(faces([...off].map(solid), null))) {
-      const level = beside.filter((f) => f.n.dot(side.n) > 0.9995 && Math.abs(f.n.dot(f.a) - side.d) < 0.03);
-      if (!level.length) {
-        continue;
-      }
-      const [u, v] = across(side.n);
-      const other = tiles(level, u, v);
-      const stays = new Set<string>();
-      const edges = outline(tiles(side.own, u, v)).flatMap(({ a, b, inward: [x, y] }): [Flat, Flat][] => {
-        const at = (s: number): Flat => [a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])];
-        for (const gap of BESIDE) {
-          const p: Flat = [a[0] - gap * x, a[1] - gap * y];
-          const q: Flat = [b[0] - gap * x, b[1] - gap * y];
-          const out: [number, number][] = [];
-          const on = other.flatMap((t) => {
-            const s = within(p, q, t);
-            return s ? [{ s, part: t.f.part }] : [];
-          });
-          for (const [from, to] of on.map((o) => o.s).sort((m, n) => m[0] - n[0])) {
-            const before = out.at(-1);
-            if (before && from <= before[1] + 1e-3) {
-              before[1] = Math.max(before[1], to);
-            } else {
-              out.push([from, to]);
-            }
-          }
-          // At a corner the edge that is looked along beside this one ends a little too early or too late.
-          const near = (2 * gap) / Math.hypot(b[0] - a[0], b[1] - a[1]);
-          const own = out
-            .map(([from, to]): [number, number] => [from < near ? 0 : from, to > 1 - near ? 1 : to])
-            .filter(([from, to]) => to - from > near || to - from === 1);
-          if (own.length) {
-            for (const { part } of on) {
-              stays.add(part);
-            }
-            return own.map(([from, to]) => [at(from), at(to)]);
+    const edge = sharedEdge([...off].map(solid), rest.map(solid), { eye, up, right });
+    return edge
+      ? { ...edge, off }
+      : `no flat side of "${run.move.what}" goes on in another part, 0.5 mm away at most; let them touch, or say where with cut.line`;
+  }
+}
+
+/** The edge at which one flat side goes on in other parts, on the side of the sheet that is seen best; null where there is none. */
+export function sharedEdge(
+  off: Solid[],
+  rest: Solid[],
+  { eye, up, right }: ReturnType<typeof looking>,
+): Omit<Cut, "off"> | null {
+  const beside = faces(rest, null);
+  let best: Omit<Cut, "off"> | null = null;
+  let most = 0;
+  for (const side of planes(faces(off, null))) {
+    const level = beside.filter((f) => f.n.dot(side.n) > 0.9995 && Math.abs(f.n.dot(f.a) - side.d) < 0.03);
+    if (!level.length) {
+      continue;
+    }
+    const [u, v] = across(side.n);
+    const other = tiles(level, u, v);
+    const stays = new Set<string>();
+    const edges = outline(tiles(side.own, u, v)).flatMap(({ a, b, inward: [x, y] }): [Flat, Flat][] => {
+      const at = (s: number): Flat => [a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])];
+      for (const gap of BESIDE) {
+        const p: Flat = [a[0] - gap * x, a[1] - gap * y];
+        const q: Flat = [b[0] - gap * x, b[1] - gap * y];
+        const out: [number, number][] = [];
+        const on = other.flatMap((t) => {
+          const s = within(p, q, t);
+          return s ? [{ s, part: t.f.part }] : [];
+        });
+        for (const [from, to] of on.map((o) => o.s).sort((m, n) => m[0] - n[0])) {
+          const before = out.at(-1);
+          if (before && from <= before[1] + 1e-3) {
+            before[1] = Math.max(before[1], to);
+          } else {
+            out.push([from, to]);
           }
         }
-        return [];
-      });
-      const long = edges.reduce((sum, [a, b]) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
-      const worth = long * Math.max(0.02, side.n.dot(eye));
-      if (worth > most) {
-        most = worth;
-        const lines = chains(edges).map((line) =>
-          line.map(([x, y]) =>
-            new Vector3().addScaledVector(u, x).addScaledVector(v, y).addScaledVector(side.n, side.d),
-          ),
-        );
-        best = { lines: lines.map((l) => begun(l, up, right)), normal: side.n.clone(), off, stays };
+        // At a corner the edge that is looked along beside this one ends a little too early or too late.
+        const near = (2 * gap) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const own = out
+          .map(([from, to]): [number, number] => [from < near ? 0 : from, to > 1 - near ? 1 : to])
+          .filter(([from, to]) => to - from > near || to - from === 1);
+        if (own.length) {
+          for (const { part } of on) {
+            stays.add(part);
+          }
+          return own.map(([from, to]) => [at(from), at(to)]);
+        }
       }
+      return [];
+    });
+    const long = edges.reduce((sum, [a, b]) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+    const worth = long * Math.max(0.02, side.n.dot(eye));
+    if (worth > most) {
+      most = worth;
+      const lines = chains(edges).map((line) =>
+        line.map(([x, y]) => new Vector3().addScaledVector(u, x).addScaledVector(v, y).addScaledVector(side.n, side.d)),
+      );
+      best = { lines: lines.map((l) => begun(l, up, right)), normal: side.n.clone(), stays };
     }
-    return (
-      best ??
-      `no flat side of "${run.move.what}" goes on in another part, 0.5 mm away at most; let them touch, or say where with cut.line`
-    );
   }
+  return best;
 }
 
 function placed(points: ArrayLike<number>, m: Solid["m"]): Float32Array {

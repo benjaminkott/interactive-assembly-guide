@@ -218,7 +218,7 @@ const ORDER: Record<string, string[]> = {
       " ",
     ),
   step: "id chapter title text notes for not show through set view marks moves".split(" "),
-  move: "for not what wire from legs path bend with again end glue view seconds".split(" "),
+  move: "for not what wire cut from legs path bend with again end glue view seconds".split(" "),
   leg: "by turn do view seconds".split(" "),
 };
 const orderOf = (holder: Path): string[] => {

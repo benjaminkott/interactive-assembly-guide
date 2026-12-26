@@ -1,5 +1,6 @@
 /** What to do about a hint: one change that solves it, tried out before it is offered, or a sentence that says how. */
 import type { Doubt } from "./check.js";
+import { makeSheet } from "./cutting.js";
 import type { Edit } from "./history.js";
 import { times, unit, wayOf, type Member, type V } from "./moves.js";
 import { listed } from "./shown.js";
@@ -40,6 +41,14 @@ export function remedyFor(work: Work, d: Doubt): Remedy {
   }
   if (d.kind === "jumps") {
     return { why: "It stays in place from the step before.", hand: "Remove the part from this step.", act: null };
+  }
+  if (d.kind === "apart") {
+    const next = makeSheet(work, d).find((t) => solves(work, t, [d.step]));
+    return {
+      why: `The reader sees ${listed([...new Set([...d.by, ...d.parts].map((n) => work.name(n)))], 3)} as separate parts from the first page on.`,
+      hand: "Name them together under groups in guide.json.",
+      act: next ? { label: "Make them one sheet", edit: { text: next }, step: d.step } : null,
+    };
   }
   return { why: "The reader does not see where to put it.", hand: "", act: null };
 }

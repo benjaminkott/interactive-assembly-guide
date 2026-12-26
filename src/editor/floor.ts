@@ -1,11 +1,15 @@
 /** What stands where when a step begins and when it ends, and whether one step goes on where the last one stopped. */
 import type { Guide } from "../format.js";
-import type { Stand, Timeline } from "../timeline.js";
+import type { Stand, StepPlan, Timeline } from "../timeline.js";
 import type { Work } from "./work.js";
 
 /** Whether two places are the same, for the eye. */
 export const alike = (a: Stand, b: Stand): boolean =>
   a.bent?.a === b.bent?.a && a.elements.every((x, i) => Math.abs(x - b.elements[i]!) < 1e-2);
+
+/** What a step cuts off and nobody needs any more: it is gone when the step ends. */
+export const wasteOf = (plan: StepPlan, timeline: Timeline): Set<string> =>
+  new Set(plan.runs.flatMap((r) => (r.waste ? r.ways.flatMap((w) => timeline.members(w.what)) : [])));
 
 export interface Follows {
   /** Parts that the step brings, and the last one did not have. */
@@ -32,7 +36,8 @@ function differs(timeline: Timeline, i: number): Follows | null {
     return null;
   }
   const [was, now] = [timeline.matrices(i - 1, Infinity), timeline.matrices(i, 0)];
-  const left = before.ahead ? new Set<string>() : before.visible;
+  const waste = wasteOf(before, timeline);
+  const left = new Set(before.ahead ? [] : [...before.visible].filter((n) => !waste.has(n)));
   return {
     fresh: [...own.visible].filter((n) => !left.has(n)),
     gone: [...left].filter((n) => !own.visible.has(n)),

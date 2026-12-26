@@ -25,6 +25,7 @@ What changed for people who use the package, newest first. An alpha version can 
   needs no hole in the model.
 - A step can show how something is cut out or cut off: `cut` on the waste draws the line with a knife, and until then piece and
   waste are one sheet. [How it works](FORMAT.md#cut)
+- The editor can do this too: “Cut it off first” at the movement of a part that has an edge in common with another one.
 
 ## 0.1.0-alpha.6
 

@@ -346,13 +346,13 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     }
     this.show("in");
   };
-  /** Shows the picked part in its place, or where its way begins. */
+  /** Shows the picked part in its place, or where its way begins. What is cut off has its place there. */
   show(mode: "in" | "out"): void {
     const member = this.work!.member;
     const run = member && this.work!.runOf(member);
     this.playing = false;
     this.mode = mode;
-    this.time = !run ? this.length : mode === "out" ? run.from : run.to + (run.move.end ? 0.38 : 0.01);
+    this.time = !run ? this.length : mode === "out" || run.cut ? run.from : run.to + (run.move.end ? 0.38 : 0.01);
     this.picture!.hold(this.at, this.time, true);
     this.mark();
     this.slide();
@@ -367,7 +367,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
       return;
     }
     this.other = null;
-    this.show(this.about.kind === "blocked" ? "out" : "in");
+    this.show(this.about.kind === "blocked" || this.about.kind === "apart" ? "out" : "in");
     if (this.mode === "in") {
       // All parts of the step are in place then.
       this.time = this.length;
@@ -450,7 +450,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     this.playing = false;
     this.mode = "in";
     this.play();
-    this.time = Math.max(0, (run?.from ?? 0) - 0.4);
+    this.time = Math.max(0, (run?.cut?.from ?? run?.from ?? 0) - 0.4);
   }
   private seek = (e: Event): void => {
     this.stand((e.target as HTMLElement & { value: number }).value * this.length);
@@ -702,8 +702,13 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
   addStop(after: number): void {
     this.handles.add(after);
   }
+  /** The node a hand begins with: the start, or the end of a movement that leads away. */
+  private get first(): number {
+    const { route } = this.handles;
+    return route && this.handles.fixed(route) === 0 ? route.nodes.length - 1 : 0;
+  }
   /** Opens the movement of the picked part, with its start chosen. */
-  change = async (node = 0): Promise<void> => {
+  change = async (node = this.first): Promise<void> => {
     this.work!.open(node);
     for (let i = 0; i < 8 && this.handles.outside(); i++) {
       this.picture!.nudge(0, 0, 1 / 1.15);
@@ -823,7 +828,7 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
     return html`<bk-surface class="acts" layer="overlay" radius="md" role="group" aria-label="Change the movement of ${name}"><b>${nameOfNode(route, i)} of ${name}</b>
       ${turns ? html`<bk-button size="sm" @click=${() => h.turn(i, false)}>Turn 90°</bk-button>` : nothing}
       ${tips ? html`<bk-button size="sm" @click=${() => h.turn(i, true)}>${i ? "Turn over 90°" : "Lay on another side"}</bk-button>` : nothing}
-      ${i === 0 && h.above(route, i) ? html`<bk-button size="sm" @click=${() => h.lay(i)}>Put on the floor</bk-button>` : nothing}
+      ${i === this.first && h.above(route, i) ? html`<bk-button size="sm" @click=${() => h.lay(i)}>Put on the floor</bk-button>` : nothing}
       ${i && h.canRemove(i) ? html`<bk-button size="sm" icon="delete" @click=${() => h.remove(i)}>Remove</bk-button>` : nothing}
       <bk-button size="sm" variant="ghost" icon="play-arrow-fill" label="Play the movement" @click=${() => this.replay()}></bk-button>
       <bk-button size="sm" variant="ghost" @click=${() => work.open(null)}>Done</bk-button></bk-surface>`;
@@ -897,9 +902,25 @@ canvas:focus-visible{outline:var(--bk-focus-width) solid var(--bk-focus-color,va
         }),
       ];
     }
+    if (about.kind === "apart") {
+      // A frame has the middle of its piece: its own name stands at the edge that is nearest.
+      const box = work!.room.box(about.what!);
+      const c = box.getCenter(new Vector3()).setZ(box.max.z);
+      const edges = [box.min, box.max].flatMap((v) => [
+        c.clone().setX(v.x * 0.94 + c.x * 0.06),
+        c.clone().setY(v.y * 0.94 + c.y * 0.06),
+      ]);
+      const near = edges.map(spot).reduce((a, b) => (b.y > a.y ? b : a));
+      return [
+        ...names(about.by, (name) => name, { why: true }),
+        { at: near, text: work!.name(about.what!), far: true },
+      ];
+    }
     return [
       ...names(about.parts, (name) => name, { far: true }),
-      ...names(about.by, (name) => `${name}: step ${about.later! + 1}`, { why: true }),
+      ...names(about.by, (name) => `${name}: step ${about.later! + 1}`, {
+        why: true,
+      }),
     ];
   }
 

@@ -6,7 +6,7 @@ import type { Path } from "./text.js";
 export type V = [number, number, number];
 export type WrittenStep = WrittenGuide["steps"][number];
 export type WrittenMove = NonNullable<WrittenStep["moves"]>[number];
-export type WrittenTrack = Pick<WrittenMove, "what" | "wire" | "from" | "legs" | "path" | "bend">;
+export type WrittenTrack = Pick<WrittenMove, "what" | "wire" | "from" | "legs" | "path" | "bend" | "cut">;
 
 /** One part, or one group, that a move brings. */
 export interface Member {

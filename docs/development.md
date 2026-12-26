@@ -64,6 +64,7 @@ browsers save as a download.
 | `route.ts` | a movement as a start, stops and an end: `from`, `legs` and `path` read and written alike |
 | `hand.ts` `places.ts` `build.ts` | building by hand: a part in the hand, the places where it fits, and what letting go writes |
 | `again.ts` | the same again: equal parts follow the first one, and the other side is built like the first side |
+| `cutting.ts` | what can be cut off, what that writes, and the sheet that piece and waste were before |
 | `floor.ts` `thumbs.ts` | how a step begins and ends, and the small pictures of it |
 | `joined.ts` | what is joined when a step ends, and the names of joined parts |
 | `app.ts` and the `-pane` files | the page |

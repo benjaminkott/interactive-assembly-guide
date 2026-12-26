@@ -6,9 +6,10 @@ import type { GuideEditor } from "./app.js";
 import { twinOf } from "./again.js";
 import { takeOut } from "./build.js";
 import { nameOfNode, turnWords } from "./handles.js";
+import { canCut, isPlaced, setCut, takeCut, toldCut } from "./cutting.js";
 import { cable } from "./kept.js";
 import { dot, unit, wayOf, type Member, type Stage, type V } from "./moves.js";
-import { beginsThere, canChange, matrixAt, originOf, routeOf, twinsOf, type Route } from "./route.js";
+import { beginsThere, canChange, fixedNode, matrixAt, originOf, routeOf, twinsOf, type Route } from "./route.js";
 import { listed } from "./shown.js";
 import { afterwards } from "./step-pane.js";
 import { picture } from "./steps-pane.js";
@@ -19,7 +20,11 @@ import { mm, setEnd, setTurned, setWay, told } from "./ways.js";
 const nameOf = (app: GuideEditor, m: Member): string => (m.what ? app.work!.name(m.what) : "Wire");
 /** What a row says below its name. */
 const under = (app: GuideEditor, m: Member): string =>
-  m.track.wire ? cable(app.work!.written, m.track.wire, app.work!.language) : told(routeOf(m.track));
+  m.track.wire
+    ? cable(app.work!.written, m.track.wire, app.work!.language)
+    : m.track.cut
+      ? toldCut(m)
+      : told(routeOf(m.track));
 interface Row {
   name: string;
   all: Member[];
@@ -136,12 +141,17 @@ function wayEditor(app: GuideEditor, row: Row, member: Member) {
     if (value !== "own") {
       app.does(setEnd(text, step, m, value || null, remove));
     }
-  }}>${Object.entries(ENDS).map(([v, t]) => html`<option value=${v}>${t}</option>`)}${said ? nothing : html`<option value="own">“${ending}”</option>`}</bk-select>`;
+  }}>${Object.entries(ENDS)
+    .filter(([v]) => !(own.cut && v === "glue"))
+    .map(
+      ([v, t]) => html`<option value=${v}>${t}</option>`,
+    )}${said ? nothing : html`<option value="own">“${ending}”</option>`}</bk-select>`;
   return html`<bk-surface class="way" layer="sunken" padding="md" radius="md"><bk-stack gap="3">
     <bk-bar><h4>Movement</h4>${more}</bk-bar>
     ${mates > 0 && (!app.follow || twins < mates) ? html`<bk-select size="sm" label="Part" .value=${String(member.nth)} @change=${(e: Event) => work.pick(inMove[Number((e.target as HTMLSelectElement).value)]!)}>${inMove.map((x) => html`<option value=${x.nth}>${x.what ?? "Wire"}</option>`)}</bk-select>` : nothing}
     ${canChange(route) ? nodesOf(app, member, route) : html`<bk-text variant="small" muted>This part ${told(route)}. The editor cannot change this movement. To change it, edit guide.json.</bk-text><div><bk-button size="sm" icon="code" @click=${() => void app.show(member.path)}>Show in guide.json</bk-button></div>`}
     ${"stages" in way ? screw(app, member, way.stages) : nothing}
+    ${own.cut || canCut(work, member) ? cutting(app, member) : nothing}
     ${end}
     ${
       twins
@@ -163,7 +173,11 @@ function nodesOf(app: GuideEditor, member: Member, r: Route) {
   const lies = origin && beginsThere(work.written, member, r, origin) && origin.step < work.step!;
   const c = work.room.middle(member.what!);
   const spots = r.nodes.map((_, k) => new Vector3(...c).applyMatrix4(matrixAt(r, k)));
+  const fixed = fixedNode(member, r);
   const about = (k: number): string => {
+    if (k === last && fixed !== last) {
+      return `${mm(spots[k]!.distanceTo(spots[0]!))} from its place`;
+    }
     if (k === last) {
       const off = spots[k]!.distanceTo(new Vector3(...c));
       return off < 0.05 ? "Its place" : `${mm(off)} from its final place`;
@@ -179,13 +193,13 @@ function nodesOf(app: GuideEditor, member: Member, r: Route) {
   const go = (e: CustomEvent<{ item: HTMLElement & { value: string } }>) => {
     e.preventDefault();
     const k = Number(e.detail.item.value);
-    work.open(k === last ? null : k);
+    work.open(k === fixed ? null : k);
   };
   const now = work.node;
-  const add = now ?? last - 1;
+  const add = Math.min(now ?? last - 1, last - 1);
   return html`<bk-item-group class="nodes" size="sm" label="Start, stops and end" selection="single" hide-check .values=${now === null ? [] : [String(now)]} @select=${go}>
       ${r.nodes.map((_, k) => html`<bk-item value=${k} description=${about(k)}>${nameOfNode(r, k)}</bk-item>`)}</bk-item-group>
-    ${now === null || member.alone || r.form === "from" ? nothing : word(app, member, r, now)}
+    ${now === null || now === last || member.alone || r.form === "from" ? nothing : word(app, member, r, now)}
     ${r.screws.has(add) ? nothing : html`<div><bk-button size="sm" variant="ghost" flush="start" icon="add" @click=${() => app.picture?.addStop(add)}>Add a stop after ${nameOfNode(r, add).toLowerCase()}</bk-button></div>`}`;
 }
 /** The word the reader sees while the part goes on from a start or a stop. */
@@ -208,6 +222,23 @@ function word(app: GuideEditor, member: Member, r: Route, k: number) {
     );
   };
   return html`<bk-select size="sm" label="Word in the picture" .value=${now} @change=${choose}><option value="">No word of its own</option>${now === "own" ? html`<option value="own" disabled>${say(own as GuideText, app.work!.language)}</option>` : nothing}${DOING.map((w) => html`<option value=${w}>${w[0]!.toUpperCase()}${w.slice(1)}</option>`)}</bk-select>`;
+}
+/** A part that has an edge in common with another one can be cut off it before it moves. */
+function cutting(app: GuideEditor, member: Member) {
+  const work = app.work!;
+  const { cut } = member.track;
+  const change = (e: Event) => {
+    const { checked } = e.target as HTMLInputElement;
+    if (app.does(checked ? setCut(work, member) : { text: takeCut(work, member) }) && checked) {
+      // One sees at once where the knife goes.
+      void app.updateComplete.then(() => app.picture?.replay());
+    }
+  };
+  const about =
+    cut && !isPlaced(work, member)
+      ? "No common edge is found, so no line is shown"
+      : "A knife goes along its edge, then it moves away";
+  return html`<bk-switch size="sm" .checked=${Boolean(cut)} label="Cut it off first" description=${about} @change=${change}></bk-switch>`;
 }
 /** A part that goes straight can be turned in like a screw. */
 function screw(app: GuideEditor, member: Member, stages: Stage[]) {

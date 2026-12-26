@@ -116,6 +116,8 @@ export function routeOf(track: WrittenTrack): Route | { kept: Kept } {
   return { form, nodes, axis: own?.axis ?? null, at: own?.at ?? HOME, screws };
 }
 export const canChange = (r: Route | { kept: Kept }): r is Route => "nodes" in r;
+/** The node nobody moves: the place of the part in the product. A movement ends there; what is cut off begins there. */
+export const fixedNode = (m: Pick<Member, "track">, r: Route): number => (m.track.cut ? 0 : r.nodes.length - 1);
 
 // ── Where a node is ───────────────────────────────────────────────────────────────────────────────────────────────────
 

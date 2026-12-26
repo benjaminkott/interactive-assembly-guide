@@ -1,7 +1,7 @@
 /** What holds together when a step ends: the things that lie there, what they are called, and what is not joined yet. */
 import { Vector3 } from "three";
 import type { WrittenGuide } from "../format.js";
-import { alike } from "./floor.js";
+import { alike, wasteOf } from "./floor.js";
 import type { Room } from "./room.js";
 import { listed } from "./shown.js";
 import { set, valueOf } from "./text.js";
@@ -40,7 +40,10 @@ export function thingsAt(work: Work, at: number): Thing[] {
   const poses = timeline.matrices(at, Infinity);
   const beside = besides(room, work.parts.keys());
   // What stands around the product is no part of it: what lies on it is not joined to it.
-  const rest = new Set([...plan.visible].filter((n) => beside.has(n) && guide.parts?.[n]?.kind !== "context"));
+  const waste = wasteOf(plan, timeline);
+  const rest = new Set(
+    [...plan.visible].filter((n) => beside.has(n) && !waste.has(n) && guide.parts?.[n]?.kind !== "context"),
+  );
   const there = new Set(rest);
   const together = (a: string, b: string) => {
     const [p, q] = [poses.get(a)!, poses.get(b)!];
@@ -155,16 +158,15 @@ export interface State {
 }
 /** Where a step stands. Whether it is finished is what the person says. */
 export function stateOf(work: Work, at: number, things = thingsAt(work, at)): State {
-  const { visible, runs } = work.plan.timeline.steps[at]!;
+  const { runs } = work.plan.timeline.steps[at]!;
   const { parts } = work.shown.guide;
   if (!runs.length) {
     return { kind: "empty", text: "No part moves in this step", loose: [] };
   }
   const beside = besides(work.room, work.parts.keys());
+  const there = new Set(things.flatMap((t) => t.parts));
   const alone = things.filter((t) => t.parts.length === 1).map((t) => t.parts[0]!);
-  const loose = alone.filter(
-    (n) => !parts?.[n]?.optional && beside.get(n)!.some((m) => visible.has(m) && parts?.[m]?.kind !== "context"),
-  );
+  const loose = alone.filter((n) => !parts?.[n]?.optional && beside.get(n)!.some((m) => there.has(m)));
   if (loose.length) {
     const text =
       loose.length === 1 ? `${work.name(loose[0]!)} is not joined yet` : `${loose.length} parts are not joined yet`;

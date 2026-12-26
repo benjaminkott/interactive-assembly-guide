@@ -173,7 +173,7 @@ const GLUE = "The glue of this movement belongs to its own parts. Take the other
 export function moreOf(work: Work, step: number, member: Member | null): Place[] {
   const at = work.seenAs(step);
   const part = member?.what;
-  if (at === null || !part || !work.parts.has(part) || !work.loose.length || member.track.bend) {
+  if (at === null || !part || !work.parts.has(part) || !work.loose.length || member.track.bend || member.track.cut) {
     return [];
   }
   const all = new Map<string, Place>();
@@ -246,7 +246,8 @@ export interface Twin {
 export function twinOf(work: Work, step: number): Twin | null {
   const at = work.seenAs(step);
   const names = [...new Set(work.members(step).flatMap((m) => (m.what && work.parts.has(m.what) ? [m.what] : [])))];
-  if (at === null || !names.length || work.loose.length < names.length) {
+  const cuts = work.members(step).some((m) => m.track.cut);
+  if (at === null || !names.length || cuts || work.loose.length < names.length) {
     return null;
   }
   const left = new Map(names.map((n) => [n, equals(work, n).slice(1)]));

@@ -79,6 +79,9 @@ export function keptIn(guide: WrittenGuide, at: number, language: string): Kept[
       const text = line ? "a line" : drops ? `${drops.length} ${drops.length === 1 ? "drop" : "drops"}` : "whole face";
       out.push({ what: "Glue", text, path: [...own, "glue"] });
     }
+    if (typeof m.cut === "object") {
+      out.push({ what: "Line of the cut", text: `${m.cut.line.length} points`, path: [...own, "cut", "line"] });
+    }
     if (m.for ?? m.not) {
       out.push({ what: m.for ? "Part only for" : "Part not for", text: listed((m.for ?? m.not)!), path: own });
     }
