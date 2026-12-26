@@ -417,6 +417,7 @@ async function choosing(name) {
           }, dt);
         await p.evaluate(() => {
           for (const g of document.querySelector("assembly-guide").renderRoot.querySelectorAll(".way assembly-guide")) {
+            g.advance(0);
             g.seek(0);
             g.toggle();
             g.settle();
