@@ -9,6 +9,16 @@ npm test                 # builds and runs all tests; the player's run in Chrome
 `GUIDE_SHOTS=<folder> npm test` keeps pictures. Each run takes a free port, so two worktrees can test
 at the same time. Each one draws in a browser without a graphics card, which keeps several processor cores busy.
 
+CI also opens the shelf hook in Firefox and WebKit and steps through it in both directions. To run this check after
+`npm run build` on a Linux computer without a display:
+
+```sh
+npx playwright install --with-deps firefox webkit
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node --test test/player-browsers.mjs
+```
+
+With a display, run `node --test test/player-browsers.mjs` after installing the browsers.
+
 ## Changing the format
 
 The schema is generated from `src/format.ts` by `npm run schema` and checked in; a test compares the two and asks for a

@@ -13,6 +13,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps firefox webkit
+      - run: xvfb-run -a node --test test/player-browsers.mjs
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+
   package:
     runs-on: ubuntu-latest
     strategy:
