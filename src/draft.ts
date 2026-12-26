@@ -249,7 +249,7 @@ class Writer {
   readonly tight: string[] = [];
   readonly turns: string[] = [];
   // Bound the extra sampling work across all blocked steps in a large draft.
-  private turnBudget = 300_000;
+  private readonly turnBudget = { triangles: 300_000 };
   readonly stuck: { unit: string; against: string; step: number; id: string }[] = [];
   /** For parts that others are built on: where they are when the parts come together at the end. */
   readonly rest = new Map<string, V>();
@@ -330,13 +330,18 @@ class Writer {
   }
 
   private tryTurn(u: Unit, there: number[]) {
-    if (u.way !== "stuck" || u.inner || u.parts.length !== 1 || u.against.length !== 1 || this.turnBudget <= 0) {
+    if (
+      u.way !== "stuck" ||
+      u.inner ||
+      u.parts.length !== 1 ||
+      u.against.length !== 1 ||
+      this.turnBudget.triangles <= 0
+    ) {
       return null;
     }
     const part = this.shapes[u.parts[0]!]!;
     const others = there.map((j) => this.shapes[j]!);
-    this.turnBudget -= [part, ...others].reduce((count, s) => count + s.body.points.length / 9, 0);
-    return this.turnBudget < 0 ? null : quarterTurn(part, this.shapes[u.against[0]!]!, others, u.out);
+    return quarterTurn(part, this.shapes[u.against[0]!]!, others, u.out, this.turnBudget);
   }
 
   private step(batch: Unit[], there: number[], start: number | null): Guide["steps"][number] {

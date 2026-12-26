@@ -286,7 +286,19 @@ test("the pocket determines the hand and centre of a quarter turn, even away fro
     parts.push(part);
   }
   const [lug, plate] = shapesOf(parts);
-  const turn = quarterTurn(lug, plate, [plate], [0, -1, 0]);
+  const [remote, behind, ahead] = shapesOf([
+    body("Remote", block([140, -3, 10], [150, 2, 20])),
+    body("Behind", block([35, 10, 0], [55, 20, 25])),
+    body("Ahead", block([35, -80, 0], [55, -70, 25])),
+  ]);
+  const budget = { triangles: (lug.body.points.length + plate.body.points.length) / 9 };
+  // An expensive attempt must leave enough work for a later, smaller assembly.
+  const initial = budget.triangles;
+  assert.equal(quarterTurn(lug, plate, [plate, ahead], [0, -1, 0], budget), null);
+  assert.equal(budget.triangles, initial);
+  const turn = quarterTurn(lug, plate, [plate, remote, behind], [0, -1, 0], budget);
+  assert.equal(budget.triangles, 0);
+  assert.equal(quarterTurn(lug, plate, [plate, ahead], [0, -1, 0]), null);
   assert.equal(turn.degrees, 90);
   assert.deepEqual(turn.at, [45, 0, 12]);
   const [stop] = shapesOf([body("Stop", block([34, -4, 1], [56, -1, 23]))]);
