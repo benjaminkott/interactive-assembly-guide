@@ -1,4 +1,4 @@
-# Checks format and rules, then builds and runs all tests, on four computers at once: every branch when it is pushed, before it lands.
+# Checks format and rules, then builds and runs all tests, on seven computers at once: every branch when it is pushed, before it lands.
 name: Test
 
 on:
@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The files that take longest, one lane each; "rest" is every other file, new ones too.
-        tests: [player, editor, "contents choosing", rest]
+        # The files that take longest, one lane each; the four of "rest" share every other file, new ones too.
+        tests: [player, editor, "contents choosing", rest 1, rest 2, rest 3, rest 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,7 +28,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - if: matrix.tests == 'rest'
+      - if: matrix.tests == 'rest 1'
         run: npm run lint
       - run: npm run build
       # The tests use the runner's Chrome; in one lane the files run one after another.
@@ -37,10 +37,13 @@ jobs:
         run: |
           own="player editor contents choosing"
           files=()
+          turn=0
           for file in test/*.test.mjs; do
             name=$(basename "$file" .test.mjs)
-            if [ "$TESTS" = rest ]; then
-              [[ " $own " == *" $name "* ]] || files+=("$file")
+            if [[ "$TESTS" == rest* ]]; then
+              [[ " $own " == *" $name "* ]] && continue
+              turn=$((turn % 4 + 1))
+              [ "$TESTS" = "rest $turn" ] && files+=("$file") || true
             else
               [[ " $TESTS " == *" $name "* ]] && files+=("$file") || true
             fi
