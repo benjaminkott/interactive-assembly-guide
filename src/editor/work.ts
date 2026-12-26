@@ -123,8 +123,10 @@ export class Work extends EventTarget {
   /** The parts of the finished product that are in a step, or in the first one that has them. */
   comesIn(part: string): number | null {
     const { timeline } = this.plan;
-    const at = timeline.steps.findIndex((s) =>
-      s.runs.some((r) => r.ways.some((w) => timeline.members(w.what).includes(part))),
+    const at = timeline.steps.findIndex(
+      (s) =>
+        (s.base !== undefined && timeline.members(s.base).includes(part)) ||
+        s.runs.some((r) => r.ways.some((w) => timeline.members(w.what).includes(part))),
     );
     const seen = at < 0 ? timeline.steps.findIndex((s) => !s.ahead && s.visible.has(part)) : at;
     return this.shown.from[seen] ?? null;

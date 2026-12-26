@@ -288,6 +288,14 @@ class Writer {
       }
       const own = batch.flatMap((u) => u.parts);
       const step = this.step(batch, there, first ? plan.base : null);
+      if (first) {
+        // Start with the support in place. A later group move carries it with the assembly.
+        const base = this.shapes[plan.base]!.body;
+        step.set = { [base.id]: [0, 0, 0] };
+        for (const id of base.parts) {
+          this.rest.set(id, [0, 0, 0]);
+        }
+      }
       if (first || !whole) {
         step.show = [...there, ...own].map((i) => this.shapes[i]!.body.id);
       }
@@ -314,19 +322,6 @@ class Writer {
   }
   private name(u: Unit): string {
     return u.inner ? `${this.names[u.inner.base]} with its parts` : this.names[u.parts[0]!]!;
-  }
-
-  /** What the others go on is pushed in along the floor first, from a side where none of them waits; from above if they wait all round. */
-  private setDown(i: number, batch: Unit[]): Move {
-    const level = SIDE.slice(2).map(([d]) => d);
-    const met = (d: V) => Math.max(...batch.map((u) => dot(d, u.out)));
-    const side = level.reduce((a, b) => (met(b) < met(a) - 0.01 ? b : a));
-    const out: V = met(side) < 0.7 ? side : [0, 0, 1];
-    const far = Math.max(0.3 * Math.min(this.order.long([i], out), this.order.size / 3), 0.04 * this.order.size);
-    for (const id of this.shapes[i]!.body.parts) {
-      this.rest.set(id, [0, 0, 0]);
-    }
-    return { what: this.shapes[i]!.body.id, from: vector(times(out, far)) };
   }
 
   private tryTurn(u: Unit, there: number[]) {
@@ -456,8 +451,7 @@ class Writer {
         }
       }
     }
-    const moves = start === null ? [move] : [this.setDown(start, batch), move];
-    return { title, text, ...(notes.length && { notes }), ...(view && { view }), moves };
+    return { title, text, ...(notes.length && { notes }), ...(view && { view }), moves: [move] };
   }
   /** Past everything it goes through, and then as far as the eye needs to see it apart. */
   private away(batch: Unit[]): number {

@@ -11,6 +11,7 @@ import { draft, written } from "../dist/draft.js";
 import { parseGuide } from "../dist/format.js";
 import { quarterTurn } from "../dist/quarter-turn.js";
 import { remarks } from "../dist/remarks.js";
+import { Timeline } from "../dist/timeline.js";
 import { shapesOf } from "../dist/shapes.js";
 import { socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
 
@@ -87,17 +88,31 @@ test("equal pins go in one after the other in one step, along themselves, before
   );
   const step = moves(d)[stepOf(d, "dowel-1")];
   const own = d.guide.steps[stepOf(d, "dowel-1")];
-  // The board is set down first, and stays where it is when the parts come together at the end.
+  // The board is ready from the start. Only the dowels need to move.
+  assert.deepEqual(own.set, { Board: [0, 0, 0] });
+  assert.deepEqual(own.show, ["Board", "dowel-1", "dowel-2", "dowel-3", "dowel-4"]);
+  assert.equal(own.moves.length, 1);
+  const timeline = new Timeline(parseGuide(d.guide), new Set(Object.keys(d.guide.parts)), 100);
+  assert.deepEqual(timeline.needed(0), own.show);
+  assert.deepEqual([...timeline.brought(0)], own.show.slice(1));
+  assert.deepEqual(timeline.needed(1), ["Top"]);
+  for (const [i, plan] of timeline.steps.entries()) {
+    for (const time of [0, plan.length / 2, plan.length]) {
+      assert.deepEqual(
+        timeline.matrices(i, time).get("Board").elements,
+        [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      );
+    }
+  }
   assert.deepEqual(
     step.map((m) => m.what),
-    ["Board", "dowel-1", "dowel-2", "dowel-3", "dowel-4"],
+    ["dowel-1", "dowel-2", "dowel-3", "dowel-4"],
   );
-  assert.equal(own.moves[1].again.length, 3);
+  assert.equal(own.moves[0].again.length, 3);
   assert.match(own.text, /^Take the board\. Push in 4 × dowel from above\./);
   assert.deepEqual(d.guide.parts.Board.explode, [0, 0, 0]);
-  // It is pushed in along the floor, the dowels come from above.
-  assert.ok(step[0].from[1] < 0 && !step[0].from[0] && !step[0].from[2]);
-  for (const m of step.slice(1)) {
+  assert.equal(d.guide.steps[1].set, undefined);
+  for (const m of step) {
     assert.ok(m.from[2] > 0 && !m.from[0] && !m.from[1]);
   }
   assert.ok(stepOf(d, "dowel-1") < stepOf(d, "Top"));
@@ -176,6 +191,13 @@ test("parts that hold each other are put together first and go in as one", () =>
   assert.deepEqual([...groups[0][1].parts].sort(), ["Key", "Slide"]);
   assert.deepEqual([...d.guide.steps[0].show].sort(), ["Key", "Slide"]);
   assert.ok(way(d, groups[0][0]).from[0] < 0);
+  const timeline = new Timeline(parseGuide(d.guide), new Set(["Channel", "Slide", "Key"]), 100);
+  assert.equal(timeline.steps.length, 2);
+  assert.equal(timeline.steps[0].runs.length, 1);
+  assert.deepEqual(timeline.needed(0).sort(), ["Key", "Slide"]);
+  assert.deepEqual(timeline.needed(1), ["Channel", groups[0][0]]);
+  assert.deepEqual(timeline.moved(1), [groups[0][0]]);
+  assert.deepEqual(timeline.pieces().sort(), ["Channel", "Key", "Slide"]);
 });
 test("the pieces of a bought thing that do not come apart stay one", () => {
   const piece = (id, ...p) => ({ ...body(id, ...p), of: "motor-set" });
@@ -339,6 +361,8 @@ test("new writes the draft; --plain writes the parts alone, as before", () => {
       assert.match(g.steps[1].notes[0].text, /Check the turn direction/);
       assert.doesNotMatch(checked.stdout + checked.stderr, /goes through/);
       // Nothing says that it lies on a table: this one hangs on a wall.
+      assert.deepEqual(g.steps[0].set, { plate: [0, 0, 0] });
+      assert.equal(g.steps[0].moves.length, 1);
       assert.equal(g.steps[0].title, "Turn in 2 × screw");
       assert.equal(g.steps[0].text, "Take the plate. Turn in 2 × screw from the front.");
       assert.equal(g.steps[1].title, "Add the hook");

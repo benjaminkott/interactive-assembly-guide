@@ -281,6 +281,9 @@ test("a right guide opens without a hint, and a draft has only hints that are tr
 test("the drafted hook clears the plate with a quarter turn but not straight on", async () => {
   const { work, lines } = await said("shelf-hook", true);
   const guide = JSON.parse(work.text);
+  assert.deepEqual(guide.steps[0].set, { plate: [0, 0, 0] });
+  assert.equal(work.comesIn("plate"), 0);
+  assert.deepEqual(work.loose, []);
   const move = guide.steps[1].moves[0];
   assert.equal(move.what, "hook");
   assert.equal(move.legs[1].turn.degrees, -90);

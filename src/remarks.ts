@@ -302,7 +302,9 @@ function followed(guide: Guide, parts: ReadonlySet<string>): { out: Problem[]; u
     if (!plan.ahead) {
       const brought = new Set(plan.runs.flatMap((r) => r.ways.flatMap((w) => timeline.members(w.what))));
       const beside = new Set(
-        Object.keys(step.set ?? {}).flatMap((n) => (home(plan.held.get(n)!) ? [] : timeline.members(n))),
+        Object.keys(step.set ?? {}).flatMap((n) =>
+          n === plan.base || !home(plan.held.get(n)!) ? timeline.members(n) : [],
+        ),
       );
       const sudden = [...plan.visible].filter(
         (n) =>

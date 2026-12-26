@@ -132,8 +132,9 @@ The left one shows the easy work twice, and hurries where the reader has questio
 
 The reader must see which parts to take now. **Introduce each new part with a movement or place it ready with `set` and `show`.** Parts from earlier steps can stand there.
 
-- **The base too.** Its first movement slides it in along the floor, `{ "what": "Base", "from": [0, -90, 0] }`, or `set` puts it on
-  the floor before the step begins.
+- **Start with the base in place.** For a plate and a pin, write `"show": ["plate", "pin"]` and
+  `"set": { "plate": [0, 0, 0] }`. Move only the pin. The plate still appears in the parts list. Show the base
+  moving when the reader actually needs to pick it up, turn it or fit it to another assembly.
 - **The text names what to take**, also a small part: "Take the chassis, the long dark body, and put it on the table."
 - **Start each part where nothing is in its way.** All parts of a step are there from its beginning, so two parts that wait on
   the same side need room between them.
@@ -144,7 +145,7 @@ The reader must see which parts to take now. **Introduce each new part with a mo
   side that lies on the table, as a direction in the finished product: `"cover": { "down": [1, 0, 0] }`.
 - At the end, each part comes from where its first movement began. Give the base `"explode": [0, 0, 0]` in `parts`, so that it stays.
 
-The rule is not for `context` parts, `optional` parts and parts that `set` puts beside the product. `check` names all others.
+`check` allows a stationary base at the start of an assembly, parts placed beside it with `set`, and `context` or `optional` parts.
 
 ### Things lie on the floor
 

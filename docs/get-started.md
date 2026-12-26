@@ -134,6 +134,9 @@ npx assembly-guide look guide --out pictures     # a sheet of pictures for each 
 
 ### Where to start each step
 
+For the shelf hook, `new` starts with the plate in place. Both screws go in, then the hook. The plate is on
+the first step’s parts list. Each new subassembly also starts with its base in place.
+
 If the case needs to lie upside down so you can attach a pad, start the first step with it upside down.
 Use `set` for that position and `show` for the parts in view. Give the pad a movement. The next step keeps
 the result. Only add a step to turn the case over if the reader needs to do that.
