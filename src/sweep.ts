@@ -41,7 +41,7 @@ export function sweep(
   far: number,
   fine: number,
   touch: number,
-  round: { thread: number } | null = null,
+  round: { thread: number; barbed: boolean } | null = null,
 ): Hit | null {
   const [u, v] = across(out);
   const [ex, ey, ez] = [u, v, out].map((a) => a[0] * end[0] + a[1] * end[1] + a[2] * end[2]) as V;
@@ -60,7 +60,7 @@ export function sweep(
   y0 += 0.419 * cell;
   const mine = grid(own, x0, y0, cell, W, H);
   const theirs = grid(other, x0 + ex, y0 + ey, cell, W, H);
-  const hole = round ? bored(mine, theirs, W, H, round.thread / cell, ez) : null;
+  const hole = round ? bored(mine, theirs, W, H, round.thread / cell, ez, round.barbed) : null;
   const thin = 0.02 + touch * 0.5;
   const on = new Uint8Array(W * H);
   const sum = [0, 0, 0];

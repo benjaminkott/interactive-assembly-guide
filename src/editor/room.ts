@@ -113,10 +113,10 @@ export class Room implements Places {
     return sum / (mine.probes.length || 1);
   }
   /** Whether a part that is round about an axis goes along it, as a screw or a plug does, and how far its thread or its ribs reach from there. */
-  private axial(name: string, out: V, m?: Matrix4): { thread: number } | null {
-    const { axis, crest } = this.shapes[this.index.get(name)!]!;
+  private axial(name: string, out: V, m?: Matrix4): { thread: number; barbed: boolean } | null {
+    const { axis, crest, barbed } = this.shapes[this.index.get(name)!]!;
     const own = axis && (m ? (new Vector3(...axis).transformDirection(m).toArray() as V) : axis);
-    return own && Math.abs(dot(own, out)) > 0.99 ? { thread: crest } : null;
+    return own && Math.abs(dot(own, out)) > 0.99 ? { thread: crest, barbed } : null;
   }
   /** How wide a strip may be in the way of a part before it is an obstacle; `along`: it goes along its axis, where a thread cuts in and ribs squeeze in. */
   private give(s: Shape, tight: boolean, along: boolean): number {

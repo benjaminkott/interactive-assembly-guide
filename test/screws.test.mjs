@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cam, camBolt, wallPlug } from "../scripts/fittings.mjs";
+import { cam, camBolt } from "../scripts/fittings.mjs";
+import { hardware } from "../scripts/hardware.mjs";
 import { screwHead, socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
 
 const screws = {
@@ -18,7 +19,8 @@ const screws = {
   ],
   "cam bolt": [camBolt(), 35, 3.8],
   "screw head": [screwHead({ head: [2, 0.8], cross: [1.25, 0.6] }), 0.8, 2],
-  "wall plug": [wallPlug(), 30, 4],
+  "chipboard screw 4 x 50": [await hardware("countersunk-chipboard-screw-4x50"), 50, 4],
+  "wall plug": [await hardware("wall-plug-6x30-with-rim"), 30, 5.080354],
   cam: [cam(), 14, 7.4, 0.5],
   "cam without its lower side": [cam({ lower: false }), 14, 7.4, 0.5],
   thumb: [thumbScrew({ long: 11, r: 2, pitch: 1, head: [7.2, 6] }), 17, 7.2],

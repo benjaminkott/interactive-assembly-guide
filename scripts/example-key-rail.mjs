@@ -1,10 +1,10 @@
 /**
  * Writes examples/key-rail/key-rail.glb: a key rail of 240 x 60 mm for the wall, every part a named object in its
- * finished place. Run it with `node scripts/example-key-rail.mjs`. The wall is at y = 0, the rail stands in front of it.
+ * finished place. Run it with `node scripts/example-key-rail.mjs` after a build. The rail's back is at y = -1.
+ * There the wall begins behind the screws; strips are 1 mm thick, so the wall behind them begins at y = 0.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { wallPlug } from "./fittings.mjs";
-import { woodScrew } from "./screws.mjs";
+import { hardware } from "./hardware.mjs";
 import { circle, drill, glb, hole, lathe, placed, prism } from "./solids.mjs";
 
 const rect = (x0, y0, x1, y1) => [
@@ -21,18 +21,26 @@ const PEGS = [-75, -25, 25, 75];
 const PEG = 24;
 const SCREWS = [-100, 100];
 
-/** A hole right through the rail, wider at the front for the screw's head. */
+/** A hole right through the rail, wider at the front for the screw's head, and at the back for the rim of the plug. */
 const through = (x) => [
   hole(
     [x, FRONT, 40],
     [0, -1, 0],
     [
       [circle(4.5), 5],
-      [circle(2.6), 13],
+      [circle(2.6), 12],
     ],
     true,
   ),
-  hole([x, BACK, 40], [0, 1, 0], [[circle(2.6), 0]], true),
+  hole(
+    [x, BACK, 40],
+    [0, 1, 0],
+    [
+      [circle(5.2), 1],
+      [circle(2.6), 0],
+    ],
+    true,
+  ),
 ];
 add(
   "Rail",
@@ -56,27 +64,13 @@ PEGS.forEach((x, i) =>
   parts.push({ name: `Peg ${i + 1}`, color: "#e3c597", points: peg, at: [x, FRONT + 11, PEG], axis: [0, -1, 0] }),
 );
 
-/**
- * A countersunk chipboard screw of 4 mm. Thread 4 mm, core 2.5, head 8, cross PZ2: common products (their lists say 7.9 to 8 and
- * 2.5). Pitch 1.8, a thread of 30 mm with a plain shank of 2.8 above it, and the 90 degrees of the head: usual, assumed here. It is
- * sold with 45 and 50 mm; the 48 mm are those of the example.
- */
-const screw = woodScrew({
-  long: 48,
-  r: 2,
-  core: 1.25,
-  pitch: 1.8,
-  head: [4, 2.72],
-  shank: 15,
-  neck: 1.4,
-  cross: [2.2, 2.4],
-  n: 18,
-});
-const plug = wallPlug();
+// The screw's head lies on the edge of the 5.2 mm hole, 3.45 mm below the face. Its tip comes 6 mm out of the plug.
+const screw = await hardware("countersunk-chipboard-screw-4x50");
+// The rim lies on the wall.
+const plug = await hardware("wall-plug-6x30-with-rim");
 SCREWS.forEach((x, i) => {
-  parts.push({ name: `Screw ${i + 1}`, color: "#8d939c", points: screw, at: [x, 33.5, 40], axis: [0, -1, 0] });
-  // flush with the wall; the tip of the screw comes out at its end, as it should
-  parts.push({ name: `Wall plug ${i + 1}`, color: "#d9d9d4", points: plug, at: [x, 30, 40], axis: [0, -1, 0] });
+  parts.push({ name: `Screw ${i + 1}`, color: "#8d939c", points: screw, at: [x, 34.45, 40], axis: [0, -1, 0] });
+  parts.push({ name: `Wall plug ${i + 1}`, color: "#d9d9d4", points: plug, at: [x, 28.4, 40], axis: [0, -1, 0] });
 });
 [-60, 60].forEach((x, i) => add(`Strip ${i + 1}`, "#f2f2ee", prism(rect(x - 35, BACK, x + 35, 0), 18, 42, 0)));
 

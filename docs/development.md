@@ -153,7 +153,8 @@ messages on the page with those of `check`, and reads every example of the optio
 
 **A new example** is a folder in `examples/` and its entry in `site/examples.mjs`: the name, one sentence, and what it shows
 at which step. The build makes its page from that, `example-<id>.html`, with the player and the pieces of its `guide.json`. The
-list of examples and the page "Try it" follow. `npm run site:media -- finished` draws its picture.
+list of examples and the page "Try it" follow. `npm run site:media -- finished` draws its picture. Bought parts such as
+screws and plugs come from finished files, see [scripts/hardware](../scripts/hardware/README.md).
 
 Each page is also there as Markdown, beside it: `wires.html` and `wires.md`. `scripts/site-markdown.mjs` makes it
 from the finished page, so there is nothing to write twice. `llms.txt` leads AI agents to these files.

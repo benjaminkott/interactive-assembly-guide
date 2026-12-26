@@ -97,7 +97,7 @@ export class Along {
     only?: (j: number) => boolean,
     fine = MOST,
     shift?: V,
-    round: { thread: number } | null = null,
+    round: { thread: number; barbed: boolean } | null = null,
   ): Look {
     let own = this.points(i);
     if (shift) {
@@ -147,7 +147,7 @@ export class Along {
       }
       const p = this.points(j);
       const other = grid(p, x0, y0, cell, W, H);
-      const hole = round ? bored(rays, other, W, H, round.thread / cell) : null;
+      const hole = round ? bored(rays, other, W, H, round.thread / cell, 0, round.barbed) : null;
       const up = new Uint8Array(W * H);
       const down = new Uint8Array(W * H);
       const pair: Pair = { ahead: 0, behind: 0, above: 0, below: 0, within: 0, out: 0, back: 0 };

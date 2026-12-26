@@ -282,7 +282,7 @@ test("the end: the parts come together, the product is lit, then the things in u
       g.seek(share);
       g.settle();
       g.advance(0);
-      return g.stage.parts.get("Wall").mesh.visible;
+      return g.stage.parts.get("Wall behind the strips").mesh.visible;
     }, share);
   assert.deepEqual([await wall(0.3), await wall(0.6), await wall(1)], [true, false, true]);
   const still = await open("#step-end");
@@ -640,7 +640,7 @@ test("what only a way needs is told with that way, whether the way names it or i
   assert.deepEqual(open_.table, ["Peg 4", "Screw 1", "Strip 2"]);
   assert.deepEqual(open_.ways, [
     [
-      "Wall plug 6 mm ×\u00a02; Screw 4 × 48 ×\u00a02; Drill with a 6 mm bit; Screwdriver",
+      "Wall plug 6 mm ×\u00a02; Screw 4 × 50 ×\u00a02; Drill with a 6 mm bit; Screwdriver",
       "Adhesive strip; Damp cloth",
     ],
     ["Letter tray; Adhesive strip (Only with: Adhesive strips)", "Peg; Cap"],

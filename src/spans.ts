@@ -37,15 +37,26 @@ export function without([a, z]: Span, others: readonly (readonly [number, number
 }
 
 const LEVELS = 256;
+/** No wall to tell from; -1 is a wall that is not in the other part. */
+const UNKNOWN = -2;
 /**
  * The drilled hole for a round part, seen along its axis, where the model of the other one is solid. A hollow part, such as a wall
  * plug or a sleeve, then has the other's material in its bore, but a drill leaves no core. That is so at every height where all of
  * its wall lies in the other's material; a cap on a post has its wall outside, and there the post is really in its way.
  * What lies between two turns of a thread is not in its way either: it winds past, and ribs squeeze past. `thread` is how many cells
  * the turns reach from the axis, so that this is not said of what lies between a head and a flange.
+ * `barbed`: what stands out beyond the turns on less than half of a ring is a barb. It bends in, so nothing is in its way.
  * `up` is how much higher the part stands than its rays say. The answer is what the hole takes of each ray.
  */
-export function bored(mine: Rays, theirs: Rays, W: number, H: number, thread: number, up = 0): (c: number) => Span[] {
+export function bored(
+  mine: Rays,
+  theirs: Rays,
+  W: number,
+  H: number,
+  thread: number,
+  up = 0,
+  barbed = false,
+): (c: number) => Span[] {
   const none = () => [];
   const { depth } = mine;
   const [low, high] = [
@@ -80,7 +91,7 @@ export function bored(mine: Rays, theirs: Rays, W: number, H: number, thread: nu
   }
   // How far out the hole reaches at every height: to the outermost ring of the wall, if all of the wall is in the other part.
   const reach = Array.from({ length: LEVELS }, (_, k) => {
-    let most = -1;
+    let most = UNKNOWN;
     for (let r = 0; r < rings; r++) {
       const own = wall[r * LEVELS + k]!;
       // Half a ring is enough: a plug has slits.
@@ -93,6 +104,15 @@ export function bored(mine: Rays, theirs: Rays, W: number, H: number, thread: nu
     }
     return most;
   });
+  // Where windows leave too little of the wall to tell, the hole goes on from below to above: a drill leaves no skin in between.
+  for (let k = 0, known = -1; k < LEVELS; k++) {
+    if (reach[k] !== UNKNOWN) {
+      if (known >= 0) {
+        reach.fill(Math.min(reach[known]!, reach[k]!), known + 1, k);
+      }
+      known = k;
+    }
+  }
   const known = new Map<number, Span[]>();
   const core = (c: number): Span[] => {
     const ring = ringOf(c);
@@ -117,7 +137,14 @@ export function bored(mine: Rays, theirs: Rays, W: number, H: number, thread: nu
   if (!thread) {
     return core;
   }
+  const isBarb = (ring: number, [a, z]: Span) => {
+    const k = Math.min(LEVELS - 1, Math.floor(((a + z) / 2 - low) / step));
+    return wall[ring * LEVELS + k]! < 0.5 * all[ring]!;
+  };
   return (c) => {
+    if (barbed && ringOf(c) > thread && inside(mine, c, true).some((s) => isBarb(ringOf(c), s))) {
+      return [[-Infinity, Infinity]];
+    }
     const own = ringOf(c) <= thread ? inside(mine, c, true) : [];
     const turns: Span[] = own.length > 1 ? [[own[0]![0] + up, own.at(-1)![1] + up]] : [];
     return [...core(c), ...turns].sort((a, b) => a[0] - b[0]);

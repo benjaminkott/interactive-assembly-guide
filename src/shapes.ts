@@ -32,6 +32,7 @@ export interface Shape {
   play: number;
   /** how deep its thread or its ribs are: along its axis they cut or squeeze into what holds it */ notch: number /** and how far they reach from the axis */;
   crest: number;
+  /** it has barbs that stand out in pairs, as a wall plug has: they bend in on the way */ barbed: boolean;
   /** which hand it is, where it and its mirror image differ */ hand: number;
   kind: Kind /** what says that it is no plain part */;
   by: "name" | "shape" | null;
@@ -86,8 +87,25 @@ function axesOf(m: number[][]): { value: number; axis: V }[] {
 
 const SLICES = 16;
 const SECTORS = 12;
+/** Whether a round body has barbs at this height, as a wall plug has: on fewer than half of its sides, and always one across from another. */
+function barbs(w: Float64Array): boolean {
+  const body = median([...w]);
+  const out = [...w].map((r) => r > 1.25 * body);
+  return (
+    out.includes(true) &&
+    w.every((r) => r >= 0.8 * body && r < 2 * body) &&
+    out.filter(Boolean).length < SECTORS / 2 &&
+    out.every((is, q) => is === out[(q + SECTORS / 2) % SECTORS])
+  );
+}
 /** The part cut across an axis: how wide it is at every height, and whether it has a hole there. Null where it is not round. */
-function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wide: number[]; hole: number[] } | null {
+function turned(
+  p: Float32Array,
+  c: V,
+  axis: V,
+  from: number,
+  to: number,
+): { wide: number[]; hole: number[]; barbed: boolean } | null {
   const [u, v] = across(axis);
   const wide = Array.from({ length: SLICES }, () => new Float64Array(SECTORS));
   const near = Array.from({ length: SLICES }, () => new Float64Array(SECTORS).fill(Infinity));
@@ -131,7 +149,13 @@ function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wid
   const crest = (k: number, q: number) => Math.max(...[k - 1, k, k + 1].map((i) => reach[i]?.[q] ?? 0));
   const round = (w: Float64Array, k: number, most: number) =>
     w.every((r, q) => !r || r >= 0.8 * most || (r > 0.5 * most && crest(k, q) >= 0.8 * most));
+  let barbed = 0;
   for (const [k, w] of wide.entries()) {
+    if (barbs(w) && ++barbed <= SLICES / 4) {
+      const body = median([...w]);
+      wide[k] = w.map((x) => Math.min(x, body));
+      continue;
+    }
     const most = Math.max(...w);
     const hit = [...w].filter((r) => r > 0);
     if (
@@ -144,6 +168,7 @@ function turned(p: Float32Array, c: V, axis: V, from: number, to: number): { wid
     }
   }
   return {
+    barbed: barbed > 0,
     wide: wide.map((w) => Math.max(...w)),
     // The wall of a hole is there on every side, the root of a thread is not.
     hole: near.map((inner, k) => {
@@ -289,6 +314,7 @@ export function shapesOf(bodies: Body[]): Shape[] {
       s.axis = times(s.axis, -1);
     }
     s.headed = headed;
+    s.barbed = round.barbed;
     [s.notch, s.crest] = notched(p, s.centre, s.axis);
     s.play = headed ? Math.min(0.45 * (most - thin), 0.25 * thin) : 0.2 * most;
     if (PIN.test(words) && small) {
@@ -418,6 +444,7 @@ function measure(body: Body): Shape & { own: { value: number; axis: V }[] } {
     play: 0,
     notch: 0,
     crest: 0,
+    barbed: false,
     kind: "part",
     by: null,
     slants,

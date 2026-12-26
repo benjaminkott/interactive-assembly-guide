@@ -5,8 +5,7 @@ import { test } from "node:test";
 import { BoxGeometry, BufferGeometry, Matrix4 } from "three";
 import { parseGuide } from "../dist/format.js";
 import { inStep, wayOf } from "../dist/editor/moves.js";
-import { wallPlug } from "../scripts/fittings.mjs";
-import { woodScrew } from "../scripts/screws.mjs";
+import { hardware } from "../scripts/hardware.mjs";
 import { lathe } from "../scripts/solids.mjs";
 import { Room } from "../dist/editor/room.js";
 import { routeOf } from "../dist/editor/route.js";
@@ -265,18 +264,18 @@ const comesThrough = (part, others, from) => {
   return hits.sort();
 };
 const slab = (low, high) => block([-20, -20, low], [20, 20, high]);
-const chipboard = { long: 48, r: 2, core: 1.25, pitch: 1.8, head: [4, 2.72], shank: 15, neck: 1.4, n: 18 };
+const plug = await hardware("wall-plug-6x30-with-rim");
+const chipboard = await hardware("countersunk-chipboard-screw-4x50");
 
 test("a wall plug goes into a wall that is drawn without its hole, from the front only", () => {
-  const plug = wallPlug();
-  const wall = slab(-20, 30);
+  const wall = slab(-20, 29.4); // the rim lies on it
   assert.deepEqual(comesThrough(plug, { wall }, 60), []);
   assert.deepEqual(comesThrough(plug, { wall }, -80), ["wall"]);
   assert.deepEqual(comesThrough(plug, { wall, plaster: slab(32, 34) }, 60), ["plaster"]);
 });
 test("a screw cuts into the plug and the wall, and its head goes through neither", () => {
-  const screw = woodScrew(chipboard).map((p) => p.clone().setZ(p.z - 3.5));
-  const others = { plug: wallPlug(), wall: slab(-20, 30) };
+  const screw = chipboard.map((p) => p.clone().setZ(p.z - 6.05));
+  const others = { plug, wall: slab(-20, 29.4) };
   assert.deepEqual(comesThrough(screw, others, 70), []);
   assert.deepEqual(comesThrough(screw, others, -90), ["plug", "wall"]);
   assert.deepEqual(comesThrough(screw, { ...others, roof: slab(60, 70) }, 70), ["roof"]);

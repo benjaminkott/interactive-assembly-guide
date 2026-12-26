@@ -8,13 +8,19 @@
   "parts": {
     "Rail": { "explode": [0, -90, 0] },
     "Letter tray": { "down": [0, 0, -1] },
-    "Wall": { "box": [[-170, 0, -70], [170, 40, 190]], "color": "#e4e2dc", "kind": "context" },
+    "Wall": { "box": [[-170, -1, -70], [170, 40, 190]], "color": "#e4e2dc", "kind": "context" },
+    "Wall behind the strips": {
+      "name": "Wall",
+      "box": [[-170, 0, -70], [170, 40, 190]],
+      "color": "#e4e2dc",
+      "kind": "context"
+    },
     "Peg 1": { "name": "Peg" },
     "Peg 2": { "name": "Peg" },
     "Peg 3": { "name": "Peg" },
     "Peg 4": { "name": "Peg" },
-    "Screw 1": { "name": "Screw 4 × 48", "kind": "bought" },
-    "Screw 2": { "name": "Screw 4 × 48", "kind": "bought" },
+    "Screw 1": { "name": "Screw 4 × 50", "kind": "bought" },
+    "Screw 2": { "name": "Screw 4 × 50", "kind": "bought" },
     "Wall plug 1": { "name": "Wall plug 6 mm", "kind": "bought" },
     "Wall plug 2": { "name": "Wall plug 6 mm", "kind": "bought" },
     "Strip 1": { "name": "Adhesive strip", "kind": "bought" },
@@ -125,7 +131,7 @@
     {
       "title": "Put the plugs into the wall",
       "for": ["screws"],
-      "text": "Drill two holes, 200 mm apart and level. Push a plug into each until it is flush.",
+      "text": "Drill two holes, 200 mm apart and level. Push a plug into each until its rim lies on the wall.",
       "notes": [{ "kind": "warning", "text": "Check first that no cable and no pipe runs there." }],
       "view": { "turn": 28, "tilt": 18 },
       "show": ["Wall", "Wall plug 1", "Wall plug 2"],
@@ -191,7 +197,7 @@
       "text": "Clean the wall and let it dry. Peel the other side of the strips, set the rail level and press it on for 30 seconds.",
       "notes": ["Wait an hour before you hang something on it."],
       "view": { "turn": 28, "tilt": 18 },
-      "show": ["Wall", "stuck rail"],
+      "show": ["Wall behind the strips", "stuck rail"],
       "moves": [{ "what": "stuck rail", "from": [0, -90, 0], "end": { "en": "Hold for 30 s" } }]
     },
     {

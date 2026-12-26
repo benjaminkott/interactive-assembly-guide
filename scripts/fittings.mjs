@@ -1,69 +1,10 @@
 /**
- * Small things that hold others together and are no screws: a wall plug, and a cam lock with its bolt. Numbers are millimetres; each
+ * Small things that hold others together and are no screws: a cam lock with its bolt. Numbers are millimetres; each
  * stands on its lower end at z = 0. Every maker says where its sizes come from.
  */
 import { Vector3 } from "three";
 import { cross, DRIVES, machine } from "./screws.mjs";
-import { circle, hole, lathe, loft, patch, prism } from "./solids.mjs";
-
-/**
- * A nylon wall plug 6 x 30 with a rim, its tip at 0 and its rim at the top. For a hole of 6 mm, 30 long, for screws of 4 to 5 mm:
- * common products (fischer SX 6 x 30). The rim of 8 mm, the seven ribs, the slit and the bore are assumed.
- */
-export function wallPlug() {
-  const BORE = 1.3;
-  const SLIT = 0.5;
-  const LOW = 2.35; // the radius between the ribs
-  const RIB = 3;
-  const [from, to] = [3, 24];
-  const out = lathe(
-    [
-      [0, 0],
-      [1.7, 0],
-      [LOW, 1.2],
-      [LOW, from + 0.01],
-      [0, from + 0.01],
-    ],
-    24,
-  );
-  // Two halves with a slit between them. A rib rises towards the rim and ends in a step, so that it goes in but not out.
-  const half = (r) => {
-    const a = Math.asin(SLIT / r);
-    const b = Math.asin(SLIT / BORE);
-    return [
-      ...Array.from({ length: 9 }, (_, i) => a + ((Math.PI - 2 * a) * i) / 8).map((t) => [r, t]),
-      ...Array.from({ length: 4 }, (_, i) => Math.PI - b - ((Math.PI - 2 * b) * i) / 3).map((t) => [BORE, t]),
-    ].map(([s, t]) => [s * Math.cos(t), s * Math.sin(t)]);
-  };
-  const high = (to - from) / 7;
-  const rings = Array.from({ length: 7 }, (_, i) => from + i * high).flatMap((z) => [
-    [half(LOW), z],
-    [half(RIB), z + 0.75 * high],
-    [half(RIB), z + 0.9 * high],
-    [half(LOW), z + 0.9 * high],
-  ]);
-  const one = loft([...rings, [half(LOW), to]]);
-  out.push(...one, ...one.map((p) => new Vector3(-p.x, -p.y, p.z)));
-  // The closed neck, and the rim with the hole for the screw in it.
-  out.push(
-    ...lathe(
-      [
-        [BORE, to - 0.01],
-        [LOW, to - 0.01],
-        [LOW, 28.4],
-        [RIB, 29],
-        [4, 29],
-        [4, 29.8],
-        [3.8, 30],
-        [2.1, 30],
-        [BORE, 28.5],
-        [BORE, to - 0.01],
-      ],
-      24,
-    ),
-  );
-  return out;
-}
+import { circle, hole, patch, prism } from "./solids.mjs";
 
 /**
  * The bolt of a cam lock, its thread at the bottom. For a hole of 5 mm, 11 mm of it in the wood, head 6.5: common products (Häfele
