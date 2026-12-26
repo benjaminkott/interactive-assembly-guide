@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { build } from "esbuild";
 import { EXAMPLES } from "../site/examples.mjs";
-import { ALL, LOOPS, MEDIA, REEL } from "./site-loops.mjs";
+import { ALL, LOOPS, MEDIA, REEL } from "./site-loops.ts";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 const run = promisify(execFile);
@@ -912,7 +912,7 @@ const PICTURES = {
     ),
 };
 if (Object.keys(PICTURES).join() !== ALL.pictures.join()) {
-  throw new Error("site-loops.mjs names other pictures");
+  throw new Error("site-loops.ts names other pictures");
 }
 const unknown = asked.filter((n) => !LOOPS[n] && !PICTURES[n]);
 try {

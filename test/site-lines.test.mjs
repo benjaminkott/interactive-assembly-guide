@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { cuesOf, linesOf } from "../site/lines.js";
-import { LOOPS } from "../scripts/site-loops.mjs";
+import { LOOPS } from "../scripts/site-loops.ts";
 import { chosen, everyPick } from "../dist/choices.js";
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));

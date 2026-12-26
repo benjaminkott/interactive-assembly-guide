@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
-import { serve } from "./serve.mjs";
+import { serve } from "./serve.ts";
 
 const DIST = fileURLToPath(new URL("../site/dist", import.meta.url));
 const wide = { viewport: { width: 1280, height: 800 } };

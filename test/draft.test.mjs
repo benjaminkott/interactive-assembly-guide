@@ -13,7 +13,7 @@ import { quarterTurn } from "../dist/quarter-turn.js";
 import { remarks } from "../dist/remarks.js";
 import { Timeline } from "../dist/timeline.js";
 import { shapesOf } from "../dist/shapes.js";
-import { socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
+import { socketScrew, thumbScrew, woodScrew } from "../scripts/screws.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "guide-draft-"));

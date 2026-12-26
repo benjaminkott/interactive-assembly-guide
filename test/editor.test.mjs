@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { routeOf } from "../dist/editor/route.js";
 import { valueOf } from "../dist/editor/text.js";
-import { editor } from "../scripts/editor.mjs";
-import { serve } from "../scripts/serve.mjs";
+import { editor } from "../scripts/editor.ts";
+import { serve } from "../scripts/serve.ts";
 import { stepFile } from "./step-file.mjs";
 
 const built = fileURLToPath(new URL("../test-results/editor-page", import.meta.url));

@@ -3,7 +3,7 @@
 Screws, plugs and other bought parts of the example models, drawn to the sizes that are sold. An example puts one in like this:
 
 ```js
-import { hardware } from "./hardware.mjs";
+import { hardware } from "./hardware.ts";
 
 const screw = await hardware("countersunk-chipboard-screw-4x50");
 parts.push({ name: "Screw 1", color: "#8d939c", points: screw, at: [0, 34.45, 40], axis: [0, -1, 0] });

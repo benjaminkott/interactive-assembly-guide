@@ -1,22 +1,17 @@
 /**
  * Writes examples/toy-harbour/toy-harbour.glb: a wooden toy harbour of 220 x 160 mm, every part a named object in its
- * finished place. Run it with `node scripts/example-toy-harbour.mjs`. The water is at z = 6, the quay lies at the back.
+ * finished place. Run it with `node scripts/example-toy-harbour.ts`. The water is at z = 6, the quay lies at the back.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { circle, glb, lathe, placed, prism } from "./solids.mjs";
+import { circle, glb, lathe, type Mesh, type Outline, type Part, placed, type Point, prism, rect } from "./solids.ts";
 
-const rect = (x0, y0, x1, y1) => [
-  [x0, y0],
-  [x1, y0],
-  [x1, y1],
-  [x0, y1],
-];
-const parts = [];
-const add = (name, color, points) => parts.push({ name, color, points });
-const box = (x0, y0, z0, x1, y1, z1, bevel = 0.8) => prism(rect(x0, y0, x1, y1), z0, z1, bevel);
+const parts: Part[] = [];
+const add = (name: string, color: string, points: Mesh) => parts.push({ name, color, points });
+const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, bevel = 0.8) =>
+  prism(rect(x0, y0, x1, y1), z0, z1, bevel);
 /** Something round that stands: [radius, height] from its foot up. */
-const stand = (profile, x, y, z) =>
-  placed(lathe([[0, profile[0][1]], ...profile, [0, profile.at(-1)[1]]]), [x, y, z], [0, 0, 1]);
+const stand = (profile: Point[], x: number, y: number, z: number) =>
+  placed(lathe([[0, profile[0][1]], ...profile, [0, profile.at(-1)![1]]]), [x, y, z], [0, 0, 1]);
 const WATER = 6;
 const QUAY = 30;
 const WOOD = "#d3a56c";
@@ -52,7 +47,7 @@ add("Ladder", WOOD, [
 );
 
 // The boat lies before the quay, its bow to the right.
-const deck = [
+const deck: Outline = [
   [-48, -48],
   [16, -48],
   [34, -42],
@@ -98,7 +93,7 @@ add(
 );
 
 // The lighthouse on the right of the quay.
-const L = [72, 52];
+const L: Point = [72, 52];
 add(
   "Lighthouse foot",
   STONE,

@@ -1,14 +1,14 @@
 /**
  * Writes the plate and the two screws of examples/shelf-hook, and moves the lugs and the collar in hook.stl. Run it with
- * `node scripts/example-shelf-hook.mjs` after a build. The plate is 32 x 5 x 68 mm, its back lies at y = 0 against the shelf.
+ * `node scripts/example-shelf-hook.ts` after a build. The plate is 32 x 5 x 68 mm, its back lies at y = 0 against the shelf.
  *
  * The hook goes in with its two lugs level, through the slot. Behind the slot there is a pocket, open to the back, in which the
  * lugs turn upright: it has only the two quarters that they pass, so its ends stop them. A bump on its floor makes the click.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2, Vector3 } from "three";
-import { hardware } from "./hardware.mjs";
-import { placed } from "./solids.mjs";
+import { hardware } from "./hardware.ts";
+import { type Mesh, type Outline, placed, type Point } from "./solids.ts";
 
 /** How far a part that moves stays away from the plate. */
 const PLAY = 0.15;
@@ -26,9 +26,9 @@ const HOLE = { head: 4.2, thread: 2.2, cone: FRONT + 0.35 };
 const HEAD = FRONT + 0.4;
 
 const rad = Math.PI / 180;
-const on = (r, degrees) => [r * Math.cos(degrees * rad), r * Math.sin(degrees * rad)];
+const on = (r: number, degrees: number): Point => [r * Math.cos(degrees * rad), r * Math.sin(degrees * rad)];
 /** The points of an arc, with those at every `by` degrees between its ends. */
-const arc = (r, from, to, by) => {
+const arc = (r: number, from: number, to: number, by: number) => {
   const out = [on(r, from)];
   for (let k = Math.floor(from / by) + 1; k * by < to - 1e-6; k++) {
     out.push(on(r, k * by));
@@ -36,9 +36,10 @@ const arc = (r, from, to, by) => {
   return [...out, on(r, to)];
 };
 /** An outline that looks the same after half a turn, from its first half. */
-const both = (half) => [...half, ...half.map(([x, z]) => [-x, -z])];
-const high = (z, r) => Math.asin(z / r) / rad;
-const circle = (r, z, n = 60) => Array.from({ length: n }, (_, i) => on(r, (360 / n) * i)).map(([x, y]) => [x, y + z]);
+const both = (half: Outline): Outline => [...half, ...half.map(([x, z]): Point => [-x, -z])];
+const high = (z: number, r: number) => Math.asin(z / r) / rad;
+const circle = (r: number, z: number, n = 60): Outline =>
+  Array.from({ length: n }, (_, i) => on(r, (360 / n) * i)).map(([x, y]) => [x, y + z]);
 
 const slot = both([
   ...arc(SLOT.reach, -high(SLOT.half, SLOT.reach), high(SLOT.half, SLOT.reach), 7.2),
@@ -54,7 +55,7 @@ const pocket = both([
   ...arc(SLOT.round + 0.1, 90 + high(side, SLOT.round + 0.1), 180 - high(wide, SLOT.round + 0.1), 5),
 ]);
 /** The bump stands beside an upright lug, on the side it came from. It is higher than all the play along the axis together. */
-const bump = (x0, x1, z0, z1) => [
+const bump = (x0: number, x1: number, z0: number, z1: number): Outline => [
   [x0, z0],
   [x1, z0],
   [x1, z1],
@@ -62,35 +63,32 @@ const bump = (x0, x1, z0, z1) => [
 ];
 const foot = bump(side, side + 1.1, 5.4, 7.6);
 const top = { at: FLOOR + 0.45, ring: bump(side + 0.35, side + 0.75, 5.75, 7.25) };
-const turned = (ring) => ring.map(([x, z]) => [-x, -z]);
+const turned = (ring: Outline): Outline => ring.map(([x, z]) => [-x, -z]);
 
-const out = [];
-const triangle = (a, b, c, n) => {
+const out: Mesh = [];
+const triangle = (a: Vector3, b: Vector3, c: Vector3, n: Vector3) => {
   const normal = b.clone().sub(a).cross(c.clone().sub(a));
   out.push(a, ...(normal.dot(n) < 0 ? [c, b] : [b, c]));
 };
 /** A flat face at a height, with holes in it. `up` is the way it looks along y. */
-const face = (outer, holes, y, up) => {
+const face = (outer: Outline, holes: Outline[], y: number, up: number) => {
   const all = [...outer, ...holes.flat()].map(([x, z]) => new Vector3(x, y, z));
-  const flat = (ring) => ring.map((p) => new Vector2(...p));
+  const flat = (ring: Outline) => ring.map((p) => new Vector2(...p));
   for (const t of ShapeUtils.triangulateShape(flat(outer), holes.map(flat))) {
-    triangle(...t.map((i) => all[i]), new Vector3(0, up, 0));
+    const [a, b, c] = t.map((i) => all[i]);
+    triangle(a, b, c, new Vector3(0, up, 0));
   }
 };
 /** The wall between two rings of the same number of points; it looks towards the middle of the ring, or away from it. */
-const wall = (a, ya, b, yb, inwards) =>
+const wall = (a: Outline, ya: number, b: Outline, yb: number, inwards: boolean) =>
   a.forEach((p, i) => {
     const j = (i + 1) % a.length;
     const q = a[j];
     const s = inwards ? -1 : 1;
     // The rings run counterclockwise seen with x to the right and z up.
     const n = new Vector3(s * (q[1] - p[1]), 0, s * (p[0] - q[0]));
-    const [p0, q0, q1, p1] = [
-      [p, ya],
-      [q, ya],
-      [b[j], yb],
-      [b[i], yb],
-    ].map(([[x, z], y]) => new Vector3(x, y, z));
+    const at = ([x, z]: Point, y: number) => new Vector3(x, y, z);
+    const [p0, q0, q1, p1] = [at(p, ya), at(q, ya), at(b[j], yb), at(b[i], yb)];
     triangle(p0, q0, q1, n);
     triangle(p0, q1, p1, n);
   });
@@ -120,9 +118,9 @@ for (const [low, up] of [
 
 const folder = new URL("../examples/shelf-hook/", import.meta.url);
 /** A binary STL: 80 bytes of anything, the number of triangles, and for each its normal and its corners. */
-const stl = (points) => {
+const stl = (points: Mesh) => {
   const file = Buffer.alloc(84 + (points.length / 3) * 50);
-  file.write("Shelf hook, scripts/example-shelf-hook.mjs");
+  file.write("Shelf hook, scripts/example-shelf-hook.ts");
   file.writeUInt32LE(points.length / 3, 80);
   for (let i = 0; i < points.length; i += 3) {
     const [a, b, c] = points.slice(i, i + 3);

@@ -1,10 +1,23 @@
 /**
  * Writes examples/tipper-truck/tipper-truck.3mf: a toy tipper truck to print, 70 mm wide and 156 mm long, every part a
- * named object in its finished place. Run it with `node scripts/example-tipper-truck.mjs`. The truck faces -y.
+ * named object in its finished place. Run it with `node scripts/example-tipper-truck.ts`. The truck faces -y.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
+import type { Vector3 } from "three";
 import { strToU8, zipSync } from "fflate";
-import { circle, hole, lathe, placed, prism, v } from "./solids.mjs";
+import {
+  circle,
+  hole,
+  type Hole,
+  lathe,
+  type Mesh,
+  type Outline,
+  placed,
+  type Point,
+  prism,
+  rect,
+  v,
+} from "./solids.ts";
 
 const RED = "#d93a2b";
 const YELLOW = "#f2b21b";
@@ -16,33 +29,30 @@ const WHITE = "#f4f1e8";
 const GREEN = "#2f7d4f";
 const STONE = "#8d8a86";
 
-const parts = [];
-const add = (name, color, ...meshes) => parts.push({ name, color, points: meshes.flat(Infinity) });
-const rect = (x0, y0, x1, y1) => [
-  [x0, y0],
-  [x1, y0],
-  [x1, y1],
-  [x0, y1],
-];
-const box = (x0, y0, z0, x1, y1, z1, c = 0.6, holes = []) => prism(rect(x0, y0, x1, y1), z0, z1, c, holes);
+const parts: { name: string; color: string; points: Mesh }[] = [];
+const add = (name: string, color: string, ...meshes: (Mesh | Mesh[])[]) =>
+  parts.push({ name, color, points: meshes.flat(2) });
+const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = 0.6, holes: Hole[] = []) =>
+  prism(rect(x0, y0, x1, y1), z0, z1, c, holes);
 /** A solid from its side view: the outline in [y, z], drawn out from x0 to x1. */
-const side = (outline, x0, x1, c = 0.6, holes = []) =>
+const side = (outline: Outline, x0: number, x1: number, c = 0.6, holes: Hole[] = []) =>
   placed(prism(outline, 0, x1 - x0, c, holes), [x0, 0, 0], [1, 0, 0], [0, 1, 0]);
 /** A round bar or ring along x: [radius, distance from x0]. */
-const along = (profile, x0, y, z, dir = 1, n = 24) => placed(lathe(profile, n), [x0, y, z], [dir, 0, 0]);
+const along = (profile: Point[], x0: number, y: number, z: number, dir = 1, n = 24) =>
+  placed(lathe(profile, n), [x0, y, z], [dir, 0, 0]);
 /** A round hole through a side view's solid, from x0 to x1. */
-const through = (y, z, r, x0, x1) => [
+const through = (y: number, z: number, r: number, x0: number, x1: number) => [
   hole([y, z, 0], [0, 0, -1], [[circle(r), x1 - x0]], true),
   hole([y, z, x1 - x0], [0, 0, 1], [[circle(r), 0]], true),
 ];
 /** Points of a circle round [y, z], from one angle to another in degrees. */
-const arc = (y, z, r, a, b, n = 12) =>
+const arc = (y: number, z: number, r: number, a: number, b: number, n = 12): Outline =>
   Array.from({ length: n + 1 }, (_, i) => {
     const t = ((a + ((b - a) * i) / n) * Math.PI) / 180;
     return [y + r * Math.cos(t), z + r * Math.sin(t)];
   });
 /** A hole along x from the face at x0 to the face at x1. */
-const bore = (x0, x1, y, z, r) => [
+const bore = (x0: number, x1: number, y: number, z: number, r: number) => [
   hole([x0, y, z], [-1, 0, 0], [[circle(r), x1 - x0]], true),
   hole([x1, y, z], [1, 0, 0], [[circle(r), 0]], true),
 ];
@@ -54,7 +64,7 @@ const REAR_AXLE = 45;
 const AXLE = 16;
 const PEGS = [-16, 16];
 const PEG = -48;
-const HINGE = [66, 44.6];
+const HINGE: Point = [66, 44.6];
 const REST = 45.6;
 add(
   "Chassis",
@@ -93,7 +103,7 @@ add(
 );
 
 // The axles go through the spine; a small ridge at each end snaps out of the wheel's hub and holds it.
-const axle = [
+const axle: Point[] = [
   [0, 0],
   [2.6, 0],
   [3.35, 0.9],
@@ -107,7 +117,7 @@ add("Axle, front", STEEL, along(axle, -32.4, FRONT_AXLE, AXLE));
 add("Axle, rear", STEEL, along(axle, -32.4, REAR_AXLE, AXLE));
 
 // A wheel: a chamfered tyre, a dished face and a hub around the bore.
-const wheel = [
+const wheel: Point[] = [
   [3.1, 0],
   [14, 0],
   [16, 2],
@@ -123,14 +133,14 @@ const wheel = [
 for (const [end, y] of [
   ["front", FRONT_AXLE],
   ["rear", REAR_AXLE],
-]) {
+] as const) {
   add(`Wheel, ${end} right`, DARK, along(wheel, 19, y, AXLE, 1, 40));
   add(`Wheel, ${end} left`, DARK, along(wheel, -19, y, AXLE, -1, 40));
 }
 
 // The cab: a floor with two keyholes for the pegs, and above it the body with a slanted front.
 const SLOT = 8;
-const keyhole = (flip) =>
+const keyhole = (flip: number): Outline =>
   [
     [-2.4, 3],
     [-2.4, -2.8],
@@ -178,7 +188,7 @@ const out = v(0, -18, 12).normalize();
 const middle = v(0, -68, 71);
 const windscreen = prism(rect(-23, -8, 23, 8), 0, 1.4, 0.5);
 add("Windscreen", GLASS, placed(windscreen, middle.toArray(), out.toArray(), [1, 0, 0]));
-const pane = [
+const pane: Outline = [
   [-57, 60],
   [-41, 60],
   [-41, 75],
@@ -189,7 +199,7 @@ add("Side window, right", GLASS, side(pane, 28, 29.4, 0.4));
 add("Side window, left", GLASS, side(pane, -29.4, -28, 0.4));
 
 /** Something flat on a face that looks to the front (dir -1) or the back (1). */
-const badge = (x, z, w, h, y, dir) =>
+const badge = (x: number, z: number, w: number, h: number, y: number, dir: number) =>
   box(x - w / 2, Math.min(y, y + 1.6 * dir), z - h / 2, x + w / 2, Math.max(y, y + 1.6 * dir), z + h / 2, 0.5);
 add(
   "Headlights",
@@ -225,17 +235,24 @@ add(
   ...[46, 50, 54].map((z) => badge(0, z, 22, 2.4, -74, -1)),
 );
 
+/** The point of a plane at (u, w), `a` across it. */
+type At = (u: number, w: number, a: number) => Vector3;
+/** The two sides of a strip at one point of its line. */
+interface Side {
+  in: Point;
+  out: Point;
+}
 /**
  * A thin strip along a line in a plane, from corner to corner with round corners, cut every millimetre or so, so that it
  * can bend. `at(u, w, a)` is the point of the plane at (u, w), `a` across it; `thick(s)` how thick it is there.
  */
-function strip(corners, radius, at, a0, a1, thick) {
-  const line = [];
-  const unit = (a, b) => {
+function strip(corners: Outline, radius: number, at: At, a0: number, a1: number, thick: (s: number) => number): Mesh {
+  const line: Outline = [];
+  const unit = (a: Point, b: Point): Point => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   };
-  const straight = (a, b) => {
+  const straight = (a: Point, b: Point) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5);
     for (let i = line.length ? 1 : 0; i <= n; i++) {
       line.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]);
@@ -246,20 +263,20 @@ function strip(corners, radius, at, a0, a1, thick) {
     const p = corners[i];
     const one = unit(corners[i - 1], p);
     const two = unit(p, corners[i + 1]);
-    const start = [p[0] - one[0] * radius, p[1] - one[1] * radius];
-    const end = [p[0] + two[0] * radius, p[1] + two[1] * radius];
+    const start: Point = [p[0] - one[0] * radius, p[1] - one[1] * radius];
+    const end: Point = [p[0] + two[0] * radius, p[1] + two[1] * radius];
     straight(from, start);
     for (let k = 1; k <= 8; k++) {
       const t = k / 8;
       // a bezier is close enough to the quarter circle
-      const q = [0, 1].map((j) => (1 - t) ** 2 * start[j] + 2 * t * (1 - t) * p[j] + t ** 2 * end[j]);
-      line.push(q);
+      const on = (j: 0 | 1) => (1 - t) ** 2 * start[j] + 2 * t * (1 - t) * p[j] + t ** 2 * end[j];
+      line.push([on(0), on(1)]);
     }
     from = end;
   }
-  straight(from, corners.at(-1));
+  straight(from, corners.at(-1)!);
   let s = 0;
-  const points = line.map((p, i) => {
+  const points = line.map((p, i): Side => {
     const d = unit(line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]);
     s += i ? Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0;
     // outwards is to the left of the way the line runs
@@ -269,10 +286,10 @@ function strip(corners, radius, at, a0, a1, thick) {
   return banded(points, at, a0, a1);
 }
 /** The mesh of a strip from the two sides of its cross-section, point by point. */
-function banded(points, at, a0, a1) {
-  const mesh = [];
-  const face = (a, b, c, d) => mesh.push(a, b, c, a, c, d);
-  const corner = (i, key, a) => at(...points[i][key], a);
+function banded(points: Side[], at: At, a0: number, a1: number): Mesh {
+  const mesh: Mesh = [];
+  const face = (a: Vector3, b: Vector3, c: Vector3, d: Vector3) => mesh.push(a, b, c, a, c, d);
+  const corner = (i: number, key: keyof Side, a: number) => at(...points[i][key], a);
   for (let i = 0; i + 1 < points.length; i++) {
     face(corner(i, "out", a0), corner(i, "out", a1), corner(i + 1, "out", a1), corner(i + 1, "out", a0));
     face(corner(i, "in", a1), corner(i, "in", a0), corner(i + 1, "in", a0), corner(i + 1, "in", a1));
@@ -285,7 +302,7 @@ function banded(points, at, a0, a1) {
   return mesh;
 }
 /** Triangles whose corners run the other way round look to the other side. */
-const flipped = (mesh) => mesh.map((_, i) => mesh[i - (i % 3) + [0, 2, 1][i % 3]]);
+const flipped = (mesh: Mesh) => mesh.map((_, i) => mesh[i - (i % 3) + [0, 2, 1][i % 3]]);
 
 // The band over the cab's roof: printed flat, warmed and bent. It runs across, at y = -36.
 add(
@@ -338,12 +355,12 @@ const TRACK = { front: -17.8, top: 71, bottom: 50, end: 51 };
 const TURN = TRACK.front + R;
 const HIGH = TRACK.top - R;
 const LOW = TRACK.bottom + R;
-const GATE = [73, 76.2];
+const GATE: Point = [73, 76.2];
 const TOP = 80;
 
 // The bed: walls with that track in them, 2 mm deep, a front wall, a floor that rises behind the track, so that no load
 // gets into it, and the eye for the pin underneath.
-const outside = [
+const outside: Outline = [
   [-24, REST],
   [54, REST],
   [58, TRACK.bottom],
@@ -351,13 +368,13 @@ const outside = [
   [BACK, TOP],
   [-24, TOP],
 ];
-const inside = [
+const inside: Outline = [
   [BACK, TRACK.bottom],
   [BACK, TRACK.top],
   ...arc(TURN, HIGH, R, 90, 180),
   ...arc(TURN, LOW, R, 180, 270),
 ];
-const around = [
+const around: Outline = [
   [BACK, TRACK.top + GAP],
   [BACK, TOP],
   [-24, TOP],
@@ -421,7 +438,7 @@ const rise = HIGH - 58;
 const tarpEnd = 69.5;
 const long = rise + bow + tarpEnd - TURN;
 /** The tarp's inner side at a length from its front end, and the way outwards there. */
-const lies = (s) => {
+const lies = (s: number) => {
   if (s <= rise) {
     return { y: TRACK.front - PLAY, z: 58 + s, out: [-1, 0] };
   }
@@ -432,13 +449,13 @@ const lies = (s) => {
   const out = [-Math.cos(t), Math.sin(t)];
   return { y: TURN + (R + PLAY) * out[0], z: HIGH + (R + PLAY) * out[1], out };
 };
-const slats = [];
+const slats: Point[] = [];
 for (let s = 0; s < long - PITCH - 1; s += PITCH) {
   slats.push([s, SLAT], [s + 2.6, SLAT], [s + 2.6, SKIN], [s + PITCH, SKIN]);
 }
-const lastSlat = slats.at(-1)[0];
+const lastSlat = slats.at(-1)![0];
 slats.push([lastSlat, SLAT], [long, SLAT]);
-const tarpSide = slats.map(([s, t]) => {
+const tarpSide = slats.map(([s, t]): Side => {
   const { y, z, out: o } = lies(s);
   return { in: [y, z], out: [y + o[0] * t, z + o[1] * t] };
 });
@@ -453,7 +470,7 @@ add("Tailgate", YELLOW, box(-27.7, 70.5, 54.5, 27.7, 75.5, 79.7, 0.8, bore(-27.7
 add("Tail lamps", RED, badge(-18, 61, 10, 7, 75.5, 1), badge(18, 61, 10, 7, 75.5, 1));
 
 /** A pin with a head at its left end; the small ridge at its tip is pressed through the holes and snaps out at the other side. */
-const pin = (r, head, x0, x1, y, z) => {
+const pin = (r: number, head: number, x0: number, x1: number, y: number, z: number) => {
   const l = x1 - x0;
   return along(
     [
@@ -497,11 +514,11 @@ add(
 );
 
 // The .3mf: one object for each part, its colour a base material.
-const text = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const num = (x) => String(Math.round(x * 1000) / 1000);
+const text = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const num = (x: number) => String(Math.round(x * 1000) / 1000);
 const colors = [...new Set(parts.map((p) => p.color))];
 const objects = parts.map((part, i) => {
-  const vertices = [];
+  const vertices: string[] = [];
   const seen = new Map();
   const corner = part.points.map((p) => {
     const key = `<vertex x="${num(p.x)}" y="${num(p.y)}" z="${num(p.z)}"/>`;

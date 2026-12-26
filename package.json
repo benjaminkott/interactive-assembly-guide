@@ -100,20 +100,21 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "schema": "npm run build && node scripts/schema.mjs",
-    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.ts",
+    "schema": "npm run build && node scripts/schema.ts",
+    "typecheck": "tsc --noEmit && tsc -p scripts",
     "format": "biome format --write",
     "lint": "biome ci",
     "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
     "example": "npm run build && node dist/cli.js serve examples/tipper-truck",
-    "version": "node scripts/version.mjs && git add README.md docs/get-started.md",
+    "version": "node scripts/version.ts && git add README.md docs/get-started.md",
+    "models": "npm run build && node scripts/models.ts",
     "site:media": "npm run build && node scripts/site-media.mjs",
     "site": "npm run build && node scripts/site.mjs",
     "site:serve": "npm run build && node scripts/site.mjs --serve",
     "site:shots": "node scripts/site-shots.mjs",
-    "editor": "node scripts/editor.mjs",
-    "editor:serve": "node scripts/editor.mjs --serve"
+    "editor": "node scripts/editor.ts",
+    "editor:serve": "node scripts/editor.ts --serve"
   },
   "dependencies": {
     "@types/three": "^0.188.0",

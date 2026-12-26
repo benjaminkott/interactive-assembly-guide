@@ -1,6 +1,19 @@
 /** Which steps the site shows as loops. `still` is the moment, from 0 to 1, of the picture that stands for a loop. */
 export const MEDIA = "site/media";
-export const LOOPS = {
+export interface Loop {
+  guide: string;
+  step: number;
+  still?: number;
+  /** Whose lines stand beside it, where that is not the step. */
+  of?: string;
+  /** Which of the ways to choose from. */
+  take?: number;
+  /** The seconds after which it ends. */
+  cut?: number;
+  /** The whole player instead of a step. */
+  tour?: boolean;
+}
+export const LOOPS: Record<string, Loop> = {
   push: { guide: "site/demos/shelf", step: 1, still: 0.3 },
   screw: { guide: "examples/shelf-hook", step: 1, still: 0.75 },
   click: { guide: "examples/shelf-hook", step: 2, still: 0.6 },

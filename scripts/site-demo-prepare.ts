@@ -1,9 +1,9 @@
 /** The model of the page "Prepare your model": a footstool of four boards and six screws, every part an object with a name. It needs a build first. */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { hardware } from "./hardware.mjs";
-import { circle, drill, glb, hole, prism } from "./solids.mjs";
+import { hardware } from "./hardware.ts";
+import { circle, drill, glb, hole, type Hole, type Piece, prism, type Triple } from "./solids.ts";
 
-const box = (x0, y0, z0, x1, y1, z1, holes = []) =>
+const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, holes: Hole[] = []) =>
   prism(
     [
       [x0, y0],
@@ -22,9 +22,9 @@ const shank = circle(SHANK);
 /** The head of a screw is 8 mm wide and lies on the cone of its hole, this far below the face. */
 const SUNK = 0.1;
 /** The holes that the threads cut into: wider than the core of 2.5 mm, deeper than the 17.1 mm that the tips reach. */
-const PILOT = [1.4, 18];
+const PILOT: [r: number, depth: number] = [1.4, 18];
 /** A hole through a board of `thick` with a cone of 90 degrees for the head; `out` points out of the face the head is in. */
-const countersunk = (at, out, thick) => [
+const countersunk = (at: Triple, out: Triple, thick: number) => [
   hole(
     at,
     out,
@@ -34,29 +34,24 @@ const countersunk = (at, out, thick) => [
     ],
     true,
   ),
-  hole(
-    at.map((a, i) => a - out[i] * thick),
-    out.map((a) => -a),
-    [[shank, 0]],
-    true,
-  ),
+  hole(at.map((a, i) => a - out[i] * thick) as Triple, out.map((a) => -a) as Triple, [[shank, 0]], true),
 ];
 const SCREW = await hardware("countersunk-chipboard-screw-4x35");
 /** It in a hole that begins at `top`, pointing into the direction `into`. */
-const screw = (top, into) => ({
+const screw = (top: Triple, into: Triple): Piece => ({
   points: SCREW,
-  at: top.map((a, i) => a + into[i] * (SUNK + 35)),
-  axis: into.map((a) => -a),
+  at: top.map((a, i) => a + into[i] * (SUNK + 35)) as Triple,
+  axis: into.map((a) => -a) as Triple,
   x: into[2] ? [1, 0, 0] : [0, 1, 0],
 });
 
 const WOOD = "#d9b98a";
 const DARK = "#b98a57";
 const STEEL = "#8d949c";
-const TOPS = [-139, 139].flatMap((x) => [-60, 60].map((y) => [x, y, 220]));
-const ENDS = [-1, 1].map((s) => [s * 148, 71, 30]);
+const TOPS = [-139, 139].flatMap((x) => [-60, 60].map((y): Triple => [x, y, 220]));
+const ENDS = [-1, 1].map((s): Triple => [s * 148, 71, 30]);
 
-const side = (s, name) => ({
+const side = (s: number, name: string) => ({
   name,
   color: DARK,
   points: box(Math.min(s * 130, s * 148), -90, 0, Math.max(s * 130, s * 148), 90, 202, [

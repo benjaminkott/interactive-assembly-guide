@@ -1,33 +1,51 @@
 /** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a felt pad that is cut out, a light with its wires. */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { hardware } from "./hardware.mjs";
-import { screwHead } from "./screws.mjs";
-import { circle, drill, glb, hole, lathe, level, placed, prism, ring, skin, v } from "./solids.mjs";
+import type { Vector3 } from "three";
+import { hardware } from "./hardware.ts";
+import { screwHead } from "./screws.ts";
+import {
+  circle,
+  drill,
+  glb,
+  hole,
+  type Hole,
+  lathe,
+  level,
+  type Mesh,
+  type Outline,
+  type Part,
+  placed,
+  type Point,
+  prism,
+  ring,
+  skin,
+  v,
+} from "./solids.ts";
 
-const write = (name, parts) => {
+const write = (name: string, parts: Part[]) => {
   const folder = new URL(`../site/demos/${name}/`, import.meta.url);
   mkdirSync(folder, { recursive: true });
   const file = glb(parts);
   writeFileSync(new URL(`${name}.glb`, folder), file);
   console.log(`${name}: ${parts.length} parts, ${Math.round(file.length / 1024)} KB`);
 };
-const arc = (x, y, r, from, to, n = 6) =>
+const arc = (x: number, y: number, r: number, from: number, to: number, n = 6): Outline =>
   Array.from({ length: n + 1 }, (_, i) => {
     const a = ((from + ((to - from) * i) / n) * Math.PI) / 180;
     return [x + r * Math.cos(a), y + r * Math.sin(a)];
   });
-const rounded = (x0, y0, x1, y1, r) => [
+const rounded = (x0: number, y0: number, x1: number, y1: number, r: number): Outline => [
   ...arc(x1 - r, y0 + r, r, -90, 0),
   ...arc(x1 - r, y1 - r, r, 0, 90),
   ...arc(x0 + r, y1 - r, r, 90, 180),
   ...arc(x0 + r, y0 + r, r, 180, 270),
 ];
 /** Drawn as seen from the front, with its back at `y`, growing towards the reader. */
-const upright = (outline, y, thick, c, holes = []) =>
+const upright = (outline: Outline, y: number, thick: number, c: number, holes: Hole[] = []) =>
   placed(prism(outline, 0, thick, c, holes), [0, y, 0], [0, -1, 0], [1, 0, 0]);
-const through = (x, z, shape, thick) => [
+const through = (x: number, z: number, shape: Outline, thick: number) => [
   hole([x, z, thick], [0, 0, 1], [[shape, thick]], true),
-  hole([x, z, 0], [0, 0, -1], [[shape.map(([a, b]) => [a, -b]).reverse(), 0]], true),
+  hole([x, z, 0], [0, 0, -1], [[shape.map(([a, b]): Point => [a, -b]).reverse(), 0]], true),
 ];
 
 // ── The wall shelf: the heads of the studs go through the wide end of the keyholes, then the shelf comes down on them ──
@@ -107,9 +125,10 @@ const normals = line.map((_, i) => {
   return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
 });
 const band = (() => {
-  const out = [];
-  const at = (i, x, off) => v(x, line[i][0] + normals[i][0] * off, line[i][1] + normals[i][1] * off);
-  const quad = (a, b, c, d) => out.push(a, b, c, a, c, d);
+  const out: Mesh = [];
+  const at = (i: number, x: number, off: number) =>
+    v(x, line[i][0] + normals[i][0] * off, line[i][1] + normals[i][1] * off);
+  const quad = (a: Vector3, b: Vector3, c: Vector3, d: Vector3) => out.push(a, b, c, a, c, d);
   for (let i = 0; i + 1 < line.length; i++) {
     const [a, b, c, d] = [at(i, -WIDE, THICK), at(i, WIDE, THICK), at(i + 1, WIDE, THICK), at(i + 1, -WIDE, THICK)];
     const [e, f, g, h] = [at(i, -WIDE, 0), at(i, WIDE, 0), at(i + 1, WIDE, 0), at(i + 1, -WIDE, 0)];
@@ -161,21 +180,21 @@ write("glue", [
 // ── A felt pad, cut out along a template and laid into a tray ─────────────────────────────────────────────────────────
 
 /** A rounded rectangle round the middle: half its width, half its depth, the radius of its corners. */
-const around = (x, y, r) => rounded(-x, -y, x, y, r);
+const around = (x: number, y: number, r: number) => rounded(-x, -y, x, y, r);
 const [FLOOR, FELT] = [3, 3];
 const padded = around(58, 38, 10);
 /** A plate with a hole through it, of the shape `inner` round [x, y]. */
-const plate = (outline, z0, z1, c, inner, x = 0, y = 0) =>
+const plate = (outline: Outline, z0: number, z1: number, c: number, inner: Outline, x = 0, y = 0) =>
   prism(outline, z0, z1, c, [
     hole([x, y, z1], [0, 0, 1], [[inner, z1 - z0]], true),
-    hole([x, y, z0], [0, 0, -1], [[inner.map(([a, b]) => [a, -b]).reverse(), 0]], true),
+    hole([x, y, z0], [0, 0, -1], [[inner.map(([a, b]): Point => [a, -b]).reverse(), 0]], true),
   ]);
 write("cut", [
   {
     name: "tray",
     color: "#d9c7a3",
     points: (() => {
-      const out = [];
+      const out: Mesh = [];
       const wall = [
         ring(around(61, 41, 11), 0),
         ring(around(62, 42, 12), 1),
@@ -187,7 +206,7 @@ write("cut", [
       ];
       level(out, wall[0], null, false);
       skin(out, wall);
-      level(out, wall.at(-1), null, true);
+      level(out, wall.at(-1)!, null, true);
       const grip = plate(rounded(66, -24, 85, 24, 8), 16, 21, 0.8, around(3.5, 15, 3.4), 76);
       return [...out, ...grip, ...placed(grip, [0, 0, 0], [0, 0, 1], [-1, 0, 0])];
     })(),
@@ -201,9 +220,10 @@ write("cut", [
 // ── A light in a cabinet, for the wires: a controller, a lamp, a switch and the plug of the power supply ──────────────
 
 const PITCH = 5.08;
-const box = (x0, y0, z0, x1, y1, z1, r = 0.6, c = 0.4) => prism(rounded(x0, y0, x1, y1, r), z0, z1, c);
+const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r = 0.6, c = 0.4) =>
+  prism(rounded(x0, y0, x1, y1, r), z0, z1, c);
 /** Pins that point up in a row to the front: the plastic they stand in, and their metal. The first is at `y`, a plug sits 2.5 above `z`. */
-const pins = (x, y, z, n) => ({
+const pins = (x: number, y: number, z: number, n: number) => ({
   plastic: box(x - 2, y - PITCH * (n - 1) - 2, z, x + 2, y + 2, z + 2.5, 0.3, 0.2),
   metal: Array.from({ length: n }, (_, i) =>
     box(x - 0.4, y - i * PITCH - 0.4, z + 2.5, x + 0.4, y - i * PITCH + 0.4, z + 8.5, 0.1, 0),
@@ -241,10 +261,11 @@ write("wires", [
 
 // ── A parts box, for the movements: a box, a divider, a lid that slides under a lip, a latch, a knob and two handles ───
 
-const flat = (x0, y0, z0, x1, y1, z1) => box(x0, y0, z0, x1, y1, z1, 0.4, 0.3);
-const handle = (side) => {
-  const x = (a, b) => (side < 0 ? [-b, -a] : [a, b]);
-  const piece = ([x0, x1], y0, y1) => flat(x0, y0, 16, x1, y1, 20);
+const flat = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
+  box(x0, y0, z0, x1, y1, z1, 0.4, 0.3);
+const handle = (side: number) => {
+  const x = (a: number, b: number): Point => (side < 0 ? [-b, -a] : [a, b]);
+  const piece = ([x0, x1]: Point, y0: number, y1: number) => flat(x0, y0, 16, x1, y1, 20);
   return [...piece(x(50, 55), -13, -9), ...piece(x(50, 55), 9, 13), ...piece(x(55, 59), -13, 13)];
 };
 write("moves", [
@@ -298,7 +319,7 @@ write("moves", [
 // ── A coat rail, for the screws: two hooks with two screws each, and a name plate with two thumb screws ───────────────
 
 /** A round hole that is open at both ends. */
-const bore = (x, y, r, z0, z1) => [
+const bore = (x: number, y: number, r: number, z0: number, z1: number) => [
   hole([x, y, z1], [0, 0, 1], [[circle(r), z1 - z0]], true),
   hole([x, y, z0], [0, 0, -1], [[circle(r), 0]], true),
 ];
@@ -314,7 +335,7 @@ const ENDS = [-17, 17];
 const THUMBS = [-22, 22];
 const socket = await hardware("socket-head-cap-screw-m4x14");
 const thumb = await hardware("knurled-thumb-screw-m4x10");
-const hook = (x) => [
+const hook = (x: number) => [
   ...prism(
     rounded(x - 12, -25, x + 12, 25, 5),
     RAIL_TOP,
@@ -352,12 +373,14 @@ write("screws", [
   { name: "hook-left", color: "#4d6b80", points: hook(HOOKS[0]) },
   { name: "hook-right", color: "#4d6b80", points: hook(HOOKS[1]) },
   ...HOOKS.flatMap((x, i) =>
-    ENDS.map((y, k) => ({
-      name: `screw-${2 * i + k + 1}`,
-      color: "#8d939c",
-      points: socket,
-      at: [x, y, HOOK_TOP - 14],
-    })),
+    ENDS.map(
+      (y, k): Part => ({
+        name: `screw-${2 * i + k + 1}`,
+        color: "#8d939c",
+        points: socket,
+        at: [x, y, HOOK_TOP - 14],
+      }),
+    ),
   ),
   {
     name: "plate",
@@ -370,5 +393,7 @@ write("screws", [
       THUMBS.flatMap((x) => bore(x, 0, CLEAR, RAIL_TOP, PLATE_TOP)),
     ),
   },
-  ...THUMBS.map((x, i) => ({ name: `thumb-${i + 1}`, color: "#c8553d", points: thumb, at: [x, 0, PLATE_TOP - 10] })),
+  ...THUMBS.map(
+    (x, i): Part => ({ name: `thumb-${i + 1}`, color: "#c8553d", points: thumb, at: [x, 0, PLATE_TOP - 10] }),
+  ),
 ]);

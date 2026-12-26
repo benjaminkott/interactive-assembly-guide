@@ -1,26 +1,21 @@
 /**
  * Writes examples/esp32-sensor/esp32-sensor.glb: an ESP32 board and a BME280 sensor in a small printed case, every part a
- * named object in its finished place. Run it with `node scripts/example-wiring.mjs`.
+ * named object in its finished place. Run it with `node scripts/example-wiring.ts`.
  *
  * Numbers are millimetres as in the guide: x to the right, y to the back, z up. The boards and the plug come from
  * scripts/hardware, so build first. The boards are sold with loose strips of pins: here they are soldered in from above, so
  * that the cables go on from above. The cables are not modelled, the guide draws them.
  */
 import { writeFileSync } from "node:fs";
-import { hardware } from "./hardware.mjs";
-import { glb, hole, prism, v } from "./solids.mjs";
+import { hardware } from "./hardware.ts";
+import { glb, hole, type Mesh, type Outline, type Part, type Piece, type Point, prism, rect, v } from "./solids.ts";
 
-const parts = [];
-const add = (name, color, ...points) => parts.push({ name, color, points: points.flat() });
-const rect = (x0, y0, x1, y1) => [
-  [x0, y0],
-  [x1, y0],
-  [x1, y1],
-  [x0, y1],
-];
-const block = (x0, y0, z0, x1, y1, z1, c = 0) => prism(rect(x0, y0, x1, y1), z0, z1, c);
+const parts: Part[] = [];
+const add = (name: string, color: string, ...points: Mesh[]) => parts.push({ name, color, points: points.flat() });
+const block = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c = 0) =>
+  prism(rect(x0, y0, x1, y1), z0, z1, c);
 /** A rectangle with round corners, and a slot as a hole's shape round its own middle. */
-const rounded = (x0, y0, x1, y1, r, n = 6) =>
+const rounded = (x0: number, y0: number, x1: number, y1: number, r: number, n = 6): Outline =>
   [
     [x1 - r, y1 - r, 0],
     [x0 + r, y1 - r, 1],
@@ -32,7 +27,7 @@ const rounded = (x0, y0, x1, y1, r, n = 6) =>
       return [x + r * Math.cos(a), y + r * Math.sin(a)];
     }),
   );
-const slot = (w, h) => rounded(-w / 2, -h / 2, w / 2, h / 2, Math.min(w, h) / 2 - 0.01);
+const slot = (w: number, h: number) => rounded(-w / 2, -h / 2, w / 2, h / 2, Math.min(w, h) / 2 - 0.01);
 
 /** The heights of a board: its underside, its upper side, and the plastic of the pins on it. */
 const BOARD = 5;
@@ -41,9 +36,10 @@ const FOOT = TOP + 2.5;
 const PITCH = 2.54;
 
 /** The files of a board, each with its underside at z = 0 and the edge at x = 0. */
-const colors = async (file, names) => (await Promise.all(names.map((n) => hardware(`${file}-${n}`)))).flat();
+const colors = async (file: string, names: string[]) =>
+  (await Promise.all(names.map((n) => hardware(`${file}-${n}`)))).flat();
 /** The strips come with their pins down: turned over, they stand on the board and their solder is below it. */
-const over = (x, y = 0) => ({ at: [x, y, TOP], axis: [0, 0, -1], x: [1, 0, 0] });
+const over = (x: number, y = 0): Omit<Piece, "points"> => ({ at: [x, y, TOP], axis: [0, 0, -1], x: [1, 0, 0] });
 const pin = await hardware("header-pin-soldered");
 const DARK = "#0f0f11";
 const PINS = "#c9c6be";
@@ -109,7 +105,7 @@ const ROOF = 37;
 const outside = rounded(IN.x0 - WALL, -IN.y - WALL, IN.x1 + WALL, IN.y + WALL, 3);
 const middle = (IN.x0 + IN.x1) / 2;
 const across = (IN.x1 - IN.x0) / 2;
-const inner = [
+const inner: Outline = [
   [-across, IN.y],
   [-across, -IN.y],
   [across, -IN.y],
@@ -139,7 +135,7 @@ add(
 
 const window = rounded(-6.2, -4.3, 6.2, 4.3, 1.2, 4);
 const port = window.map(([a, b]) => v(IN.x0, -a, USB + b));
-const vents = [-6, -2, 2, 6].map((y) => [SENSOR + 5, y]);
+const vents = [-6, -2, 2, 6].map((y): Point => [SENSOR + 5, y]);
 add(
   "hood",
   "#f0b65c",
@@ -170,7 +166,7 @@ add(
 const PLUG = "usb-c-plug-straight-with-cable";
 /** Fully home its shell is 6.2 deep in the socket. The z of its files runs out of the socket, to the left. */
 const TIP = FACE + 6.2;
-const out = { at: [TIP, 0, USB], axis: [-1, 0, 0], x: [0, 1, 0] };
+const out: Omit<Piece, "points"> = { at: [TIP, 0, USB], axis: [-1, 0, 0], x: [0, 1, 0] };
 /** Only the beginning of the cable is modelled: from here on the guide draws it. */
 const END = 42;
 const cable = (await hardware(`${PLUG}-cable`)).map((p) => v(p.x, p.y, Math.min(p.z, END)));

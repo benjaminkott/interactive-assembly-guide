@@ -106,6 +106,19 @@ needs Ubuntu 24.04 with `Xvfb`, `ffmpeg` and `unshare`, and no `sudo`.
 
 One run of this script at a time: a second one waits.
 
+## The example models
+
+```sh
+npm run models                   # makes every model of the examples and the site anew
+npm run models -- side-table     # one of them alone
+```
+
+Each model is drawn by a script. `scripts/models.ts` lists the names and which script makes which model. They share the
+solids in `scripts/solids.ts`; bought parts come from `scripts/hardware`.
+
+The same script always writes the same file. If `git status` shows a model you did not mean to change, look for the cause
+before you commit it.
+
 ## The logo
 
 The logo is drawn in `site/brand/source.svg`: three paths, `light`, `shadow` (the part that arrives) and `dark`. After a
@@ -128,8 +141,8 @@ npm run site:shots               # takes pictures of every built page, into test
 ```
 
 The pictures and loops come from the guides in `examples/` and `site/demos/`, and lie in `site/media`. Which step makes
-which loop is in `scripts/site-loops.mjs`. After a change of such a guide, `npm run site` names the loops to draw again.
-The small models of `site/demos` are made by `node scripts/site-demos.mjs`. Drawing needs Chrome and `ffmpeg`.
+which loop is in `scripts/site-loops.ts`. After a change of such a guide, `npm run site` names the loops to draw again.
+The small models of `site/demos` are made by `npm run models -- demos prepare`. Drawing needs Chrome and `ffmpeg`.
 
 `site:shots` shows what you built: run `npm run site` first. It takes page names, `--only light,dark,phone`, `--at "css
 selector"`, `--out folder` and `--url` for a site that already runs; errors on a page make it fail. A page too tall for one

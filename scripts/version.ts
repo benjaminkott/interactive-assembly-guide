@@ -10,7 +10,7 @@ for (const file of ["README.md", "docs/get-started.md"]) {
     file,
     text.replace(
       /(releases\/download\/v)[^/\s]+(\/bk2k-interactive-assembly-guide-)\S+?(\.tgz)/g,
-      (_, before, between, end) => before + version + between + version + end,
+      (_, before: string, between: string, end: string) => before + version + between + version + end,
     ),
   );
 }

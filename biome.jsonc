@@ -3,12 +3,12 @@
   "files": {
     "includes": [
       "src/**/*.ts",
-      "scripts/**/*.mjs",
+      "scripts/**/*.{ts,mjs}",
       "test/**/*.mjs",
       "site/**/*.{js,mjs,css}",
       "editor/*.css",
       "package.json",
-      "tsconfig.json",
+      "**/tsconfig.json",
       "biome.jsonc",
       "!site/dist",
       "!editor/dist",

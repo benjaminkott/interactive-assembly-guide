@@ -219,7 +219,7 @@ test("files are listed once, texts fall back", () => {
   assert.equal(say({ de: "Haken" }, "fr"), "Haken");
 });
 test("the checked-in schema is the format's, and every key is described", async () => {
-  const { jsonSchema } = await import("../scripts/schema.mjs");
+  const { jsonSchema } = await import("../scripts/schema.ts");
   const schema = jsonSchema();
   const bare = [];
   assert.deepEqual(

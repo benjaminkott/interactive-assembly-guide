@@ -1,9 +1,9 @@
 /** The built site over HTTP, for `site.mjs --serve` and `site-shots.mjs`. */
 import { existsSync, readFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type Server } from "node:http";
 import { extname, resolve, sep } from "node:path";
 
-const TYPES = {
+const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
   ".css": "text/css",
@@ -23,10 +23,10 @@ const TYPES = {
 };
 
 /** Serves the folder `dir` on this machine only; port 0 takes a free one. */
-export function serve(dir, port) {
+export function serve(dir: string, port: number): Server {
   const root = resolve(dir);
   return createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    const path = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
     const file = resolve(root, `.${path === "/" ? "/index.html" : path}`);
     if (!file.startsWith(root + sep) || !existsSync(file) || !extname(file)) {
       return res.writeHead(404).end("not found");

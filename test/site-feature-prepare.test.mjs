@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bodiesOf } from "../dist/bodies.js";
-import { glb, prism } from "../scripts/solids.mjs";
+import { glb, prism } from "../scripts/solids.ts";
 import { featurePage, sameMessages } from "./feature-page.mjs";
 import { stepFile } from "./step-file.mjs";
 

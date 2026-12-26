@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { firefox, webkit } from "@playwright/test";
-import { serve } from "../scripts/serve.mjs";
+import { serve } from "../scripts/serve.ts";
 
 for (const engine of [firefox, webkit]) {
   test(`play the shelf hook in ${engine.name()}`, async (t) => {

@@ -1,33 +1,42 @@
 /**
  * Writes examples/side-table/side-table.glb: a flat-pack side table of 450 x 450 x 468 mm, every part a named object in
- * its finished place. Run it with `node scripts/example-furniture.mjs` after a build.
+ * its finished place. Run it with `node scripts/example-furniture.ts` after a build.
  *
  * Numbers are millimetres as in the guide: x to the right, y to the back, z up. Every wooden part is a prism (an outline
  * seen from above, pulled up) with chamfered edges, and holes that are drilled into any of its flat faces.
  */
 import { writeFileSync } from "node:fs";
-import { hardware } from "./hardware.mjs";
-import { circle, drill, glb, hole, patch, prism, v } from "./solids.mjs";
+import type { Vector3 } from "three";
+import { hardware } from "./hardware.ts";
+import {
+  circle,
+  drill,
+  glb,
+  hole,
+  type Mesh,
+  patch,
+  type Piece,
+  type Outline,
+  type Point,
+  prism,
+  rect,
+  type Triple,
+  v,
+} from "./solids.ts";
 
 // ── The wooden parts ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 const LEG = 183;
 const FACE = 161; // the legs' middle, and their inner faces, both from the table's middle
-const rect = (x0, y0, x1, y1) => [
-  [x0, y0],
-  [x1, y0],
-  [x1, y1],
-  [x0, y1],
-];
-const sides = [
+const sides: [name: string, x: number][] = [
   ["left", -1],
   ["right", 1],
 ];
-const ends = [
+const ends: [name: string, y: number][] = [
   ["front", -1],
   ["back", 1],
 ];
-const parts = [];
+const parts: (Piece & { name: string; color: string })[] = [];
 
 /** Where a cam sits: its middle from the end of the rail, and the radius and the depth of its pocket. */
 const CAM = 24;
@@ -36,28 +45,28 @@ const [POCKET, DEEP] = [7.6, 13.4];
  * The round pocket for a cam and the bore for its bolt, 9 wide, which opens into the pocket's curved wall. `holes` are the two openings
  * for `prism`; `walls` is the skin inside. The pocket's wall has a corner wherever the bore has one, so that the two meet exactly.
  */
-function camPocket(sx, sy) {
+function camPocket(sx: number, sy: number) {
   const BORE = 4.5;
   const y = sy * LEG;
   const x = sx * (FACE - CAM);
   const side = sx * sy;
-  const at = ([a, b], deep) => v(x + sy * a, y - sy * (9 - deep), 428 + b);
+  const at = ([a, b]: Point, deep: number) => v(x + sy * a, y - sy * (9 - deep), 428 + b);
   // The corners of the bore from below to above, once towards the pocket's mouth and once towards its floor, 9 from the mouth. The bore is
   // 0.1 deeper than the pocket: that sliver is left out.
   const steps = Array.from({ length: 13 }, (_, i) => ((i - 6) * Math.PI) / 12);
-  const mouth = steps.map((t) => [BORE * Math.sin(t), 9 - BORE * Math.cos(t)]);
-  const floor = mouth.map(([b, deep]) => [b, Math.min(18 - deep, DEEP - 0.01)]);
-  const near = mouth.map(([b]) => [side * Math.sqrt(POCKET ** 2 - b ** 2), b]);
+  const mouth = steps.map((t): Point => [BORE * Math.sin(t), 9 - BORE * Math.cos(t)]);
+  const floor = mouth.map(([b, deep]): Point => [b, Math.min(18 - deep, DEEP - 0.01)]);
+  const near = mouth.map(([b]): Point => [side * Math.sqrt(POCKET ** 2 - b ** 2), b]);
   const edge = Math.asin(BORE / POCKET);
-  const far = Array.from({ length: 19 }, (_, i) => edge + ((i + 1) * (2 * Math.PI - 2 * edge)) / 20).map((t) => [
-    side * POCKET * Math.cos(t),
-    POCKET * Math.sin(t),
-  ]);
+  const far = Array.from({ length: 19 }, (_, i) => edge + ((i + 1) * (2 * Math.PI - 2 * edge)) / 20).map(
+    (t): Point => [side * POCKET * Math.cos(t), POCKET * Math.sin(t)],
+  );
   const outline = [...near, ...far];
-  const end = ([b, deep]) => v(sx * FACE, y - sy * (9 - deep), 428 + b);
+  const end = ([b, deep]: Point) => v(sx * FACE, y - sy * (9 - deep), 428 + b);
   // Two of the four pockets are mirror images, so their corners run the other way round.
-  const walls = [];
-  const strip = ([a, b], [c, d]) => (side < 0 ? patch(walls, a, b, d, c) : patch(walls, c, d, b, a));
+  const walls: Mesh = [];
+  const strip = ([a, b]: Vector3[], [c, d]: Vector3[]) =>
+    side < 0 ? patch(walls, a, b, d, c) : patch(walls, c, d, b, a);
   const middle = at([0, 0], DEEP);
   outline.forEach((p, i) => {
     const j = (i + 1) % outline.length;
@@ -74,7 +83,7 @@ function camPocket(sx, sy) {
     }
     strip([at(p, DEEP), middle], [at(q, DEEP), middle]);
   });
-  const ring = [...mouth, ...floor.slice(1, -1).reverse()].map(([b, deep]) => [side * (deep - 9), b]);
+  const ring = [...mouth, ...floor.slice(1, -1).reverse()].map(([b, deep]): Point => [side * (deep - 9), b]);
   return {
     walls,
     holes: [
@@ -84,7 +93,8 @@ function camPocket(sx, sy) {
   };
 }
 /** Equal parts share their points: `place` says where they stand, as `glb` takes it. */
-const add = (name, color, points, place = {}) => parts.push({ name, color, points, ...place });
+const add = (name: string, color: string, points: Mesh, place: Omit<Piece, "points"> = {}) =>
+  parts.push({ name, color, points, ...place });
 
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
@@ -92,7 +102,7 @@ for (const [side, sx] of sides) {
     const y = sy * LEG;
     const h = 22;
     const c = 2;
-    const outline = [
+    const outline: Outline = [
       [-h + c, -h],
       [h - c, -h],
       [h, -h + c],
@@ -174,7 +184,7 @@ for (const [end, sy] of ends) {
 {
   const a = 174;
   const b = FACE;
-  const outline = [
+  const outline: Outline = [
     [-b, -a],
     [b, -a],
     [b, -b],
@@ -207,11 +217,12 @@ for (const [end, sy] of ends) {
     [-1, -1],
     [1, -1],
   ];
-  const outline = corners.flatMap(([sx, sy], q) =>
-    Array.from({ length: 7 }, (_, i) => {
-      const t = ((q + i / 6) * Math.PI) / 2;
-      return [sx * 209 + 16 * Math.cos(t), sy * 209 + 16 * Math.sin(t)];
-    }),
+  const outline = corners.flatMap(
+    ([sx, sy], q): Outline =>
+      Array.from({ length: 7 }, (_, i) => {
+        const t = ((q + i / 6) * Math.PI) / 2;
+        return [sx * 209 + 16 * Math.cos(t), sy * 209 + 16 * Math.sin(t)];
+      }),
   );
   add(
     "Top",
@@ -229,7 +240,8 @@ for (const [end, sy] of ends) {
 // ── The hardware ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const dowel = await hardware("fluted-wooden-dowel-8x30");
-const putDowel = (name, from, axis) => add(`Dowel ${name}`, "#a8733f", dowel, { at: from, axis });
+const putDowel = (name: string, from: Triple, axis: Triple) =>
+  add(`Dowel ${name}`, "#a8733f", dowel, { at: from, axis });
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
     const where = `${end} ${side}`;
@@ -237,7 +249,7 @@ for (const [side, sx] of sides) {
       ["high", 438],
       ["low", 402],
       ["shelf-rail", 173],
-    ]) {
+    ] as const) {
       putDowel(`rail ${n} ${where}`, [sx * LEG, sy * (FACE - 15), z], [0, sy, 0]);
     }
     putDowel(`cross ${where}`, [sx * (FACE - 15), sy * LEG, 402], [sx, 0, 0]);
@@ -253,7 +265,7 @@ for (const [side, sx] of sides) {
     for (const [n, z] of [
       ["upper", 420],
       ["lower", 148],
-    ]) {
+    ] as const) {
       add(`Screw ${n} ${end} ${side}`, "#8f969e", screw, { at: [sx * LEG, sy * (FACE - 24.4), z], axis: [0, sy, 0] });
     }
   }
@@ -269,7 +281,7 @@ const cam = await hardware("cam-15-for-18-mm-wood");
 const LOCKED = (118 * Math.PI) / 180;
 for (const [side, sx] of sides) {
   for (const [end, sy] of ends) {
-    const place = { at: [sx * (FACE + 11), sy * LEG, 428], axis: [-sx, 0, 0] };
+    const place: Omit<Piece, "points"> = { at: [sx * (FACE + 11), sy * LEG, 428], axis: [-sx, 0, 0] };
     add(`Bolt ${end} ${side}`, "#a9b0b8", bolt, place);
     add(`Sleeve ${end} ${side}`, "#4f8a5b", sleeve, place);
     add(`Cam ${end} ${side}`, "#7d858f", cam, {

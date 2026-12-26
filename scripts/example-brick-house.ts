@@ -1,13 +1,24 @@
 /**
  * Writes examples/brick-house/brick-house.glb: a small house of building bricks on a base plate of 128 x 128 mm, every
- * brick a named object in its finished place. Run it with `node scripts/example-brick-house.mjs`.
+ * brick a named object in its finished place. Run it with `node scripts/example-brick-house.ts`.
  *
  * Bricks stand on a grid: x and y count studs from the front left corner of the base plate, z counts plates from its top;
  * a brick is three plates high. Before anything is written, `prove` works out that the house can be built as it is drawn.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { glb, hole, lathe, prism } from "./solids.mjs";
+import {
+  glb,
+  hole,
+  lathe,
+  type Mesh,
+  type Outline,
+  type Part,
+  type Piece,
+  type Point,
+  prism,
+  type Triple,
+} from "./solids.ts";
 
 const PITCH = 8;
 const PLATE = 3.2;
@@ -22,7 +33,7 @@ const SIDES = 12; // of a stud
 const UNDER = 8; // of a tube or a pin, which are hardly ever seen
 const BASE = 16; // studs
 
-const COLORS = {
+const COLORS: Record<string, string> = {
   green: "#4c9f50",
   yellow: "#f2c84b",
   red: "#cf3e36",
@@ -32,9 +43,20 @@ const COLORS = {
 };
 
 /** Every brick: its name, colour, first stud [x, y, z], studs along x and y, height in plates, and what it is built in. */
-export const bricks = [];
-const count = {};
-function put(group, color, [x, y, z], [w, d], h = BRICK) {
+export interface Brick {
+  name: string;
+  group: string;
+  color: string;
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+}
+export const bricks: Brick[] = [];
+const count: Record<string, number> = {};
+function put(group: string, color: string, [x, y, z]: Triple, [w, d]: Point, h = BRICK) {
   count[group] = (count[group] ?? 0) + 1;
   bricks.push({ name: `${group} ${count[group]}`, group, color, x, y, z, w, d, h });
 }
@@ -59,7 +81,7 @@ layers.forEach((half, i) => {
   const layer = Math.floor(i / 2);
   for (const brick of half) {
     const [way, x, y, studs, color = "yellow"] = brick.split(" ");
-    const size = way === "along" ? [+studs, 1] : [1, +studs];
+    const size: Point = way === "along" ? [+studs, 1] : [1, +studs];
     put(`Layer ${layer + 1}`, color, [HX + +x, HY + +y, layer * BRICK], size);
   }
 });
@@ -122,11 +144,12 @@ put("Leaves", "green", [0, 2, 3 * BRICK], [2, 4]);
 put("Leaves", "green", [2, 2, 3 * BRICK], [2, 4]);
 put("Leaves", "green", [1, 3, 4 * BRICK], [2, 2]);
 
-const cells = (b) => Array.from({ length: b.w * b.d }, (_, i) => [b.x + (i % b.w), b.y + Math.floor(i / b.w)]);
+const cells = (b: Brick): Point[] =>
+  Array.from({ length: b.w * b.d }, (_, i) => [b.x + (i % b.w), b.y + Math.floor(i / b.w)]);
 
 /** That the house can be built with real bricks; throws with the first thing that is wrong. */
 export function prove() {
-  const wrong = (text) => {
+  const wrong = (text: string): never => {
     throw new Error(`the brick house cannot be built: ${text}`);
   };
   // A stud fits between the wall and the tube, or between the wall and the pin of a narrow brick, and has room above.
@@ -138,7 +161,7 @@ export function prove() {
     wrong("a stud is higher than the hollow of a plate");
   }
   // No two share a place.
-  const at = new Map();
+  const at = new Map<string, Brick>();
   for (const b of bricks) {
     for (const [x, y] of cells(b)) {
       if (b.z < 0 || (b.z === 0 && Math.min(x, y, BASE - 1 - x, BASE - 1 - y) < 0)) {
@@ -146,20 +169,22 @@ export function prove() {
       }
       for (let z = b.z; z < b.z + b.h; z++) {
         const key = `${x},${y},${z}`;
-        if (at.has(key)) {
-          wrong(`${b.name} is where ${at.get(key).name} is`);
+        const other = at.get(key);
+        if (other) {
+          wrong(`${b.name} is where ${other.name} is`);
         }
         at.set(key, b);
       }
     }
   }
   // Every brick sits on studs of what is there before it. The roof is built on the floor, its lowest row on nothing.
-  const under = (b) => cells(b).map(([x, y]) => (b.z ? at.get(`${x},${y},${b.z - 1}`) : "base"));
-  const inRoof = (b) => ["Roof", "Gable", "Chimney"].includes(b.group);
+  const under = (b: Brick): (Brick | "base")[] =>
+    cells(b).flatMap(([x, y]) => (b.z ? (at.get(`${x},${y},${b.z - 1}`) ?? []) : "base"));
+  const inRoof = (b: Brick) => ["Roof", "Gable", "Chimney"].includes(b.group);
   const floor = Math.min(...bricks.filter(inRoof).map((b) => b.z));
   let studs = 0;
   bricks.forEach((b, i) => {
-    const held = under(b).filter(Boolean);
+    const held = under(b);
     studs += held.length;
     if (!held.length) {
       wrong(`${b.name} floats`);
@@ -167,7 +192,7 @@ export function prove() {
     if (held.some((u) => u !== "base" && bricks.indexOf(u) >= i)) {
       wrong(`${b.name} comes before what it stands on`);
     }
-    if (inRoof(b) && b.z > floor && !held.every(inRoof)) {
+    if (inRoof(b) && b.z > floor && !held.every((u) => u !== "base" && inRoof(u))) {
       wrong(`${b.name} joins the roof to the walls before the roof is lifted`);
     }
   });
@@ -183,15 +208,15 @@ export function prove() {
     }
   });
   // The roof, once it is lifted, is one piece, and so is the whole house.
-  const pieces = (own, base) => {
+  const pieces = (own: Brick[], base: boolean) => {
     const left = new Set(own);
     let n = 0;
     while (left.size) {
       n++;
-      const todo = [left.values().next().value];
+      const todo: Brick[] = [left.values().next().value!];
       left.delete(todo[0]);
       while (todo.length) {
-        const b = todo.pop();
+        const b = todo.pop()!;
         for (const o of [...left]) {
           if (under(b).includes(o) || under(o).includes(b) || (base && b.z === 0 && o.z === 0)) {
             left.delete(o);
@@ -208,7 +233,7 @@ export function prove() {
   // Joints are staggered: where two bricks of the walls or the roof meet, a brick above or below goes across. Only beside
   // the door and the windows a joint runs up.
   const house = bricks.filter((b) => b.group.startsWith("Layer") || inRoof(b));
-  const opening = (b) => b.color === "glass" || (b.color === "brown" && b.group !== "Chimney");
+  const opening = (b: Brick) => b.color === "glass" || (b.color === "brown" && b.group !== "Chimney");
   const joints = new Map();
   for (const b of house) {
     for (const [x, y] of cells(b)) {
@@ -236,20 +261,20 @@ export function prove() {
   return { bricks: bricks.length, studs };
 }
 
-const rect = (w, d) => [
+const rect = (w: number, d: number): Outline => [
   [0, 0],
   [w, 0],
   [w, d],
   [0, d],
 ];
-const moved = (points, x, y) =>
+const moved = (points: Mesh, x: number, y: number) =>
   points.map((p) =>
     p
       .clone()
       .setX(p.x + x)
       .setY(p.y + y),
   );
-const stud = (z) =>
+const stud = (z: number): Mesh =>
   lathe(
     [
       [STUD.r, z],
@@ -261,13 +286,13 @@ const stud = (z) =>
 
 /** A brick from below: hollow, with a tube between four studs, or a pin between two where it is one stud wide. */
 const shapes = new Map();
-function shape(w, d, h) {
+function shape(w: number, d: number, h: number): Mesh {
   const key = `${w}x${d}x${h}`;
   if (shapes.has(key)) {
     return shapes.get(key);
   }
   const [W, D, H] = [w * PITCH - 2 * GAP, d * PITCH - 2 * GAP, h * PLATE];
-  const inner = rect(W - 2 * WALL, D - 2 * WALL).map(([x, y]) => [x - W / 2 + WALL, D / 2 - WALL - y]);
+  const inner = rect(W - 2 * WALL, D - 2 * WALL).map(([x, y]): Point => [x - W / 2 + WALL, D / 2 - WALL - y]);
   const points = prism(rect(W, D), 0, H, 0.25, [hole([W / 2, D / 2, 0], [0, 0, -1], [[inner, H - TOP]])]);
   const out = moved(points, GAP, GAP);
   for (let x = 0; x < w; x++) {
@@ -276,7 +301,7 @@ function shape(w, d, h) {
     }
   }
   const narrow = Math.min(w, d) === 1;
-  const tube = narrow
+  const tube: Point[] = narrow
     ? [
         [0, 0],
         [PIN, 0],
@@ -302,22 +327,24 @@ function shape(w, d, h) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const proof = prove();
   const row = Array.from({ length: BASE }, (_, x) => moved(stud(PLATE), (x + 0.5) * PITCH, PITCH / 2)).flat();
-  const base = {
+  const base: Part = {
     name: "Base plate",
     color: COLORS.green,
     pieces: [
       { points: prism(rect(BASE * PITCH, BASE * PITCH), 0, PLATE, 0.4) },
-      ...Array.from({ length: BASE }, (_, y) => ({ points: row, at: [0, y * PITCH, 0] })),
+      ...Array.from({ length: BASE }, (_, y): Piece => ({ points: row, at: [0, y * PITCH, 0] })),
     ],
   };
-  const parts = [
+  const parts: Part[] = [
     base,
-    ...bricks.map((b) => ({
-      name: b.name,
-      color: COLORS[b.color],
-      points: shape(b.w, b.d, b.h),
-      at: [b.x * PITCH, b.y * PITCH, PLATE + b.z * PLATE],
-    })),
+    ...bricks.map(
+      (b): Part => ({
+        name: b.name,
+        color: COLORS[b.color],
+        points: shape(b.w, b.d, b.h),
+        at: [b.x * PITCH, b.y * PITCH, PLATE + b.z * PLATE],
+      }),
+    ),
   ];
   const folder = new URL("../examples/brick-house/", import.meta.url);
   mkdirSync(folder, { recursive: true });

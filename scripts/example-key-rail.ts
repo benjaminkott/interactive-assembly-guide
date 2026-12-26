@@ -1,20 +1,14 @@
 /**
  * Writes examples/key-rail/key-rail.glb: a key rail of 240 x 60 mm for the wall, every part a named object in its
- * finished place. Run it with `node scripts/example-key-rail.mjs` after a build. The rail's back is at y = -1.
+ * finished place. Run it with `node scripts/example-key-rail.ts` after a build. The rail's back is at y = -1.
  * There the wall begins behind the screws; strips are 1 mm thick, so the wall behind them begins at y = 0.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { hardware } from "./hardware.mjs";
-import { circle, drill, glb, hole, lathe, placed, prism } from "./solids.mjs";
+import { hardware } from "./hardware.ts";
+import { circle, drill, glb, hole, lathe, type Mesh, type Outline, type Part, placed, prism, rect } from "./solids.ts";
 
-const rect = (x0, y0, x1, y1) => [
-  [x0, y0],
-  [x1, y0],
-  [x1, y1],
-  [x0, y1],
-];
-const parts = [];
-const add = (name, color, points) => parts.push({ name, color, points });
+const parts: Part[] = [];
+const add = (name: string, color: string, points: Mesh) => parts.push({ name, color, points });
 const FRONT = -19;
 const BACK = -1;
 const PEGS = [-75, -25, 25, 75];
@@ -22,7 +16,7 @@ const PEG = 24;
 const SCREWS = [-100, 100];
 
 /** A hole right through the rail, wider at the front for the screw's head, and at the back for the rim of the plug. */
-const through = (x) => [
+const through = (x: number) => [
   hole(
     [x, FRONT, 40],
     [0, -1, 0],
@@ -76,7 +70,7 @@ SCREWS.forEach((x, i) => {
 [-57, 57].forEach((x, i) => add(`Strip ${i + 1}`, "#f2f2ee", prism(rect(x - 35, BACK, x + 35, 0), 18, 42, 0)));
 
 // The tray in one piece: a floor, a lip in front, a back, and two pins that go into the rail.
-const side = [
+const side: Outline = [
   [-76, 60],
   [-1, 60],
   [-1, 125],
@@ -125,15 +119,17 @@ const key = [
     0,
   ),
 ];
-[
+const keys: [x: number, color: string][] = [
   [-75, "#b8953f"],
   [25, "#9aa0a8"],
-].forEach(([x, color], i) => add(`Key ${i + 1}`, color, placed(key, [x, -40, PEG - 1], [0, -1, 0], [1, 0, 0])));
-[
+];
+keys.forEach(([x, color], i) => add(`Key ${i + 1}`, color, placed(key, [x, -40, PEG - 1], [0, -1, 0], [1, 0, 0])));
+const letters: [y: number, high: number, color: string][] = [
   [-35, 105, "#f4f1e8"],
   [-48, 95, "#dfe7ee"],
   [-58, 100, "#f1dcd2"],
-].forEach(([y, high, color], i) =>
+];
+letters.forEach(([y, high, color], i) =>
   add(`Letter ${i + 1}`, color, prism(rect(-70 + 12 * i, y - 0.6, 60 + 12 * i, y + 0.6), 65, 65 + high, 0)),
 );
 

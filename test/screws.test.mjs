@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hardware } from "../scripts/hardware.mjs";
-import { screwHead, socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
+import { hardware } from "../scripts/hardware.ts";
+import { screwHead, socketScrew, thumbScrew, woodScrew } from "../scripts/screws.ts";
 
 const screws = {
   wood: [woodScrew({ long: 19.4, r: 2, pitch: 1.8, head: [4, 2.4] }), 19.4, 4],

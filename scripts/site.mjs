@@ -10,9 +10,9 @@ import { chaptersOf, chosen, everyPick, numbered, numberOf, placesOf } from "../
 import { demos } from "../site/demos.mjs";
 import { EXAMPLES } from "../site/examples.mjs";
 import { FEATURES } from "../site/features.mjs";
-import { licences } from "./licences.mjs";
-import { serve } from "./serve.mjs";
-import { LOOPS } from "./site-loops.mjs";
+import { licences } from "./licences.ts";
+import { serve } from "./serve.ts";
+import { LOOPS } from "./site-loops.ts";
 import { toMarkdown } from "./site-markdown.mjs";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));

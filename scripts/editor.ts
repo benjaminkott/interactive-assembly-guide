@@ -1,14 +1,15 @@
 /** Builds the visual editor into editor/dist; --serve shows it. It is a page of its own: neither the player nor the site contains it. */
 import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
 import { basename } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "esbuild";
-import { serve } from "./serve.mjs";
+import { type BuildOptions, build } from "esbuild";
+import { serve } from "./serve.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 export async function editor(out = `${root}editor/dist`) {
   rmSync(out, { recursive: true, force: true });
-  const shared = {
+  const shared: BuildOptions = {
     absWorkingDir: root,
     outdir: out,
     bundle: true,
@@ -41,12 +42,14 @@ export async function editor(out = `${root}editor/dist`) {
   return out;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
   const out = await editor();
   if (process.argv.includes("--serve")) {
     const server = serve(out, Number(process.env.PORT ?? 8090));
     server.on("listening", () =>
-      console.log(`${basename(root)}: the guide editor is on http://localhost:${server.address().port}/`),
+      console.log(
+        `${basename(root)}: the guide editor is on http://localhost:${(server.address() as AddressInfo).port}/`,
+      ),
     );
   } else {
     console.log("editor/dist is built");

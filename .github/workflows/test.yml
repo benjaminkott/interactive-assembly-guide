@@ -73,6 +73,8 @@ jobs:
       - if: matrix.tests == 'rest 1'
         run: npm run lint
       - run: npm run build
+      - if: matrix.tests == 'rest 1'
+        run: npm run typecheck
       # The tests use the runner's Chrome; in one lane the files run one after another.
       - env:
           TESTS: ${{ matrix.tests }}
