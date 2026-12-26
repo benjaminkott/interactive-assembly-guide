@@ -88,6 +88,35 @@ test("a strip starts flat, keeps its length and ends bent in its place", () => {
   assert.equal(one.do, undefined);
   assert.equal(two.do, "bend");
 });
+test("a band that closes to a ring lies flat with both ends whole", () => {
+  // A square ring of 40 a side, its joint in a corner; the points lie 1 outside, close to the joint on either side.
+  const ring = [
+    [0, 0, 0],
+    [0, 40, 0],
+    [0, 40, 40],
+    [0, 0, 40],
+    [0, 0, 0],
+  ];
+  const line = [
+    [0, 0, 0],
+    [0, 160, 0],
+  ];
+  const t = plan({ line: ring, from: [{ line }] });
+  close(
+    at(t, 0, [
+      [3, 0.5, -1],
+      [3, 39, -1],
+      [3, -1, 39],
+      [3, -1, 0.5],
+    ]),
+    [
+      [3, 0.5, -1],
+      [3, 39, -1],
+      [3, 121, -1],
+      [3, 159.5, -1],
+    ],
+  );
+});
 test("a part bends at an even pace", () => {
   const line = [
     [0, -20, 10],

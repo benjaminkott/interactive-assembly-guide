@@ -429,6 +429,8 @@ Where the player finds no line, the part goes away without one, and `check` says
 
 One shape before is enough for a movement that flows: the player finds the shapes between. It stops at every shape that `from` lists.
 
+A ring ends at the point where it began: write that point first and last.
+
 The part keeps its length. It bends only where the model has edges across it: a long face without edges stays straight.
 
 ## Wires

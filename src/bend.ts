@@ -44,6 +44,8 @@ export interface Coords {
 
 const FINE = (2 * Math.PI) / 180;
 const EPS = 1e-4;
+/** mm between the ends of a line that count as a ring. */
+const CLOSED = 0.5;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const near = (angle: number, to: number) => angle - 2 * Math.PI * Math.round((angle - to) / (2 * Math.PI));
 
@@ -151,6 +153,8 @@ export class Bends {
   private v: Vector3;
   private n: Vector3;
   private home: Curve;
+  /** The finished line ends where it began, as a band round a drum: neither end goes on. */
+  private closed: boolean;
 
   constructor(bend: Bend, what: string) {
     const lines = [bend.line, ...bend.from.map((f) => f.line ?? bend.line)].map((l) => l.map((p) => new Vector3(...p)));
@@ -186,6 +190,7 @@ export class Bends {
     }
     const keys = [bend.line, ...bend.from.map((f) => f.line ?? bend.line)].map((l) => JSON.stringify(l));
     this.home = curve(flats[0]!);
+    this.closed = first.length > 3 && first[0]!.distanceTo(first.at(-1)!) < CLOSED;
     this.shapes = [
       ...bend.from.map((f, i) => ({
         line: flats[keys.indexOf(keys[i + 1]!)]!,
@@ -217,7 +222,9 @@ export class Bends {
       const { x, y } = this.into(p);
       let best = Infinity;
       let s = 0;
-      for (let k = 0; k < c.s.length - 1; k++) {
+      // In a ring each end would run on across the other one and take its points.
+      const beyond = this.closed ? 1 : 0;
+      for (let k = beyond; k < c.s.length - 1 - beyond; k++) {
         const ca = Math.cos(c.angle[k]!);
         const sa = Math.sin(c.angle[k]!);
         const t = Math.min(Math.max((x - c.x[k]!) * ca + (y - c.y[k]!) * sa, 0), c.s[k + 1]! - c.s[k]!);
