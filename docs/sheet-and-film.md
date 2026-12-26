@@ -109,7 +109,7 @@ Pieces have no opening and no line "Powered by". You can add them:
 
 ## Let the reader make them
 
-With the attribute `exports`, the player has a download button in its title bar, on every page. With `bare` there is no title bar, so there is no button:
+With the attribute `exports`, the player has a download button beside the switch "Guide | All steps", on every page. With `bare` there are no controls, so there is no button:
 
 ```html
 <assembly-guide src="guide/guide.json" exports></assembly-guide>

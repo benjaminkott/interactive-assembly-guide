@@ -4,6 +4,13 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- The title, the line of steps and the controls of the player are now at the bottom of the picture. The slider for the
+  movement is in the line, at the current step.
+- A switch "Guide | All steps" shows a list of every step; a click on a row goes there. The download button is beside it.
+- The whole player works by keys, and a screen reader hears each page once. Home and End no longer turn to the first and
+  the last page, but go through the list. [All keys](docs/player.md#keys)
+- Words at the model are no longer cut off or written over each other, and cover less of the model.
+- The pictures of a question show each way whole, for as long as it moves.
 - `check` no longer stops with an error when the model files of a later size are not there. It says that it did not look at them.
 
 ## 0.1.0-alpha.5

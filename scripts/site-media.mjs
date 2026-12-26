@@ -298,12 +298,12 @@ async function loop(name) {
   listed();
 }
 /** The player's picture alone, without the text beside it: 4 by 3, as the loops are. */
-const PICTURE = { width: 960, height: 512, scale: 1.25 };
+const PICTURE = { width: 960, height: 432, scale: 1.25 };
 const bareStage = (p) =>
   p.evaluate(() => {
     const g = document.querySelector("assembly-guide");
     const s = document.createElement("style");
-    s.textContent = ".bar{display:none!important}";
+    s.textContent = ".kept,.bar{display:none!important}";
     g.renderRoot.append(s);
     const { x, y, width, height } = g.renderRoot.querySelector(".stage").getBoundingClientRect();
     return { x: x + (width - 576) / 2, y: y + (height - 432) / 2, width: 576, height: 432 };

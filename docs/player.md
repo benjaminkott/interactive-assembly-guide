@@ -19,7 +19,7 @@ The attributes, methods and events of the web component `<assembly-guide>`:
 | `step` | the page: 0 is the overview, then the steps, then the end. With [chapters](../FORMAT.md#chapters), the first and last page of each chapter count too |
 | `hash` | the address of your page contains the step: `#step-3`, `#step-3.2`, `#step-end`, or `#chapter-2`, `#chapter-2-step-3`, `#chapter-2-end`. A link with it opens this step |
 | `bare` | the picture only, without texts and buttons |
-| `exports` | a download button in the title bar, for a PDF and a video. `exports="pdf"` or `exports="video"` offers only that one; without `exports` there is no button. With `bare` there is no title bar, so no button either. A browser that cannot make videos [is offered none](sheet-and-film.md#let-the-reader-make-them) |
+| `exports` | a download button beside the switch "Guide \| All steps", for a PDF and a video. `exports="pdf"` or `exports="video"` offers only that one; without `exports` there is no button. With `bare` there are no controls, so no button either. A browser that cannot make videos [is offered none](sheet-and-film.md#let-the-reader-make-them) |
 | `link` | the web address of the guide. The printed sheet has a QR code for it |
 | `lang` | the language, see [languages](#languages) |
 
@@ -130,8 +130,10 @@ These modules need no browser and no three.js. With them you can check a guide o
 
 - **Overview**: the first page shows all parts at their true size and in their true number, with a list to tick off. The browser remembers
   the ticks.
-- **Steps**: Next and Back, the arrow keys, or a click on a line at the top. The bar shows the step, such as "3 / 8", and its title. Each step lists its
-  parts; a click on a part marks it in the model.
+- **Steps**: Next and Back, the arrow keys, or a click on the line at the bottom of the picture. Each piece of the line is a page; the slider in
+  the current piece goes through the movement. Above the line stand the step, such as "3 / 8", and its title. Each step lists its parts; a click
+  on a part marks it in the model.
+- **All steps**: the switch "Guide | All steps" shows a list of every step, in chapters if the guide has them. A click on a row goes there.
 - **Choices**: the guide asks and shows the first step of each way. A click or the letter (`A`, `B`) selects one. The reader can change the
   answer later.
 - **Chapters**: the overview lists the chapters, with a tick on each one that is done. If `hash` or `link` is set, a reader who comes back finds
@@ -146,6 +148,20 @@ These modules need no browser and no three.js. With them you can check a guide o
 | one finger | sideways turns the model, up and down scrolls the page | turns the model |
 | two fingers | zoom | zoom |
 | keys, when the model has the focus | arrow keys turn it, `+` and `-` zoom, `0` or `Home` goes back to the view of the step | the same |
+
+### Keys
+
+| key | where | what it does |
+|---|---|---|
+| Tab, Shift+Tab | everywhere | goes to the next or the previous control |
+| →, ← | outside the controls below | next or previous page; the other way round on a page that runs from right to left |
+| A, B, … | at a question, when the list is closed | selects this way |
+| ←, → | on the switch | the guide or all steps |
+| ↑, ↓ | in the list | previous or next row |
+| Home, End | in the list | first or last row |
+| Enter | in the list | goes to this step, chapter or question |
+| arrow keys, Home, End | on the slider | go through the movement |
+| arrow keys, `+` and `-`, `0` or Home | on the model | turn it, zoom, go back to the view of the step |
 
 ### Accessibility
 
