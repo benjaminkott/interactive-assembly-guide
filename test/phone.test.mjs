@@ -178,6 +178,9 @@ test("a finger drags the knob through the step, and the pieces keep their widths
   await drag(
     [0.22, 0.4, 0.6, 0.8, 1.3, 0.5].map((k) => ({ x: track.x + k * track.width, y })),
     async () => {
+      // A busy computer hands the finger on with a later picture.
+      const drawn = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await guide.evaluate(drawn);
       shares.push(await guide.evaluate((g) => g.share));
       assert.deepEqual(await widths(), before);
     },
