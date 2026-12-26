@@ -61,6 +61,16 @@ test("sheet has a code with --link only, and takes web addresses only", () => {
     assert.match(bad.stderr, /--link/);
   }
 });
+test("a link leaves room for the chapters in their codes", () => {
+  const harbour = join(root, "examples/toy-harbour");
+  const out = join(dir, "harbour.html");
+  const bad = run("sheet", harbour, "--out", out, "--link", address(2322));
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /^✖ --link .*at most 2321 characters.*#chapter-4/);
+  const good = run("sheet", harbour, "--out", out, "--link", address(2321));
+  assert.equal(good.status, 0, good.stderr);
+  assert.match(readFileSync(out, "utf8"), /class="scan" href="[^"]*#chapter-4"/);
+});
 test("the player's attribute does the same, in the one-file player too", async () => {
   const file = join(dir, "one.html");
   assert.equal(run("build", join(root, "examples/shelf-hook"), "--single", file).status, 0);

@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 import { createServer, type Server } from "node:http";
-import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { zipSync } from "fflate";
 import { isZip, objectNames, readJson, unnamedObjects } from "./archive.js";
 import { bambuGuide, plain3mf } from "./bambu.js";
-import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, say, type Guide } from "./format.js";
+import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, readGuide, say, type Guide } from "./format.js";
 import { problemsOf, type Problem } from "./resolve.js";
 import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf, type Place } from "./choices.js";
 import { isShape, SHAPES } from "./film-size.js";
+import { filesOf, keep } from "./keep.js";
 import { look, measure } from "./look.js";
 import { begin, convert } from "./new.js";
-import { film, markdown, sheet } from "./publish.js";
+import { film, markdown, picturesOf, sheet } from "./publish.js";
 import { dry, remarks, unnamed } from "./remarks.js";
 import { loadParts } from "./load.js";
 
@@ -185,9 +186,18 @@ function pieceOf(out: string, page: Shown, guide: Guide, language: string, all: 
   const name = [basename(out, kind), String(page.page).padStart(digits, "0"), [...words].slice(0, 50).join("")];
   return join(dirname(out), `${name.filter(Boolean).join("-").replace(/-$/, "")}${kind}`);
 }
-/** A web address that fits into a QR code. */
-const linkable = (s: string) =>
-  URL.canParse(s) && /^https?:$/.test(new URL(s).protocol) && new URL(s).href.length <= 2331;
+/** The longest address that fits into a QR code. */
+const LONGEST = 2331;
+/** A web address that fits into a QR code, also with `end`, which takes the place of its own hash. */
+function linkable(s: string, end: string): boolean {
+  if (!URL.canParse(s) || !/^https?:$/.test(new URL(s).protocol)) {
+    return false;
+  }
+  const url = new URL(s);
+  const own = url.href.length;
+  url.hash = end;
+  return Math.max(own, url.href.length) <= LONGEST;
+}
 const PLAYER = join(HERE, "standalone.js");
 const SCHEMA = join(HERE, "../schema/guide-v1.schema.json");
 const INSTRUCTIONS = join(HERE, "../AUTHORING.md");
@@ -199,6 +209,9 @@ const TYPES: Record<string, string> = {
   ".3mf": "model/3mf",
   ".glb": "model/gltf-binary",
 };
+
+/** Its ending may be in capitals, as some CAD programs write it. */
+const typeOf = (file: string): string | undefined => TYPES[extname(file).toLowerCase()];
 
 function serve(folder: string, port: number, variant?: string, ways?: string[]): Promise<Server> {
   open(folder, variant);
@@ -224,13 +237,13 @@ function serve(folder: string, port: number, variant?: string, ways?: string[]):
       if (
         !path.startsWith("/guide/") ||
         !file.startsWith(root + sep) ||
-        !TYPES[extname(file)] ||
+        !typeOf(file) ||
         !existsSync(file) ||
         !statSync(file).isFile()
       ) {
         return send(404, "text/plain", "not found");
       }
-      send(200, TYPES[extname(file)]!, readFileSync(file));
+      send(200, typeOf(file)!, readFileSync(file));
     } catch (e) {
       send(500, "text/plain", e instanceof Error ? e.message : String(e));
     }
@@ -334,6 +347,9 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
       `${basename(resolve(folder))}: ${chaptersOf(guide).length ? `${chaptersOf(guide).length} chapters, ` : ""}${numbered(placesOf(guide)).length} steps${guide.choices ? `, ${guide.choices.length} to choose` : ""}, every part and file is there${said.length ? `; ${said.length} to look at` : ""}`,
     );
   }
+  /** Every command from here on writes: it says first where to. */
+  const own = filesOf(folder, readGuide(readJson(files["guide.json"]!)));
+  const keeps = (...outputs: string[]) => keep(own, outputs);
   const many = chaptersOf(guide).length;
   const asked = option("--chapter");
   const chapter = asked === undefined ? undefined : Number(asked);
@@ -346,6 +362,7 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     }
     const ways = picksOf(guide, named);
     const pages = pagesOf(guide, ways, option("--step"), chapter);
+    keeps(...pages.map((p) => join(out, `${p.name}.png`)));
     return console.log((await served(folder, variant, (url) => look(url, out, pages), ways)).join("\n"));
   }
   if (command === "sheet" || command === "film") {
@@ -363,10 +380,12 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
       throw new GuideError([`--size is ${Object.keys(SHAPES).join(", ")} or written like 1280x720`]);
     }
     const link = option("--link");
-    if (link !== undefined && !linkable(link)) {
-      throw new GuideError(["--link is a web address like https://example.com/guide/, at most 2331 characters"]);
+    const end = many ? `#chapter-${many}` : "";
+    if (link !== undefined && !linkable(link, end)) {
+      throw new GuideError([
+        `--link is a web address like https://example.com/guide/, at most ${LONGEST - end.length} characters${end ? `, as the codes of the chapters add up to ${end} to it` : ""}`,
+      ]);
     }
-    mkdirSync(dirname(resolve(out)), { recursive: true });
     const language = option("--lang") ?? "en";
     const pieces = rest.includes("--pieces");
     // Pieces are for a video of one's own, which has its own beginning.
@@ -374,6 +393,8 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     const films = pieces
       ? pages.map((p) => ({ out: pieceOf(out, p, guide, language, pages), steps: [p.page] }))
       : [{ out, steps: pages.map(({ page }) => page) }];
+    keeps(...(command === "sheet" ? [out] : films.map((f) => f.out)));
+    mkdirSync(dirname(resolve(out)), { recursive: true });
     await served(
       folder,
       variant,
@@ -399,6 +420,8 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     if (!out || !/\.md$/i.test(out)) {
       throw new GuideError(["markdown needs --out with a file that ends in .md"]);
     }
+    const pictures = picturesOf(out);
+    keeps(out, ...(existsSync(pictures) ? readdirSync(pictures).map((f) => join(pictures, f)) : []));
     mkdirSync(dirname(resolve(out)), { recursive: true });
     await served(folder, variant, (url) =>
       markdown(url, out, {
@@ -417,6 +440,7 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     if (!guide.model) {
       throw new GuideError(['a guide for Bambu Studio needs a "model" with z up']);
     }
+    keeps(out);
     const made = bambuGuide(readFileSync(into), guide, files[guide.model]!, option("--lang") ?? "en", files);
     mkdirSync(dirname(resolve(out)), { recursive: true });
     writeFileSync(out, made.file);
@@ -437,9 +461,11 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     console.log(file);
   };
   if (command === "pack" && out) {
+    keeps(out);
     return write(out, zip());
   }
   if (command === "build" && single) {
+    keeps(single);
     return write(
       single,
       page(
@@ -450,10 +476,13 @@ async function main([command, folder, ...rest]: string[]): Promise<void> {
     );
   }
   if (command === "build" && out) {
-    write(join(out, "index.html"), hosted(guide));
-    cpSync(PLAYER, join(out, "assembly-guide.js"));
-    for (const [name, bytes] of Object.entries(files)) {
-      write(join(out, "guide", name), bytes);
+    const [index, player] = [join(out, "index.html"), join(out, "assembly-guide.js")];
+    const copies = Object.entries(files).map(([name, bytes]) => [join(out, "guide", name), bytes] as const);
+    keeps(index, player, ...copies.map(([file]) => file));
+    write(index, hosted(guide));
+    cpSync(PLAYER, player);
+    for (const [file, bytes] of copies) {
+      write(file, bytes);
     }
     return;
   }

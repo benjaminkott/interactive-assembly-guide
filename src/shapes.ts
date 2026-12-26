@@ -106,6 +106,10 @@ function turned(
   from: number,
   to: number,
 ): { wide: number[]; hole: number[]; barbed: boolean } | null {
+  // Without any height there is nothing to cut.
+  if (!(to > from)) {
+    return null;
+  }
   const [u, v] = across(axis);
   const wide = Array.from({ length: SLICES }, () => new Float64Array(SECTORS));
   const near = Array.from({ length: SLICES }, () => new Float64Array(SECTORS).fill(Infinity));

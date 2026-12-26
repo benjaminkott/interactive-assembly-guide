@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -374,4 +374,38 @@ test("the file is laid out for reading and says the same", () => {
   const text = written(g);
   assert.deepEqual(JSON.parse(text), JSON.parse(JSON.stringify(g)));
   assert.ok(text.split("\n").every((l) => l.length < 260));
+});
+test("a part without any thickness is drafted like any other", () => {
+  const folder = join(dir, "flat");
+  mkdirSync(folder);
+  cpSync(join(root, "examples/shelf-hook/hook.stl"), join(folder, "hook.stl"));
+  const facet = (...corners) =>
+    `facet normal 0 0 1\nouter loop\n${corners.map((c) => `vertex ${c} 0\n`).join("")}endloop\nendfacet\n`;
+  writeFileSync(
+    join(folder, "sheet.stl"),
+    `solid sheet\n${facet("0 0", "40 0", "40 20")}${facet("0 0", "40 20", "0 20")}endsolid sheet\n`,
+  );
+  const r = run("new", folder);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(run("check", folder).status, 0);
+});
+test("new names a file that a guide cannot use, and a name for it", () => {
+  const folder = join(dir, "names");
+  mkdirSync(folder);
+  for (const f of ["hook.stl", "Plate 2.stl", "Plate #2.stl"]) {
+    cpSync(join(root, "examples/shelf-hook/plate.stl"), join(folder, f));
+  }
+  for (const plain of [[], ["--plain"]]) {
+    const r = run("new", folder, ...plain);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /^✖ "Plate #2\.stl" .*"#".*: rename it, for example to "Plate 2-2\.stl"\n$/);
+    assert.ok(!existsSync(join(folder, "guide.json")));
+  }
+  renameSync(join(folder, "Plate #2.stl"), join(folder, "Plate 2-2.stl"));
+  assert.equal(run("new", folder, "--plain").status, 0);
+  assert.equal(run("check", folder).status, 0);
+  const step = join(dir, "step-name");
+  mkdirSync(step);
+  writeFileSync(join(step, "Table #1.step"), "");
+  assert.match(run("new", step).stderr, /"Table #1\.step" .*rename it, for example to "Table 1\.step"/);
 });

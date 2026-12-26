@@ -16,6 +16,13 @@ What changed for people who use the package, newest first. An alpha version can 
 - When looking for a quarter turn, `new` skips distant parts and reuses the same view of the fixed parts at every angle.
 - The installed package includes the README images, changelog and contribution guide.
 - When a draft moves a part through another, `new` points to the step and move to correct. The warning in the guide names both parts.
+- A command no longer writes over the files of the guide it reads, such as `build guide --out .` beside the folder `guide`. It stops
+  before it writes anything.
+- Model files with an ending in capitals, such as `plate.STL`, work in every command, not only in `check`.
+- `new` drafts a guide when a part is perfectly flat. It crashed before.
+- `new` names a file that a guide cannot use, such as `Plate #2.stl`, and suggests another name. Before, it wrote a guide that `check`
+  refused.
+- `sheet` leaves room for the chapters when it checks the length of `--link`. A very long address made it crash on a guide with chapters.
 - TypeScript projects can import the player in strict mode without installing the types for three.js separately.
 - The package includes all four model files for the shelf hook. You can try the commands with it before making your own guide.
 - A part that a group names twice, itself and through another group, moves once with it. It went twice as far, or turned twice.

@@ -114,6 +114,9 @@ export const film = (
     }
   });
 
+/** The folder of a .md file's pictures, beside it. */
+export const picturesOf = (out: string): string => join(dirname(out), `${basename(out, extname(out))}-pictures`);
+
 /** A .md file, and beside it a folder of its pictures, named after it. */
 export const markdown = (
   url: string,
@@ -128,18 +131,15 @@ export const markdown = (
       },
       { language, pictures, one: chapter === undefined ? {} : { chapter } },
     );
-    const folder = `${basename(out, extname(out))}-pictures`;
+    const folder = picturesOf(out);
     /** Writes a page's picture and puts its path in its place. */
     const saved = <P extends PaperPage<string | null>>(p: P): P => {
       if (p.pictures === null) {
         return p;
       }
-      mkdirSync(join(dirname(out), folder), { recursive: true });
-      writeFileSync(
-        join(dirname(out), folder, `${p.id}.jpg`),
-        Buffer.from(p.pictures.slice(p.pictures.indexOf(",") + 1), "base64"),
-      );
-      return { ...p, pictures: `${folder}/${p.id}.jpg` };
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, `${p.id}.jpg`), Buffer.from(p.pictures.slice(p.pictures.indexOf(",") + 1), "base64"));
+      return { ...p, pictures: `${basename(folder)}/${p.id}.jpg` };
     };
     const alone = chapter !== undefined;
     const placed = (all: typeof guide.places) =>

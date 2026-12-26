@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -272,4 +282,76 @@ test("new and check say which objects have no name, and go on", () => {
     assert.ok(checked.stdout.split("\n").includes(said), checked.stdout);
     assert.match(checked.stdout, /to look at/);
   }
+});
+
+/** Every file below a folder with what is in it. */
+const contents = (folder) =>
+  Object.fromEntries(
+    readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => join(f.parentPath, f.name))
+      .sort()
+      .map((f) => [f, readFileSync(f, "base64")]),
+  );
+test("no command writes over a file of the guide it reads", () => {
+  const home = join(dir, "own");
+  const folder = join(home, "guide");
+  cpSync(join(root, "examples/side-table"), folder, { recursive: true });
+  const g = JSON.parse(readFileSync(join(folder, "guide.json"), "utf8"));
+  for (const size of ["s", "l"]) {
+    cpSync(join(folder, g.model), join(folder, `table_${size}.glb`));
+  }
+  const own = join(folder, "guide.json");
+  writeFileSync(own, JSON.stringify({ ...g, variants: ["s", "l"], model: "table_{variant}.glb" }));
+  cpSync(join(root, "test/step-file.mjs"), join(home, "frame.step"));
+  const link = (name, to) => {
+    mkdirSync(join(home, name, ".."), { recursive: true });
+    symlinkSync(to, join(home, name));
+    return join(home, name);
+  };
+  symlinkSync(folder, join(home, "same"));
+  link("text-pictures/step-1.jpg", own);
+  link("look/step-1.png", own);
+  link("film-00-overview.mp4", own);
+  const before = contents(home);
+  for (const args of [
+    ["build", folder, "--variant", "l", "--out", home],
+    ["build", folder, "--single", own],
+    ["pack", folder, "--out", own],
+    // The file of another size, and the same file by another way.
+    ["pack", folder, "--variant", "s", "--out", join(folder, "table_l.glb")],
+    ["pack", folder, "--out", join(home, "same/table_s.glb")],
+    ["bambu", folder, "--into", join(home, "print.3mf"), "--out", join(folder, "table_s.glb")],
+    ["sheet", folder, "--out", link("sheet.html", own)],
+    ["film", folder, "--out", link("film.mp4", own)],
+    ["film", folder, "--pieces", "--step", "0", "--out", join(home, "film.mp4")],
+    ["markdown", folder, "--out", link("own.md", own)],
+    ["markdown", folder, "--out", join(home, "text.md")],
+    ["look", folder, "--step", "1", "--out", join(home, "look")],
+  ]) {
+    const r = run(...args);
+    assert.equal(r.status, 1, args.join(" "));
+    assert.match(r.stderr, /^✖ .* is a file of the guide/, args.join(" "));
+  }
+  const step = run("step", join(home, "frame.step"), "--out", link("frame.glb", join(home, "frame.step")));
+  assert.equal(step.status, 1);
+  assert.match(step.stderr, /is the STEP file itself/);
+  const after = contents(home);
+  for (const [file, bytes] of Object.entries(before)) {
+    assert.ok(after[file] === bytes, file);
+  }
+  assert.deepEqual(Object.keys(after), Object.keys(before));
+  assert.ok(!existsSync(join(home, "index.html")));
+  assert.equal(run("build", folder, "--variant", "l", "--out", join(home, "site")).status, 0);
+});
+test("a model file may end in capital letters", () => {
+  const folder = join(dir, "capitals");
+  mkdirSync(folder);
+  cpSync(join(hook, "hook.stl"), join(folder, "hook.stl"));
+  cpSync(join(hook, "plate.stl"), join(folder, "plate.STL"));
+  assert.equal(run("new", folder, "--plain").status, 0);
+  assert.equal(run("check", folder).status, 0);
+  const r = run("parts", folder);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /plate {2}\[/);
 });

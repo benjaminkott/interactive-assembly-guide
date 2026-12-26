@@ -1,12 +1,13 @@
 /** From model files to a first guide: the commands `new` and `step`. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { objectNames, unnamedObjects } from "./archive.js";
 import { bodiesOf } from "./bodies.js";
 import { draft, written } from "./draft.js";
 import { glbOf, modelFiles, partFiles, plainGuide } from "./first.js";
-import { GuideError, type Guide } from "./format.js";
+import { FILE, GuideError, type Guide } from "./format.js";
 import { unnamed } from "./remarks.js";
+import { keep } from "./keep.js";
 import { readStep } from "./step.js";
 
 const some = (all: string[]) =>
@@ -17,6 +18,7 @@ export async function convert(file: string, out: string, up?: "y" | "z"): Promis
   if (!/\.(step|stp)$/i.test(file) || !existsSync(file)) {
     throw new GuideError([existsSync(file) ? `${file} is no .step or .stp file` : `${file} does not exist`]);
   }
+  keep([file], [out], "the STEP file itself");
   const made = await readStep(readFileSync(file), up ? { up } : {});
   mkdirSync(dirname(resolve(out)), { recursive: true });
   writeFileSync(out, made.glb);
@@ -47,6 +49,30 @@ export async function convert(file: string, out: string, up?: "y" | "z"): Promis
   return made.parts.length;
 }
 
+/** Refuses files whose names a guide cannot hold, each with a name that is free. */
+function usable(files: string[], all: string[]): void {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: they are among what is kept out
+  const odd = /[\\:?#\u0000-\u001f\u2028\u2029]/g;
+  const taken = new Set(all.map((f) => f.toLowerCase()));
+  const wrong = files.filter((f) => !FILE.is.test(glbOf(f)));
+  if (!wrong.length) {
+    return;
+  }
+  throw new GuideError(
+    wrong.map((f) => {
+      const kind = extname(f);
+      const stem = basename(f, kind).replace(odd, "").replace(/\s+/g, " ").trim() || "part";
+      let free = `${stem}${kind}`;
+      for (let i = 2; taken.has(free.toLowerCase()); i++) {
+        free = `${stem}-${i}${kind}`;
+      }
+      taken.add(free.toLowerCase());
+      const signs = [...new Set(f.match(odd))].map((c) => JSON.stringify(c)).join(" and ");
+      return `${JSON.stringify(f)} cannot be in a guide, as its name has ${signs} in it: rename it, for example to "${free}"`;
+    }),
+  );
+}
+
 /** The first guide.json: drafted from the shapes, or, `plain`, one step with every part. */
 export async function begin(
   folder: string,
@@ -60,13 +86,15 @@ export async function begin(
   if (!existsSync(folder)) {
     throw new GuideError([`${folder} does not exist`]);
   }
-  const { stl, whole, step } = modelFiles(readdirSync(folder));
+  const all = readdirSync(folder);
+  const { stl, whole, step } = modelFiles(all);
   if (whole.length > 1) {
     throw new GuideError([`${folder} has ${whole.join(" and ")}: keep the one of the assembled product`]);
   }
   if (!stl.length && !whole.length) {
     throw new GuideError([`${folder} has no .stl, .3mf, .glb or .step`]);
   }
+  usable([...stl, ...whole], all);
   const model = step ? glbOf(whole[0]!) : whole[0];
   if (step && (await convert(join(folder, whole[0]!), join(folder, model!), options.up)) < 2) {
     throw new GuideError([`no guide was written: it needs the parts one by one`]);
