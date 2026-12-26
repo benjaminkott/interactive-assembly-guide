@@ -818,8 +818,8 @@ export class Timeline {
   }
 
   /** Every part's matrix at `time` of a step. A group's motion carries the ones inside it. */
-  matrices(index: number, time: number): Map<string, Stand> {
-    return this.compose(this.places(index, time));
+  matrices(index: number, time: number, only?: ReadonlySet<string>): Map<string, Stand> {
+    return this.compose(this.places(index, time, only), only);
   }
 
   /** How the groups round a part or a group stand at that moment. Its own way is told as in the finished product, this puts it where it is seen. */
@@ -837,13 +837,15 @@ export class Timeline {
     return out;
   }
 
-  private places(index: number, time: number): Map<string, Place> {
+  /** With `only`, no more than what moves one of these parts. */
+  private places(index: number, time: number, only?: ReadonlySet<string>): Map<string, Place> {
     const step = this.steps[index]!;
-    const now = new Map(step.held);
+    const told = (what: string) => !only || this.members(what).some((n) => only.has(n));
+    const now = new Map(only ? [...step.held].filter(([what]) => told(what)) : step.held);
     const begun = new Set<string>();
     for (const run of step.runs) {
       for (const way of run.ways) {
-        if (time < run.from && begun.has(way.what)) {
+        if ((time < run.from && begun.has(way.what)) || !told(way.what)) {
           continue;
         }
         begun.add(way.what);
@@ -881,13 +883,13 @@ export class Timeline {
       .map(([name, p]) => ({ name, members: this.members(name), m: matrix(p), bent: p.bent }))
       .sort((a, b) => b.members.length - a.members.length || this.above(b.name, a.name) - this.above(a.name, b.name));
   }
-  private compose(places: Map<string, Place>): Map<string, Stand> {
-    const out = new Map([...this.parts].map((n) => [n, new Stand()]));
+  private compose(places: Map<string, Place>, only: Iterable<string> = this.parts): Map<string, Stand> {
+    const out = new Map([...only].map((n) => [n, new Stand()]));
     for (const { members, m, bent } of this.outerFirst(places)) {
       for (const n of members) {
-        const own = out.get(n)!;
-        own.multiply(m);
-        if (bent) {
+        const own = out.get(n);
+        own?.multiply(m);
+        if (own && bent) {
           own.bent = bent;
         }
       }

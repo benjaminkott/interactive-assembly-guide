@@ -2,7 +2,7 @@
 import { resolveColor } from "@bk2k/ui/kit.js";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { drawn, LINE, sizeIn } from "./arrow.js";
-import { beside, labelled, type Kept, type Rect } from "./beside.js";
+import { beside, labelled, type Kept, type Rect, type Size } from "./beside.js";
 import { BENDING, say, type GuideText } from "./format.js";
 import { placeNames } from "./pin-names.js";
 import type { Overlay } from "./stage.js";
@@ -50,6 +50,13 @@ export function hexOf(el: Element, token: string): string {
     .join("")}`;
 }
 
+/** The same text written again would have the page laid out anew. */
+const tellIn = (el: HTMLElement, text: string): void => {
+  if (el.textContent !== text) {
+    el.textContent = text;
+  }
+};
+
 interface Told {
   language: string;
   /** A picture for paper: equal parts are counted, and not one after the other. */
@@ -76,20 +83,23 @@ export class Over {
     if (badge && end) {
       const e = end.run.move.end!;
       const { glue } = end.run.move;
-      badge.textContent = end.run.glue
-        ? glue?.hold
-          ? fill(w.holdFor, lasting(glue.hold, told.language))
-          : w.pressOn
-        : e === "click" || e === "glue" || e === "screw"
-          ? w[e]
-          : own(e);
-      badge.className = `badge ${e === "glue" ? "glue" : ""}`;
+      tellIn(
+        badge,
+        end.run.glue
+          ? glue?.hold
+            ? fill(w.holdFor, lasting(glue.hold, told.language))
+            : w.pressOn
+          : e === "click" || e === "glue" || e === "screw"
+            ? w[e]
+            : own(e),
+      );
+      badge.classList.toggle("glue", e === "glue");
     }
     const tally = host.querySelector<HTMLElement>(".tally");
     if (tally) {
       tally.classList.toggle("on", Boolean(round));
       if (round) {
-        tally.textContent = told.still ? `${round.of} ×` : `${round.now} / ${round.of}`;
+        tellIn(tally, told.still ? `${round.of} ×` : `${round.now} / ${round.of}`);
       }
     }
     if (hint) {
@@ -98,24 +108,29 @@ export class Over {
     const plug = glue ? null : wires.plug;
     const hinted = glue ?? doing ?? (plug && { rooms: [[bounds(plug.corners)]], tips: [] });
     if (hint && plug && !doing) {
-      hint.textContent = plug.bare ? w.insert : w.plugIn;
+      tellIn(hint, plug.bare ? w.insert : w.plugIn);
       hint.classList.remove("turning");
     }
     if (hint && glue) {
-      hint.textContent =
+      tellIn(
+        hint,
         glue.kind === "area"
           ? w.glueArea
           : glue.kind === "line"
             ? w.glueLine
             : glue.count === 1
               ? w.glueDrop
-              : fill(w.glueDrops, glue.count);
+              : fill(w.glueDrops, glue.count),
+      );
       hint.classList.remove("turning");
     } else if (hint && doing) {
       const d = doing.stretch.do!;
       const turn = Math.abs(angle(doing.stretch));
       const word = typeof d === "string" && (BENDING as readonly string[]).includes(d) ? w[d as "push"] : own(d);
-      hint.textContent = `${doing.round ? (doing.round > 0 ? "↻ " : "↺ ") : ""}${word}${d === "turn" && turn && turn < 360 ? ` ${Math.round(turn)}°` : ""}`;
+      tellIn(
+        hint,
+        `${doing.round ? (doing.round > 0 ? "↻ " : "↺ ") : ""}${word}${d === "turn" && turn && turn < 360 ? ` ${Math.round(turn)}°` : ""}`,
+      );
       hint.classList.toggle("turning", turn >= TURN);
     }
     const high = (part: string) => host.querySelector<HTMLElement>(`.kept > .${part}`)?.offsetHeight ?? 0;
@@ -144,7 +159,7 @@ export class Over {
       }
       const p = { x: at.x * view.width, y: at.y * view.height };
       el.style.setProperty("--most", `${view.width - 8}px`);
-      const size = { width: box.offsetWidth, height: box.offsetHeight };
+      const size = this.sizeOf(box, view.width);
       const key = `mark ${i} ${box.textContent}`;
       const { x, y, to } = labelled(p, size, labels, full, view, this.last(key), shafts);
       labels.push({ left: p.x + x, top: p.y + y, right: p.x + x + size.width, bottom: p.y + y + size.height });
@@ -179,9 +194,7 @@ export class Over {
       }
       const most = view.width - 20;
       el.style.setProperty("--most", `${most}px`);
-      el.classList.remove("wide");
-      el.classList.toggle("wide", el.offsetWidth > most);
-      const size = { width: el.offsetWidth, height: el.offsetHeight };
+      const size = this.sizeOf(el, view.width, most);
       const at = beside(
         size,
         rooms.map(pixels),
@@ -235,6 +248,39 @@ export class Over {
     );
   }
 
+  /** How large each word is, as long as nothing changes it: to ask the page for it has all of it laid out. */
+  private sizes = new Map<string, Size & { wide: boolean }>();
+  private keys = new WeakMap<Element, string>();
+  /** Another font, or another size of it, is seen only by the word itself. */
+  private grown = new ResizeObserver((all) => {
+    for (const { target } of all) {
+      const old = this.sizes.get(this.keys.get(target)!);
+      const { offsetWidth: w, offsetHeight: h } = target as HTMLElement;
+      if (old && w && (Math.abs(w - old.width) > 1 || Math.abs(h - old.height) > 1)) {
+        this.sizes.clear();
+      }
+    }
+  });
+  /** A word that is wider than `most` gets more lines. */
+  private sizeOf(el: HTMLElement, width: number, most = Infinity): Size {
+    const key = `${el.className.replace(/ (on|wide)\b/g, "")} ${width} ${el.textContent}`;
+    if (!this.keys.has(el)) {
+      this.grown.observe(el);
+    }
+    this.keys.set(el, key);
+    let own = this.sizes.get(key);
+    if (!own) {
+      el.classList.remove("wide");
+      const wide = el.offsetWidth > most;
+      el.classList.toggle("wide", wide);
+      own = { width: el.offsetWidth, height: el.offsetHeight, wide };
+      if (own.width) {
+        this.sizes.set(key, own);
+      }
+    }
+    el.classList.toggle("wide", own.wide);
+    return own;
+  }
   private stood = new Map<string, number>();
   private had = new Map<string, { about: object | null; text: string; kept: Partial<Kept> & { side?: number } }>();
   /** Where a word was in the last picture, as long as it says the same about the same: it does not jump while the step plays. */
@@ -264,19 +310,20 @@ export class Over {
       const p = pins[i];
       el.classList.toggle("on", Boolean(p));
       if (p) {
-        el.textContent = p.name;
+        tellIn(el, p.name);
         el.style.setProperty("--cable", p.color);
       }
     });
     if (!pins.length) {
       this.stood.clear();
     }
+    const sizes = pins.map((_, i) => this.sizeOf(els[i]!, view.width));
     const px = (p: { x: number; y: number }) => ({ x: p.x * view.width, y: p.y * view.height });
     const at = placeNames(
       pins.map((p, i) => ({
         key: p.key,
         at: px(p.at),
-        size: { width: els[i]!.offsetWidth, height: els[i]!.offsetHeight },
+        size: sizes[i]!,
       })),
       ways.map((w) => w.map(px)),
       taken,
@@ -293,8 +340,8 @@ export class Over {
         const r = (p.open ? 8 : 3) * size;
         const x = (b.x - a.x) / long;
         const y = (b.y - a.y) / long;
-        els[i]!.style.left = `${b.x - els[i]!.offsetWidth / 2}px`;
-        els[i]!.style.top = `${b.y - els[i]!.offsetHeight / 2}px`;
+        els[i]!.style.left = `${b.x - sizes[i]!.width / 2}px`;
+        els[i]!.style.top = `${b.y - sizes[i]!.height / 2}px`;
         return `M${n(a.x + r)} ${n(a.y)}A${n(r)} ${n(r)} 0 1 1 ${n(a.x - r)} ${n(a.y)}A${n(r)} ${n(r)} 0 1 1 ${n(a.x + r)} ${n(a.y)}M${n(a.x + x * r)} ${n(a.y + y * r)}L${n(b.x)} ${n(b.y)}`;
       })
       .join("");

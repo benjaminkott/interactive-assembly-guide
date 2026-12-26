@@ -722,7 +722,8 @@ export class Stage {
     };
     const rooms = (run: Run, poses: Map<string, Stand>): Rect[] =>
       run.ways.map((w) => room(this.timeline.members(w.what), poses));
-    const moving = new Set((ended ?? going)?.ways.flatMap((w) => this.timeline.members(w.what)));
+    const members = (run?: Run) => new Set(run?.ways.flatMap((w) => this.timeline.members(w.what)));
+    const moving = members(ended ?? going);
     const tips = this.arrows.signs.flatMap((a) =>
       a.filter((_, i) => i % 3 === 0 || i === a.length - 1).map((p) => spot(p.clone())),
     );
@@ -742,8 +743,9 @@ export class Stage {
       const round = Math.abs(turn) < TURN || Math.abs(along) < 0.15 ? 0 : -Math.sign(turn * along);
       // What is still to come: where the part has been is free again.
       const now = Math.max(stretch.from, time - going.from);
+      const own = members(going);
       const moments = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
-        rooms(going, this.timeline.matrices(step, going.from + now + ((stretch.to - now) * i) / 8)),
+        rooms(going, this.timeline.matrices(step, going.from + now + ((stretch.to - now) * i) / 8, own)),
       );
       doing = { stretch, round, rooms: [rooms(going, this.now), ...moments], tips };
     }
