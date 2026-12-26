@@ -1,4 +1,4 @@
-/** The built site over HTTP, for `site.mjs --serve` and `site-shots.mjs`. */
+/** The built site over HTTP, for `site.ts --serve` and `site-shots.ts`. */
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { extname, resolve, sep } from "node:path";

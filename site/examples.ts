@@ -1,10 +1,18 @@
 /**
  * The examples of the site, in their order. `id` is the folder in examples/, the page is example-<id>.html and the picture
  * `finished-<id>` in site/media. `line` is the sentence on its card and below its title, `about` the text for search engines.
- * `shows` are the rows of its table: a feature of features.mjs, what the reader sees, and the address of the page in the
+ * `shows` are the rows of its table: a feature of features.ts, what the reader sees, and the address of the page in the
  * player that shows it, "" for the first one. `open` is the step of guide.json that is open at the start, from 1 on.
  */
-export const EXAMPLES = [
+export interface Example {
+  id: string;
+  name: string;
+  line: string;
+  about: string;
+  open: number;
+  shows: [feature: string | [name: string, href: string], text: string, at: string][];
+}
+export const EXAMPLES: Example[] = [
   {
     id: "side-table",
     name: "Side table",

@@ -1,7 +1,7 @@
 /** The page to try a guide on: the text of a guide and the player, one of them at a time at the full width, and one line above both that says what is wrong. */
 import { confirmDialog } from "@bk2k/ui/confirm.js";
 import { GuideError, parseGuide } from "../dist/index.js";
-import { EXAMPLES } from "./examples.mjs";
+import { EXAMPLES } from "./examples.ts";
 import { lineOf, readJson } from "./json.js";
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");

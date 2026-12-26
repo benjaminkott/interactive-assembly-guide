@@ -118,7 +118,7 @@ bk-page-section[level="1"] {
   --bk-page-section-padding-inline: 0;
 }
 .claim {
-  --ground: light-dark(#eceef0, #17191c); /* the ground of the film, see scripts/site-media.mjs */
+  --ground: light-dark(#eceef0, #17191c); /* the ground of the film, see scripts/site-media.ts */
   position: relative;
   display: grid;
   align-items: center;

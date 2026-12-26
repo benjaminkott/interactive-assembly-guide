@@ -1,8 +1,8 @@
 /** What the site shows beside the sections of the docs: the page, the section's id, the pictures. The Markdown files know nothing of it. */
-const pictures = (kind, ...all) =>
+const pictures = (kind: string, ...all: [name: string, alt: string, title: string, text: string][]) =>
   `<div class="moves small ${kind}">${all.map(([name, alt, title, text]) => `<figure><!-- picture: ${name} | ${alt} --><figcaption><b>${title}</b>${text}</figcaption></figure>`).join("")}</div>`;
 /** A picture with numbers in it, and what each one is. */
-const numbers = (name, alt, ...all) =>
+const numbers = (name: string, alt: string, ...all: [code: string, text: string][]) =>
   `<figure class="numbers"><!-- picture: ${name} | ${alt} --><figcaption><ol>${all.map(([code, text]) => `<li><code>${code}</code> ${text}</li>`).join("")}</ol></figcaption></figure>`;
 const axes = `<figure class="axes"><!-- drawing: axes --></figure>`;
 /** What the player adds before the first step, at a choice and after the last step. */
@@ -31,7 +31,12 @@ const sizes = pictures(
   ["narrow", "A narrow player: the text stands below the model", "As on a phone", "The text stands below it."],
 );
 /** By page and by the id of a heading; "" is what comes before the first heading. The pictures stand after the text of the section, with `first` after its first paragraph. */
-export const demos = {
+/** What stands beside a section; `first` puts it after the first paragraph. */
+export interface Demo {
+  show: string;
+  first?: boolean;
+}
+export const demos: Record<string, Record<string, Demo>> = {
   "authoring.html": {
     directions: { show: axes, first: true },
     "before-it-is-done": {

@@ -1,7 +1,7 @@
 /** The pages of the site as Markdown: nothing that a reader needs is lost, and nothing of the page's machinery is left. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { toMarkdown } from "../scripts/site-markdown.mjs";
+import { toMarkdown } from "../scripts/site-markdown.ts";
 
 const markdown = (html) => toMarkdown(html, (to) => `https://x.test/${to}`);
 

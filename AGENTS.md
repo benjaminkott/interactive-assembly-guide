@@ -15,7 +15,7 @@ as the converter to Bambu Studio, is an optional extra: texts say so, and nothin
 | `src/format.ts` | the format itself. The schema in `schema/` is made from it, [FORMAT.md](FORMAT.md) explains it |
 | `src/words.ts` | every word that the player shows, in each language |
 | `examples/`, `site/demos/` | guides that the tests and the site use |
-| `site/`, `scripts/site.mjs` | the website and its build |
+| `site/`, `scripts/site.ts` | the website and its build |
 | `docs/`, `AUTHORING.md`, `FORMAT.md` | the documentation; the site makes its pages from these files |
 | `dist/`, `site/dist/` | built files, never edited by hand |
 

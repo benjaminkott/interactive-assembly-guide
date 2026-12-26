@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { numbered, placesOf } from "../dist/choices.js";
 import { parseGuide } from "../dist/format.js";
-import { EXAMPLES } from "../site/examples.mjs";
-import { FEATURES } from "../site/features.mjs";
+import { EXAMPLES } from "../site/examples.ts";
+import { FEATURES } from "../site/features.ts";
 
 const at = (f) => new URL(`../${f}`, import.meta.url);
 

@@ -1,6 +1,6 @@
 /**
  * Draws the pictures of a print file's guide from the file alone, the way Bambu Studio's source loads and lays them out:
- *   node scripts/bambu-preview.mjs <file.3mf> <folder> [width]x[height] ...
+ *   node scripts/bambu-preview.ts <file.3mf> <folder> [width]x[height] ...
  * One sheet a step and window size, panels included, and a line for every label that lies on what it is about or under a
  * panel. It stands in for Bambu Studio, it does not run it.
  */
@@ -10,32 +10,71 @@ import { deflateSync, crc32 } from "node:zlib";
 import { strFromU8, unzipSync } from "fflate";
 import { chromium } from "@playwright/test";
 
+type Rgba = [r: number, g: number, b: number, a: number];
+type Pair = [x: number, y: number];
+/** A volume of an object, as a note names it: its object and its place in it. */
+type Bound = [object: number, volume: number][];
+/** What is read of the files that src/bambu.ts writes. */
+interface Keyframe {
+  name: string;
+  camera_zoom: number;
+  view_matrix: number[];
+  volume_transformations: { object_id: number; volume_idx: number; transformation: number[] }[];
+  assembly_note: {
+    arrow_svgs: {
+      svg_name: keyof typeof SIGNS;
+      color: Rgba;
+      label_size: Pair;
+      rays: { bound_volumes: Bound; arrow_start_offset: Pair; arrow_end_offset: Pair }[];
+    }[];
+    plain_arrows: { bound_volumes: Bound; color: Rgba; arrow_start_offset: Pair; arrow_end_offset: Pair }[];
+    circle_notes: { bound_volumes: Bound; color: Rgba; pos_offset: Pair; size: Pair }[];
+    text_labels: {
+      bound_volumes: Bound;
+      color: Rgba;
+      background_color: Rgba;
+      pos_offset: Pair;
+      size: Pair;
+      text: string;
+    }[];
+  };
+}
+interface AssemblySteps {
+  camera_ref_viewport_w: number;
+  camera_ref_viewport_h: number;
+  items: { step: number; name: string; children: { object_idx: number }[]; keyframes: Keyframe[] }[];
+}
+
 const [file, folder, ...sizes] = process.argv.slice(2);
 const files = unzipSync(readFileSync(file));
-const text = (n) => strFromU8(files[n]);
+const text = (n: string) => strFromU8(files[n]);
 const settings = text("Metadata/model_settings.config");
-const model = JSON.parse(text("Metadata/assembly_model.json"));
-const guide = JSON.parse(text("Metadata/assembly_step.json"));
-const project = JSON.parse(text("Metadata/project_settings.config"));
+const model: { nodes: { nodes: { volume: string }[] }[] } = JSON.parse(text("Metadata/assembly_model.json"));
+const guide: AssemblySteps = JSON.parse(text("Metadata/assembly_step.json"));
+const project: { filament_colour: string[] } = JSON.parse(text("Metadata/project_settings.config"));
 const meshes = new Map(
   Object.keys(files)
     .filter((n) => /Objects\/.*\.model$/.test(n))
     .flatMap((n) =>
-      [...text(n).matchAll(/<object(?=\s)[^>]*?\sid="(\d+)"[\s\S]*?<\/object>/g)].map((m) => [m[1], m[0]]),
+      [...text(n).matchAll(/<object(?=\s)[^>]*?\sid="(\d+)"[\s\S]*?<\/object>/g)].map((m): [string, string] => [
+        m[1],
+        m[0],
+      ]),
     ),
 );
-const at = (t, k) => Number(new RegExp(`\\s${k}="([^"]*)"`).exec(t)[1]);
+const at = (t: string, k: string) => Number(new RegExp(`\\s${k}="([^"]*)"`).exec(t)![1]);
 const volumes = model.nodes.map((n) =>
   n.nodes.map((leaf) => {
-    const part = new RegExp(`<part id="(\\d+)"[^>]*uuid="${leaf.volume}"[\\s\\S]*?</part>`).exec(settings);
-    const xml = meshes.get(part[1]);
+    const part = new RegExp(`<part id="(\\d+)"[^>]*uuid="${leaf.volume}"[\\s\\S]*?</part>`).exec(settings)!;
+    const xml = meshes.get(part[1])!;
     const own = settings.slice(settings.lastIndexOf("<object ", part.index), part.index);
     const extruder = /key="extruder" value="(\d+)"/;
     const p = [...xml.matchAll(/<vertex\s[^>]*?\/>/g)].map(([v]) => [at(v, "x"), at(v, "y"), at(v, "z")]);
     const low = [0, 1, 2].map((i) => p.reduce((a, q) => Math.min(a, q[i]), Infinity));
     const high = [0, 1, 2].map((i) => p.reduce((a, q) => Math.max(a, q[i]), -Infinity));
     const mid = low.map((x, i) => (x + high[i]) / 2);
-    const hex = project.filament_colour[(extruder.exec(part[0]) ?? extruder.exec(own) ?? [0, 1])[1] - 1].slice(1);
+    const slot = Number((extruder.exec(part[0]) ?? extruder.exec(own))?.[1] ?? 1);
+    const hex = project.filament_colour[slot - 1].slice(1);
     return {
       points: p.map((q) => q.map((x, i) => x - mid[i])),
       half: high.map((x, i) => x - mid[i]),
@@ -44,14 +83,15 @@ const volumes = model.nodes.map((n) =>
     };
   }),
 );
-const put = (m, v) => [0, 4, 8].map((r) => m[r] * v[0] + m[r + 1] * v[1] + m[r + 2] * v[2] + m[r + 3]);
+const put = (m: number[], v: number[]) =>
+  [0, 4, 8].map((r) => m[r] * v[0] + m[r + 1] * v[1] + m[r + 2] * v[2] + m[r + 3]);
 
-function png(w, h, pixels) {
+function png(w: number, h: number, pixels: Buffer) {
   const raw = Buffer.alloc(h * (w * 3 + 1));
   for (let y = 0; y < h; y++) {
     pixels.copy(raw, y * (w * 3 + 1) + 1, y * w * 3, (y + 1) * w * 3);
   }
-  const chunk = (t, d) => {
+  const chunk = (t: string, d: Buffer) => {
     const b = Buffer.alloc(d.length + 12);
     b.writeUInt32BE(d.length);
     b.write(t, 4);
@@ -71,7 +111,7 @@ function png(w, h, pixels) {
   ]);
 }
 /** The picture at half the window's size, and which pixels a volume covers. */
-function draw(k, W, H, zoom) {
+function draw(k: Keyframe, W: number, H: number, zoom: number) {
   const w = W >> 1;
   const h = H >> 1;
   const pixels = Buffer.alloc(w * h * 3, 230);
@@ -126,11 +166,11 @@ function draw(k, W, H, zoom) {
   });
   return { image: `data:image/png;base64,${png(w, h, pixels).toString("base64")}`, whose, w, h };
 }
-const rgba = (c) => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
-const safe = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const rgba = (c: Rgba) => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
+const safe = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const SIGNS = { glue: "Glue", clip: "Clip", screw: "Screw" };
 /** Bambu Studio's panels at a screen scale of 1. */
-const panels = (W) => ({ left: 12 + 384, right: W - 12 - 20 - Math.max(260, Math.min(300, W * 0.2)) });
+const panels = (W: number) => ({ left: 12 + 384, right: W - 12 - 20 - Math.max(260, Math.min(300, W * 0.2)) });
 
 mkdirSync(folder, { recursive: true });
 const browser = await chromium.launch();
@@ -151,11 +191,11 @@ try {
         const zoom = k.camera_zoom * scale;
         const { image, whose, w, h } = draw(k, W, H, zoom);
         const note = k.assembly_note;
-        const spot = (p) => {
+        const spot = (p: number[]): Pair => {
           const q = put(k.view_matrix, p);
           return [W / 2 + q[0] * zoom, H / 2 - q[1] * zoom];
         };
-        const middle = (keys) => {
+        const middle = (keys: Bound) => {
           const all = k.volume_transformations
             .filter((v) => !keys.length || keys.some((b) => b[0] === v.object_id && b[1] === v.volume_idx))
             .flatMap((v) => {
@@ -171,9 +211,9 @@ try {
             [0, 1, 2].map((i) => (Math.min(...all.map((p) => p[i])) + Math.max(...all.map((p) => p[i]))) / 2),
           );
         };
-        const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+        const add = (a: Pair, b: Pair): Pair => [a[0] + b[0], a[1] + b[1]];
         let over = "";
-        const what = [];
+        const what: [name: string, x: number, y: number, w: number, h: number][] = [];
         for (const a of note.arrow_svgs) {
           const ends = a.rays.map((r) => add(middle(r.bound_volumes), r.arrow_start_offset));
           const c = add(ends[0], a.rays[0].arrow_end_offset);
@@ -189,10 +229,7 @@ try {
           const tail = add(tip, a.arrow_end_offset);
           const l = Math.hypot(...a.arrow_end_offset);
           const d = a.arrow_end_offset.map((x) => x / l);
-          const b = add(
-            tip,
-            d.map((x) => x * 19.4),
-          );
+          const b = add(tip, [d[0] * 19.4, d[1] * 19.4]);
           over += `<line x1="${tip[0]}" y1="${tip[1]}" x2="${tail[0]}" y2="${tail[1]}" stroke="${rgba(a.color)}" stroke-width="2"/><path d="M${tip} L${b[0] - 6 * d[1]},${b[1] + 6 * d[0]} L${b[0] + 6 * d[1]},${b[1] - 6 * d[0]}Z" fill="${rgba(a.color)}"/>`;
         }
         for (const c of note.circle_notes) {

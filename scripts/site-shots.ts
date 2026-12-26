@@ -1,15 +1,24 @@
 /** Takes pictures of the built site: `npm run site:shots -- [pages…] [--out folder] [--only light,dark,phone] [--at "css selector"] [--url http://…]`. */
 import { once } from "node:events";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { chromium } from "@playwright/test";
+import { type Browser, type BrowserContextOptions, chromium, type Locator, type Page } from "@playwright/test";
 import { serve } from "./serve.ts";
+
+declare global {
+  interface Window {
+    /** Every element of the page, also inside our own ones. */
+    everything(): Element[];
+  }
+}
 
 const DIST = fileURLToPath(new URL("../site/dist", import.meta.url));
 const wide = { viewport: { width: 1280, height: 800 } };
-const KINDS = {
+const KINDS: Record<string, BrowserContextOptions> = {
   light: { ...wide, colorScheme: "light" },
   dark: { ...wide, colorScheme: "dark" },
   phone: {
@@ -45,18 +54,18 @@ if (!values.url && !existsSync(join(DIST, "index.html"))) {
 }
 
 /** Waits until all that a reader can scroll to is there and drawn. */
-async function drawn(page) {
+async function drawn(page: Page) {
   await page.waitForLoadState("networkidle");
   // Our own elements and those of @bk2k/ui, also inside one another.
   await page.evaluate(async () => {
-    const all = (root) =>
+    const all = (root: ParentNode): Element[] =>
       [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
     window.everything = () => all(document);
     for (const e of window.everything()) {
-      if (e.localName === "img") {
+      if (e instanceof HTMLImageElement) {
         e.loading = "eager";
       }
-      await e.updateComplete;
+      await (e as Element & { updateComplete?: Promise<unknown> }).updateComplete;
     }
   });
   await page.waitForFunction(
@@ -64,7 +73,7 @@ async function drawn(page) {
       !("loading" in document.documentElement.dataset) &&
       !document.querySelector(".player:not([data-ready])") &&
       window.everything().every((e) => {
-        if (e.localName === "img") {
+        if (e instanceof HTMLImageElement) {
           return e.complete;
         }
         // A player is there when it has its canvas, or says what is wrong.
@@ -73,19 +82,19 @@ async function drawn(page) {
   );
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all(window.everything().map((e) => e.localName === "img" && e.decode().catch(() => {})));
+    await Promise.all(window.everything().map((e) => e instanceof HTMLImageElement && e.decode().catch(() => {})));
     // Two frames: the one in which the players draw, and the one that shows it.
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
 }
 
 let faults = 0;
-const fault = (where, what) => {
+const fault = (where: string, what: string) => {
   faults++;
   console.error(`${where}: ${what}`);
 };
 
-async function shoot(browser, address, name, kind) {
+async function shoot(browser: Browser, address: string, name: string, kind: string) {
   const where = `${name} (${kind})`;
   const context = await browser.newContext({ ...KINDS[kind], locale: "en-GB", reducedMotion: "reduce" });
   try {
@@ -102,7 +111,7 @@ async function shoot(browser, address, name, kind) {
     await page.goto(address);
     await drawn(page);
     const stem = join(values.out, `${name.replace(/[^\w-]+/g, "-")}-${kind}`);
-    const take = async (target, file, options) => {
+    const take = async (target: Page | Locator, file: string, options?: Parameters<Page["screenshot"]>[0]) => {
       await target.screenshot({ path: file, animations: "disabled", ...options });
       console.log(`${resolve(file)}  ${Math.round(statSync(file).size / 1024)} kB`);
     };
@@ -125,20 +134,20 @@ async function shoot(browser, address, name, kind) {
       await take(page, parts === 1 ? `${stem}.png` : `${stem}-${i + 1}.png`, { fullPage: true, clip });
     }
   } catch (e) {
-    fault(where, e.message);
+    fault(where, (e as Error).message);
   } finally {
     await context.close();
   }
 }
 
-let server;
-let browser;
+let server: Server | undefined;
+let browser: Browser | undefined;
 try {
   let base = values.url;
   if (!base) {
     server = serve(DIST, 0);
     await once(server, "listening");
-    base = `http://127.0.0.1:${server.address().port}`;
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   }
   base = base.replace(/\/?$/, "/");
   let names = positionals;
@@ -154,7 +163,7 @@ try {
   mkdirSync(values.out, { recursive: true });
   for (const given of names) {
     // A page may come with a #part or ?query, and with or without .html.
-    const [, page, rest] = /^([^#?]*)(.*)$/.exec(given);
+    const [, page, rest] = /^([^#?]*)(.*)$/.exec(given)!;
     const name = page.replace(/\.html$/, "") || "index";
     for (const kind of kinds) {
       await shoot(browser, new URL(`${name}.html${rest}`, base).href, name + rest, kind);

@@ -1,4 +1,4 @@
-/** The name with its mark, as in site/brand/wordmark-light.svg. Made by scripts/logo.mjs. */
+/** The name with its mark, as in site/brand/wordmark-light.svg. Made by scripts/logo.ts. */
 export const WORDMARK = {
   width: 241,
   height: 24,

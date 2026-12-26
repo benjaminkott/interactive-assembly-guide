@@ -1,6 +1,6 @@
 /**
  * Opens a print file in Bambu Studio itself, unseen, and takes its pictures of the guide:
- *   node scripts/bambu-studio.mjs <file.3mf> <folder> [--size 1920x1600] [--keep]
+ *   node scripts/bambu-studio.ts <file.3mf> <folder> [--size 1920x1600] [--keep]
  * list-<n>.png is the part list with the steps each part is credited with, whole.png the overall preview,
  * step-<n>.png each step as it opens, at its last frame.
  *
@@ -8,7 +8,7 @@
  * looked for in BAMBU_STUDIO_TEST, ~/.local/share/bambu-studio-test if that is not set; `--setup` puts it there: the
  * official AppImage, unpacked, and the libraries the system lacks, unpacked too (Ubuntu, no sudo).
  */
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
@@ -23,8 +23,8 @@ const RELEASE = {
   url: `https://github.com/bambulab/BambuStudio/releases/download/v${VERSION}/BambuStudio_ubuntu24.04-v${VERSION}-20261208142859.AppImage`,
   sha256: "7a94fed5e851157dd6ec18877a7657dd6d6407284c592736d3144555ed5bc04c",
 };
-const wait = (s) => new Promise((done) => setTimeout(done, s * 1000));
-const sh = (command, cwd = HOME) =>
+const wait = (s: number) => new Promise((done) => setTimeout(done, s * 1000));
+const sh = (command: string, cwd = HOME) =>
   execFileSync("bash", ["-ec", command], { cwd, stdio: ["ignore", "pipe", "inherit"] }).toString();
 
 function setup() {
@@ -46,7 +46,7 @@ function setup() {
 }
 
 const argv = process.argv.slice(2);
-const flag = (name) => {
+const flag = (name: string) => {
   const i = argv.indexOf(name);
   return i < 0 ? null : argv.splice(i, name === "--size" ? 2 : 1).at(-1);
 };
@@ -61,7 +61,7 @@ if (fresh) {
   }
 }
 if (!file || !folder) {
-  console.error("node scripts/bambu-studio.mjs <file.3mf> <folder> [--size 1920x1600] [--keep] | --setup");
+  console.error("node scripts/bambu-studio.ts <file.3mf> <folder> [--size 1920x1600] [--keep] | --setup");
   process.exit(2);
 }
 if (!existsSync(join(HOME, "app/bin/bambu-studio"))) {
@@ -122,8 +122,8 @@ writeFileSync(
 );
 const display = ":97";
 const log = openSync(join(HOME, "log.txt"), "w");
-const own = [];
-const x = (...a) =>
+const own: ChildProcess[] = [];
+const x = (...a: (string | number)[]) =>
   execFileSync("python3", [join(fileURLToPath(import.meta.url), "../x11.py"), display, ...a.map(String)]).toString();
 const windows = () =>
   x("wins")
@@ -135,7 +135,7 @@ const windows = () =>
       return { id, w: Number(w), h: Number(h), shown: shown === "True", name: name.join(" ") };
     })
     .filter((w) => w.shown);
-const shot = (name) =>
+const shot = (name: string) =>
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -172,7 +172,7 @@ const stage = () =>
     "-",
   ]).toString();
 /** Waits until the picture is another one than `before` and stands still: under load Bambu Studio is seconds late. */
-async function shown(what, before) {
+async function shown(what: string, before?: string) {
   for (let last = "", from = Date.now(); Date.now() - from < 60e3; ) {
     await wait(0.7);
     const now = stage();
@@ -209,7 +209,7 @@ try {
     stdio: ["ignore", log, log],
   });
   own.push(studio);
-  let main;
+  let main: ReturnType<typeof windows>[number] | undefined;
   const from = Date.now();
   while (!main) {
     await wait(1);
@@ -227,7 +227,7 @@ try {
     if (!over.length) {
       break;
     }
-    x("focus", over.at(-1).id, "key", "Escape");
+    x("focus", over.at(-1)!.id, "key", "Escape");
     await wait(0.7);
   }
   x("click", W - 80, 210);

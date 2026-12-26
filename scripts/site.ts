@@ -1,4 +1,4 @@
-/** Builds the site into site/dist, from site/ and the Markdown files; --serve shows it. The pictures and loops come from site/media, which scripts/site-media.mjs draws. */
+/** Builds the site into site/dist, from site/ and the Markdown files; --serve shows it. The pictures and loops come from site/media, which scripts/site-media.ts draws. */
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -6,14 +6,15 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { marked, Renderer } from "marked";
 import { compact, linesHtml } from "../site/lines.js";
-import { chaptersOf, chosen, everyPick, numbered, numberOf, placesOf } from "../dist/choices.js";
-import { demos } from "../site/demos.mjs";
-import { EXAMPLES } from "../site/examples.mjs";
-import { FEATURES } from "../site/features.mjs";
+import { chaptersOf, chosen, everyPick, numbered, numberOf, type Place, placesOf } from "../dist/choices.js";
+import type { Guide } from "../dist/format.js";
+import { demos } from "../site/demos.ts";
+import { EXAMPLES, type Example } from "../site/examples.ts";
+import { FEATURES, type Feature } from "../site/features.ts";
 import { licences } from "./licences.ts";
 import { serve } from "./serve.ts";
 import { LOOPS } from "./site-loops.ts";
-import { toMarkdown } from "./site-markdown.mjs";
+import { toMarkdown } from "./site-markdown.ts";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 /** Where the site is published: canonical addresses, the sitemap and llms.txt need it whole. The pages link each other relatively. */
@@ -21,7 +22,7 @@ const SITE = "https://benjaminkott.github.io/interactive-assembly-guide/";
 const REPO = "https://github.com/benjaminkott/interactive-assembly-guide";
 const out = "site/dist";
 const media = "site/media";
-const read = (f) => readFileSync(f, "utf8");
+const read = (f: string) => readFileSync(f, "utf8");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(media, { recursive: true });
 const { metafile } = await build({
@@ -55,15 +56,28 @@ cpSync("site/public", out, { recursive: true });
 writeFileSync(`${out}/third-party-licenses.txt`, licences(metafile, { fonts: true }));
 cpSync("schema/guide-v1.schema.json", `${out}/guide-v1.schema.json`);
 
-const escape = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const address = (name) => SITE + (name === "index.html" ? "" : name);
-const pages = [];
+const escape = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const address = (name: string) => SITE + (name === "index.html" ? "" : name);
+const pages: { name: string; title: string; description: string }[] = [];
 /**
  * The docs pages in the order of their menu. `file` is a Markdown file. Where it is too long for one page, `sections` are the
  * headings of the second level that this page has; the first page of a file also has the text before them. `label` is the
  * name in the menus, `lead` the line under the heading, and `see` the features that show it with a player.
  */
-const DOCS = [
+interface Doc {
+  /** It begins a group of the menu. */
+  group?: string;
+  file: string;
+  name: string;
+  title: string;
+  description: string;
+  label: string;
+  lead: string;
+  sections?: string[];
+  see?: string[];
+}
+const DOCS: Doc[] = [
   {
     group: "Write a guide",
     file: "AUTHORING.md",
@@ -239,15 +253,15 @@ const DOCS = [
 ];
 const FILES_OF_DOCS = [...new Set(DOCS.map((d) => d.file))];
 /** The menu: each group with its pages. */
-const GROUPS = DOCS.reduce((all, d) => {
+const GROUPS = DOCS.reduce<[label: string, pages: Doc[]][]>((all, d) => {
   if (d.group) {
     all.push([d.group, []]);
   }
-  all.at(-1)[1].push(d);
+  all.at(-1)![1].push(d);
   return all;
 }, []);
 /** The features that have a page: a file in site/features/. */
-const own = (f) => `site/features/${f.id}.html`;
+const own = (f: Feature) => `site/features/${f.id}.html`;
 const shownFeatures = FEATURES.filter((f) => existsSync(own(f)));
 const { version, description: summary } = JSON.parse(read("package.json"));
 /** The version beside the name on every page. On a phone it is a second line under the name, see bk.css. */
@@ -260,11 +274,11 @@ const mark = read("site/brand/source.svg")
 
 // ── Pictures, loops and steps, as a page names them in a comment ──────────────────────────────────────────────────────
 
-const old = new Set();
+const old = new Set<string>();
 const loops = JSON.parse(read(`${media}/loops.json`));
-const size = (file) => {
+const size = (file: string) => {
   if (!existsSync(file)) {
-    old.add(/([^/]*?)(-light|-dark)?\.jpg$/.exec(file)[1]);
+    old.add(/([^/]*?)(-light|-dark)?\.jpg$/.exec(file)![1]);
     return "";
   }
   const b = readFileSync(file);
@@ -275,7 +289,7 @@ const size = (file) => {
   return `width="${b.readUInt16BE(i + 7)}" height="${b.readUInt16BE(i + 5)}"`;
 };
 /** One picture for a light page and one for a dark page; the browser loads the one it shows. */
-const picture = (name, alt, eager = false) =>
+const picture = (name: string, alt: string, eager = false) =>
   (existsSync(`${media}/${name}.jpg`)
     ? [["", name]]
     : ["light", "dark"].map((look) => [`class="on-${look}" `, `${name}-${look}`])
@@ -285,16 +299,16 @@ const picture = (name, alt, eager = false) =>
         `<img ${look}src="media/${file}.jpg" alt="${escape(alt)}"${eager ? "" : ' loading="lazy"'} ${size(`${media}/${file}.jpg`)}>`,
     )
     .join("");
-const loop = (name, alt) =>
+const loop = (name: string, alt: string) =>
   `<div class="loop" data-loop="${name}"${LOOPS[name] ? "" : " data-one"}>${picture(name, alt)}<video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><button type="button" class="hold" aria-label="Play or pause: ${escape(alt)}" aria-pressed="false"></button></div>`;
 /** A film of the start page: it is the ground that the claim stands on. */
-const reel = (name, alt) =>
+const reel = (name: string, alt: string) =>
   loop(name, alt)
     .replace('class="loop"', 'class="loop reel"')
     .replace(" data-one", "")
     .replaceAll(' loading="lazy"', "");
 /** A step: its loop, and beside it its lines, which are marked as they play. */
-const step = (name, alt) => {
+const step = (name: string, alt: string) => {
   const own = LOOPS[name];
   const text = read(`${own.guide}/guide.json`);
   if (createHash("sha1").update(text).digest("hex").slice(0, 8) !== loops[name]?.of) {
@@ -324,9 +338,9 @@ const files = () =>
       `<span><img src="media/part-${id}.png" alt="" loading="lazy" width="320" height="320">${name}</span>`,
   ).join("");
 /** A value as it is written in a guide.json: what fits on a line stays on it. */
-const written = (value, indent = "", before = 0, room = 104) => {
+const written = (value: unknown, indent = "", before = 0, room = 104): string => {
   const line = compact(value);
-  if (typeof value !== "object" || indent.length + before + line.length <= room) {
+  if (typeof value !== "object" || value === null || indent.length + before + line.length <= room) {
     return line;
   }
   const list = Array.isArray(value);
@@ -338,10 +352,10 @@ const written = (value, indent = "", before = 0, room = 104) => {
   return `${"{["[+list]}\n${all.join(",\n")}\n${indent}${"}]"[+list]}`;
 };
 /** Pieces of the guide of a demo, each named by its path such as "steps.0", in the places where they stand. */
-const pieces = (demo, paths) => {
+const pieces = (demo: string, paths: string[]) => {
   const folder = demo.includes("/") ? demo : `site/demos/${demo}`;
   const guide = JSON.parse(read(`${folder}/guide.json`));
-  const out = {};
+  const out: Record<string, unknown[] | Record<string, unknown>> = {};
   for (const path of paths) {
     const [key, one] = path.split(".");
     const value = one === undefined ? guide[key] : guide[key]?.[one];
@@ -351,26 +365,26 @@ const pieces = (demo, paths) => {
     if (one === undefined) {
       out[key] = value;
     } else if (Array.isArray(guide[key])) {
-      (out[key] ??= []).push(value);
+      ((out[key] ??= []) as unknown[]).push(value);
     } else {
-      (out[key] ??= {})[one] = value;
+      ((out[key] ??= {}) as Record<string, unknown>)[one] = value;
     }
   }
   return `<bk-code language="json" heading="guide.json" copyable>${escape(written(out))}</bk-code>`;
 };
 /** The page of a feature, or where the docs tell about it as long as it has none. */
-const pageOf = (f) => (shownFeatures.includes(f) ? `${f.id}.html` : f.docs);
+const pageOf = (f: Feature) => (shownFeatures.includes(f) ? `${f.id}.html` : f.docs);
 const featureCards = () =>
   `<div class="cards">${FEATURES.map((f) => `<bk-card heading="${f.name}" href="${pageOf(f)}" media-ratio="16/9"><div slot="media">${picture(`feature-${f.id}`, "")}</div><span>${f.line}</span></bk-card>`).join("")}</div>`;
 const exampleCards = () =>
   `<bk-grid cols="3" min="md">${EXAMPLES.map((e) => `<bk-card heading="${e.name}" href="example-${e.id}.html" media-ratio="4/3"><div slot="media">${picture(`finished-${e.id}`, "", true)}</div>${e.line}</bk-card>`).join("")}</bk-grid>`;
 /** The row of links below the title of a page: every section that has an id. */
-const sectionLinks = (html) =>
+const sectionLinks = (html: string) =>
   `<nav aria-label="On this page"><bk-cluster>${[...html.matchAll(/<bk-page-section [^>]*?id="([^"]*)"[^>]*? heading="([^"]*)"/g)].map(([, id, heading]) => `<bk-link href="#${id}">${heading}</bk-link>`).join("")}</bk-cluster></nav>`;
-const drawn = (html) =>
+const drawn = (html: string) =>
   html
     .replace(/<!-- sections -->/g, () => sectionLinks(html))
-    .replace(/<!-- json: (\S+) (.*?) -->/g, (_, demo, paths) => pieces(demo, paths.split(" ")))
+    .replace(/<!-- json: (\S+) (.*?) -->/g, (_, demo: string, paths: string) => pieces(demo, paths.split(" ")))
     .replace(/<!-- drawing: (\S+) -->/g, (_, name) => read(`site/drawings/${name}.svg`).trim())
     .replace(/<!-- features -->/g, featureCards)
     .replace(/<!-- examples -->/g, exampleCards)
@@ -378,17 +392,19 @@ const drawn = (html) =>
       EXAMPLES.map((e) => `<option value="${e.id}">${e.name}</option>`).join(""),
     )
     .replace(/\/\* ids \*\//g, () => JSON.stringify(EXAMPLES.map((e) => e.id)))
-    .replace(/<!-- (picture|loop|reel|step): (\S+) \|(.*?)-->/g, (_, kind, name, alt) =>
-      ({ picture, loop, reel, step })[kind](name, alt.trim()),
+    .replace(
+      /<!-- (picture|loop|reel|step): (\S+) \|(.*?)-->/g,
+      (_, kind: "picture" | "loop" | "reel" | "step", name: string, alt: string) =>
+        ({ picture, loop, reel, step })[kind](name, alt.trim()),
     )
     .replace(/<!-- files -->/g, files);
 
 /** The parts of an address that the player reads. */
 const steps = /^(chapter-\d+(-step-\d+)?|step-(\d+|end))$/;
 /** The Markdown of a page stands beside it: wires.html and wires.md. */
-const markdownOf = (name) => name.replace(/\.html$/, ".md");
+const markdownOf = (name: string) => name.replace(/\.html$/, ".md");
 /** An address of the site as the Markdown has it: whole, and to the Markdown of a page. What only the player shows stays a page. */
-const whole = (from) => (to) => {
+const whole = (from: string) => (to: string) => {
   if (/^[a-z]+:/i.test(to)) {
     return to;
   }
@@ -397,8 +413,8 @@ const whole = (from) => (to) => {
   const played = file === "try.html" || !to || steps.test(part);
   return `${SITE}${file.endsWith(".html") && !played ? markdownOf(file) : file}${part ? `#${part}` : ""}`;
 };
-const isExample = (name) => EXAMPLES.some((e) => `example-${e.id}.html` === name);
-const page = (name, title, description, body) => {
+const isExample = (name: string) => EXAMPLES.some((e) => `example-${e.id}.html` === name);
+const page = (name: string, title: string, description: string, body: string) => {
   pages.push({ name, title, description });
   body = body.trimEnd().replaceAll("<!-- version -->", version);
   writeFileSync(
@@ -469,9 +485,9 @@ ${read("site/footer.html")
   );
 };
 /** A page written in HTML: its first two lines are the title and the description. `end` comes after its text. */
-const fromHtml = (file, name, suffix = "", end = "") => {
+const fromHtml = (file: string, name: string, suffix = "", end = "") => {
   const text = read(file);
-  const about = (key) => new RegExp(`<!-- ${key}: (.*) -->\\n`).exec(text)[1];
+  const about = (key: string) => new RegExp(`<!-- ${key}: (.*) -->\\n`).exec(text)![1];
   const body = text.replace(/<!-- (title|description): .* -->\n/g, "");
   page(name, about("title") + suffix, about("description"), drawn(body) + end);
 };
@@ -480,7 +496,7 @@ for (const name of ["index.html", "examples.html", "get-started.html", "try.html
 }
 for (const file of readdirSync("site/features")) {
   if (!FEATURES.some((f) => `${f.id}.html` === file)) {
-    throw new Error(`site/features/${file} is not in the list of site/features.mjs`);
+    throw new Error(`site/features/${file} is not in the list of site/features.ts`);
   }
 }
 shownFeatures.forEach((f, i) => {
@@ -503,13 +519,18 @@ shownFeatures.forEach((f, i) => {
 });
 
 /** The pieces of the guide.json of an example, each with its name: the steps by the numbers that the reader sees. */
-const chapterOf = (guide) =>
-  chaptersOf(guide).length ? (place) => `Chapter ${place.chapter + 1}, step` : () => "Step";
-const entries = (guide) => {
+const chapterOf = (guide: Guide) =>
+  chaptersOf(guide).length ? (place: Place) => `Chapter ${place.chapter! + 1}, step` : () => "Step";
+interface Entry {
+  heading: string;
+  value: unknown;
+  step?: number;
+}
+const entries = (guide: Guide): Entry[] => {
   const { parts, groups, choices, steps, finish, wires, ...general } = guide;
   const rest = { parts, groups, wires, choices, finish };
   const names = { parts: "Parts", groups: "Groups of parts", wires: "Wires", choices: "Choices", finish: "The end" };
-  const own = Object.keys(rest)
+  const own: Entry[] = (Object.keys(rest) as (keyof typeof rest)[])
     .filter((key) => rest[key])
     .map((key) => ({ heading: names[key], value: { [key]: rest[key] } }));
   const last = own.findIndex((e) => e.heading === names.finish);
@@ -521,8 +542,8 @@ const entries = (guide) => {
     place.steps.map((i) => {
       const taken = walks.filter((walk) => walk.from.includes(i));
       const { pages, from } = taken[0];
-      const names = new Set(place.choice === null ? [] : taken.map((walk) => walk.pick[place.choice]));
-      const way = names.size === 1 && choices[place.choice].ways.find((w) => names.has(w.name));
+      const names = new Set(place.choice === null ? [] : taken.map((walk) => walk.pick[place.choice!]));
+      const way = names.size === 1 && choices![place.choice!].ways.find((w) => names.has(w.name));
       return {
         heading: `${word(place)} ${numberOf(pages[from.indexOf(i)])}${way ? ` (${way.title})` : ""}: ${steps[i].title}`,
         value: steps[i],
@@ -535,15 +556,15 @@ const entries = (guide) => {
 EXAMPLES.forEach((e, i) => {
   const guide = JSON.parse(read(`examples/${e.id}/guide.json`));
   const [before, after] = [EXAMPLES[i - 1], EXAMPLES[i + 1]];
-  const label = (at) => {
-    const [, chapter, step] = /^(?:chapter-(\d+))?-?(?:step-(\w+))?$/.exec(at);
+  const label = (at: string) => {
+    const [, chapter, step] = /^(?:chapter-(\d+))?-?(?:step-(\w+))?$/.exec(at)!;
     return at === ""
       ? "First page"
       : step === "end"
         ? "Last page"
         : [chapter && `Chapter ${chapter}`, step && `${chapter ? "step" : "Step"} ${step}`].filter(Boolean).join(", ");
   };
-  const row = ([feature, text, at]) => {
+  const row = ([feature, text, at]: Example["shows"][number]) => {
     const known = FEATURES.find((f) => f.id === feature);
     const [name, href] = known ? [known.name, pageOf(known)] : feature;
     return `<tr><th scope="row"><a href="${href}">${name}</a></th><td>${text}</td><td><a data-step href="${at && `#${at}`}">${label(at)}</a></td></tr>`;
@@ -576,13 +597,13 @@ EXAMPLES.forEach((e, i) => {
   );
 });
 
-const LINKS = {
-  ...Object.fromEntries(FILES_OF_DOCS.map((file) => [file, DOCS.find((d) => d.file === file).name])),
+const LINKS: Record<string, string> = {
+  ...Object.fromEntries(FILES_OF_DOCS.map((file) => [file, DOCS.find((d) => d.file === file)!.name])),
   "README.md": "index.html",
   "schema/guide-v1.schema.json": "guide-v1.schema.json",
   examples: "examples.html",
 };
-const slug = (s) =>
+const slug = (s: string) =>
   s
     .toLowerCase()
     .replace(/<[^>]*>/g, "")
@@ -594,25 +615,25 @@ const slug = (s) =>
 const PAGE_OF = new Map(
   FILES_OF_DOCS.flatMap((file) => {
     const own = DOCS.filter((d) => d.file === file);
-    let page = own[0];
+    let page: Doc | undefined = own[0];
     return [
       ...read(file)
         .replace(/^```[\s\S]*?^```/gm, "")
         .matchAll(/^(##+) (.*)$/gm),
     ].map(([, level, heading]) => {
       const id = slug(heading);
-      if (level === "##" && page.sections) {
-        page = own.find((d) => d.sections.includes(id));
+      if (level === "##" && own[0].sections) {
+        page = own.find((d) => d.sections?.includes(id));
         if (!page) {
-          throw new Error(`${file}: "${heading}" is on no page, see DOCS in scripts/site.mjs`);
+          throw new Error(`${file}: "${heading}" is on no page, see DOCS in scripts/site.ts`);
         }
       }
-      return [`${file}#${id}`, page.name];
+      return [`${file}#${id}`, page!.name];
     });
   }),
 );
 /** A link written in a Markdown file, as the site has it: its page, its picture, or the file in the repository. */
-const link = (from, to) => {
+const link = (from: string, to: string) => {
   if (/^[a-z]+:/i.test(to)) {
     return to;
   }
@@ -626,7 +647,7 @@ const link = (from, to) => {
         (file.startsWith("docs/media/") ? file.slice(5) : `${REPO}/blob/main/${file}`));
   return part ? `${there}#${part}` : there;
 };
-const render = (from, text) => {
+const render = (from: string, text: string) => {
   const renderer = new Renderer();
   renderer.heading = function ({ tokens, depth }) {
     const html = this.parser.parseInline(tokens);
@@ -643,18 +664,18 @@ const render = (from, text) => {
   };
   renderer.checkbox = () => "";
   renderer.image = ({ href, text: alt }) => `<img src="${escape(link(from, href))}" alt="${escape(alt)}">`;
-  return marked.parse(text, { renderer }).replace(/<th><\/th>/g, "<th>Meaning</th>");
+  return marked.parse(text, { renderer, async: false }).replace(/<th><\/th>/g, "<th>Meaning</th>");
 };
 /** All docs pages. What is on the open one stands at its other side. */
-const docsNav = (name) =>
+const docsNav = (name: string) =>
   `<bk-nav label="Docs">${GROUPS.map(([label, all]) => `<bk-nav-group label="${label}">${all.map((d) => `<bk-nav-item href="${d.name}"${d.name === name ? " current" : ""}>${d.label}</bk-nav-item>`).join("")}</bk-nav-group>`).join("")}</bk-nav>`;
-const prose = (html) => (html.trim() ? `<bk-prose>${html}</bk-prose>` : "");
+const prose = (html: string) => (html.trim() ? `<bk-prose>${html}</bk-prose>` : "");
 for (const [i, { file, name, title, description, label, lead, sections, see }] of DOCS.entries()) {
-  const [, heading, text] = /^# (.*)\n([\s\S]*)$/.exec(read(file));
+  const [, heading, text] = /^# (.*)\n([\s\S]*)$/.exec(read(file))!;
   const first = DOCS.findIndex((d) => d.file === file) === i;
   // The text before the first section, and then each section with its heading.
   const [before, ...rest] = render(file, text).split(/(?=<h2 )/);
-  const idOf = (html) => /^<h[23] id="([^"]*)"/.exec(html)?.[1] ?? "";
+  const idOf = (html: string) => /^<h[23] id="([^"]*)"/.exec(html)?.[1] ?? "";
   const own = rest.filter((piece) => !sections || sections.includes(idOf(piece)));
   if (sections && own.length !== sections.length) {
     throw new Error(`${file} has not all of these headings: ${sections.join(", ")}`);
@@ -664,7 +685,9 @@ for (const [i, { file, name, title, description, label, lead, sections, see }] o
   const html = alone
     ? own[0].replace(/^<h2 [^>]*>.*?<\/h2>\s*/, "").replace(/<(\/?)h3/g, "<$1h2")
     : (first ? before : "") + own.join("");
-  const heads = alone ? [idOf(own[0]), /^<h2[^>]*>(.*?)<\/h2>/.exec(own[0])[1]] : ["", first ? escape(heading) : label];
+  const heads = alone
+    ? [idOf(own[0]), /^<h2[^>]*>(.*?)<\/h2>/.exec(own[0])![1]]
+    : ["", first ? escape(heading) : label];
   const shown = demos[name] ?? {};
   // Each heading begins a piece. The pictures of a piece stand after its text, or after its first paragraph.
   const pieces = html.split(/(?=<h[23] )/).map((piece) => {
@@ -672,14 +695,14 @@ for (const [i, { file, name, title, description, label, lead, sections, see }] o
     if (!demo) {
       return prose(piece);
     }
-    const cut = demo.first ? /^(<h[23][^>]*>.*?<\/h[23]>)?\s*(<p>[\s\S]*?<\/p>)?/.exec(piece)[0].length : piece.length;
+    const cut = demo.first ? /^(<h[23][^>]*>.*?<\/h[23]>)?\s*(<p>[\s\S]*?<\/p>)?/.exec(piece)![0].length : piece.length;
     return `<section class="shown">${prose(piece.slice(0, cut))}${drawn(demo.show)}${prose(piece.slice(cut))}</section>`;
   });
   const missing = Object.keys(shown).filter((id) => id && !html.includes(`id="${id}"`));
   if (missing.length) {
     throw new Error(`${name} has no heading for ${missing}`);
   }
-  const features = (see ?? []).map((id) => shownFeatures.find((f) => f.id === id)).filter(Boolean);
+  const features = (see ?? []).flatMap((id) => shownFeatures.find((f) => f.id === id) ?? []);
   const [previous, next] = [DOCS[i - 1], DOCS[i + 1]];
   const nav = docsNav(name);
   page(
@@ -796,9 +819,9 @@ const dead = [...built].flatMap(([name, html]) =>
       existsSync(join(out, file)) &&
       (!part ||
         !built.has(file) ||
-        (steps.test(part) && /<assembly-guide [^>]*\bhash\b/.test(built.get(file))) ||
+        (steps.test(part) && /<assembly-guide [^>]*\bhash\b/.test(built.get(file)!)) ||
         (file === "try.html" && EXAMPLES.some((e) => e.id === part)) ||
-        built.get(file).includes(` id="${part}"`));
+        built.get(file)!.includes(` id="${part}"`));
     return there ? [] : [`${name}: ${to}`];
   }),
 );

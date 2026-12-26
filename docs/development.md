@@ -6,6 +6,9 @@ npm run example          # the tipper truck, on http://localhost:4173
 npm test                 # builds and runs all tests; the player's run in Chrome
 ```
 
+You need Node 22.18 or newer: it runs the TypeScript files in `scripts/` as they are. `npm run typecheck` checks their types,
+after a build.
+
 `GUIDE_SHOTS=<folder> npm test` keeps pictures. Each run takes a free port, so two worktrees can test
 at the same time. Each one draws in a browser without a graphics card, which keeps several processor cores busy.
 
@@ -93,11 +96,11 @@ Five rules hold it together:
 
 ## Check a file for Bambu Studio
 
-`node scripts/bambu-preview.mjs <file.3mf> <folder> 1600x1000 1280x800` draws every picture from the written file, with
+`node scripts/bambu-preview.ts <file.3mf> <folder> 1600x1000 1280x800` draws every picture from the written file, with
 Bambu Studio's panels, and names each note that lies on the product or under a panel. It follows Bambu Studio's source
 (2.9.2) and does not run it.
 
-`node scripts/bambu-studio.mjs <file.3mf> <folder>` opens the file in Bambu Studio itself, on a virtual screen, without a
+`node scripts/bambu-studio.ts <file.3mf> <folder>` opens the file in Bambu Studio itself, on a virtual screen, without a
 network and with settings of its own, and takes pictures: `list-<n>.png` the part list with the steps each part is credited
 with, `whole.png` the overall preview, `step-<n>.png` each step at its last frame. Look at these before a file goes out:
 which part belongs to which step, what stands round a step and how a text is broken is seen only there. Once before,
@@ -125,7 +128,7 @@ The logo is drawn in `site/brand/source.svg`: three paths, `light`, `shadow` (th
 change of its shape or its colours, this makes all files anew:
 
 ```sh
-node scripts/logo.mjs
+node scripts/logo.ts
 ```
 
 The colours are at the top of that script. On the site and in the wordmarks the mark stands free; only the icons have a
@@ -150,10 +153,10 @@ picture comes in numbered parts.
 
 A page of `site/` names what it shows in a comment: `<!-- loop: click | what one sees -->`, and `picture:` or `step:` in the
 same way. `<!-- json: wires parts.lamp steps.0 -->` shows these pieces of `site/demos/wires/guide.json`, and
-`<!-- drawing: pins -->` puts in `site/drawings/pins.svg`. The docs pages come from the Markdown files. `DOCS` in `scripts/site.mjs` says which sections of a file make which page; a link to a section finds its page.
-Which picture stands beside which section is in `site/demos.mjs`; the Markdown files know nothing of it.
+`<!-- drawing: pins -->` puts in `site/drawings/pins.svg`. The docs pages come from the Markdown files. `DOCS` in `scripts/site.ts` says which sections of a file make which page; a link to a section finds its page.
+Which picture stands beside which section is in `site/demos.ts`; the Markdown files know nothing of it.
 
-**A new page for a feature** is one file, `site/features/<id>.html`, and its line in `site/features.mjs`. The menu, the
+**A new page for a feature** is one file, `site/features/<id>.html`, and its line in `site/features.ts`. The menu, the
 footer, the start page and the links between the pages follow from that. Its card on the start page shows
 `feature-<id>` from `site/media`, a still picture of 16 by 9; `npm run site:media -- features` draws them all.
 
@@ -174,12 +177,12 @@ multiple>`. A table has `surface`; inside a closed entry it has `flush` instead.
 Each page has its own test, such as `test/site-feature-wires.test.mjs`. With `test/feature-page.mjs` it compares the
 messages on the page with those of `check`, and reads every example of the options with the format.
 
-**A new example** is a folder in `examples/` and its entry in `site/examples.mjs`: the name, one sentence, and what it shows
+**A new example** is a folder in `examples/` and its entry in `site/examples.ts`: the name, one sentence, and what it shows
 at which step. The build makes its page from that, `example-<id>.html`, with the player and the pieces of its `guide.json`. The
 list of examples and the page "Try it" follow. `npm run site:media -- finished` draws its picture. Bought parts such as
 screws and plugs come from finished files, see [scripts/hardware](https://github.com/benjaminkott/interactive-assembly-guide/blob/main/scripts/hardware/README.md).
 
-Each page is also there as Markdown, beside it: `wires.html` and `wires.md`. `scripts/site-markdown.mjs` makes it
+Each page is also there as Markdown, beside it: `wires.html` and `wires.md`. `scripts/site-markdown.ts` makes it
 from the finished page, so there is nothing to write twice. `llms.txt` leads AI agents to these files.
 
 `npm run site` stops at a link inside the site that leads nowhere.

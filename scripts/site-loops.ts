@@ -12,6 +12,27 @@ export interface Loop {
   cut?: number;
   /** The whole player instead of a step. */
   tour?: boolean;
+  width?: number;
+  height?: number;
+}
+/** How the film tells a guide, see `Thing` in site-reel.ts. */
+export interface Told {
+  lanes: (number | { after: number })[][][];
+  skip?: string[];
+  from?: Record<string, number>;
+  turn?: number;
+}
+/** The times and the frame of the film. */
+export interface Film {
+  seconds: number;
+  build: number;
+  begin: number;
+  fade: number;
+  wait: number;
+  tilt: number;
+  swing: number;
+  /** The part of the picture that a thing fills: left, top, right, bottom. */
+  room: [left: number, top: number, right: number, bottom: number];
 }
 export const LOOPS: Record<string, Loop> = {
   push: { guide: "site/demos/shelf", step: 1, still: 0.3 },
@@ -30,10 +51,10 @@ export const LOOPS: Record<string, Loop> = {
   chapters: { guide: "examples/toy-harbour", step: 0, tour: true },
 };
 /**
- * The film behind the claim of the start page, which site-reel.js draws and explains: the guides in their order, with how
+ * The film behind the claim of the start page, which site-reel.ts draws and explains: the guides in their order, with how
  * the film tells each. It ends as it begins, and its first picture is the still one.
  */
-export const REEL = {
+export const REEL: { width: number; height: number; things: Record<string, Told>; set: Film } = {
   width: 1920,
   height: 1080,
   things: {

@@ -4,7 +4,16 @@
  * page. `docs` is where the start page links as long as there is no page, `more`
  * the links at the end of the page.
  */
-export const FEATURES = [
+export interface Feature {
+  id: string;
+  name: string;
+  line: string;
+  /** What the links at the end are about, where that is not the name. */
+  about?: string;
+  docs?: string;
+  more: [label: string, href: string][];
+}
+export const FEATURES: Feature[] = [
   {
     id: "prepare",
     name: "Prepare your model",
