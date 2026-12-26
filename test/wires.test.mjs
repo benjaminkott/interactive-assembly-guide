@@ -61,16 +61,16 @@ test("the example's pins stand where the board has them", () => {
     JSON.parse(readFileSync(new URL("../examples/esp32-sensor/guide.json", import.meta.url), "utf8")),
   );
   const [back, front] = g.parts.esp32.pins;
-  assert.equal(back.names.length, 19);
-  assert.equal(front.names.length, 19);
-  // The 1st, 14th and 19th of J2 and the 1st, 3rd, 6th and 7th of J3 in Espressif's table for the ESP32-DevKitC V4.
+  assert.equal(back.names.length, 15);
+  assert.equal(front.names.length, 15);
+  // The usual board with 2 x 15 pins, counted from its USB socket.
   assert.deepEqual(
-    [0, 13, 18].map((i) => printed(back.names[i])),
-    ["3V3", "GND", "5V"],
+    [0, 1, 14].map((i) => printed(back.names[i])),
+    ["VIN", "GND", "EN"],
   );
   assert.deepEqual(
-    [0, 2, 5, 6].map((i) => printed(front.names[i])),
-    ["GND", "IO22", "IO21", "GND"],
+    [0, 1, 10, 13].map((i) => printed(front.names[i])),
+    ["3V3", "GND", "D21", "D22"],
   );
 });
 test("a move is a part or a cable, and a cable goes with cables", () => {

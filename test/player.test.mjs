@@ -1143,8 +1143,8 @@ test("cables: the pins have their names before a plug comes, both ends go on, an
     [
       ["3V3", "VIN"],
       ["GND", "GND"],
-      ["IO22", "SCL"],
-      ["IO21", "SDA"],
+      ["D22", "SCL"],
+      ["D21", "SDA"],
     ],
   );
   assert.deepEqual(
