@@ -286,7 +286,8 @@ export function doubts(guide: Guide): Problem[] {
         continue;
       }
       const was = taken.get(pin);
-      if (was && own.kind !== "bare") {
+      // Only a plug takes the pin for itself: bare ends share a terminal, and fixed wires are there from the beginning.
+      if (was && (own.kind === "pin" || own.kind === "socket")) {
         say(where, `${pin} has a wire already, from ${was}; one plug fits on a pin`);
       } else {
         taken.set(pin, where.join("."));

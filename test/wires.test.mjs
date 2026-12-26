@@ -136,6 +136,21 @@ test("check doubts a pin with two plugs, not a terminal with two ends, and a cab
     /the wire is not seen/,
   );
 });
+test("several wires may come out of one fixed pin, and two plugs on one pin are still named", () => {
+  const plug = {
+    box: [
+      [0, 80, 0],
+      [20, 90, 5],
+    ],
+    pins: [{ names: ["GND"], at: [10, 80, 2], out: [0, -1, 0], kind: "fixed" }],
+  };
+  const check = (moves) =>
+    said(moves, { parts: { ...parts, plug }, steps: [{ ...all, show: [...all.show, "plug"], moves }] });
+  assert.doesNotMatch(check([wire("plug.GND", "a.GND"), wire("plug.GND", "a.b.GND")]), /has a wire already/);
+  // The other ends are plugs, and only one fits on a pin.
+  const both = check([wire("plug.GND", "a.GND"), wire("plug.GND", "a.GND")]);
+  assert.deepEqual(both.match(/\S+ has a wire already/g), ["a.GND has a wire already"]);
+});
 test("a cable leaves its plugs straight, runs through its points and is as long as it is said to be", () => {
   const a = { at: new Vector3(0, 0, 10), out: new Vector3(0, 0, 1) };
   const b = { at: new Vector3(40, 0, 10), out: new Vector3(0, 0, 1) };
