@@ -151,6 +151,9 @@ export interface Change {
   anew?: boolean;
 }
 
+/** Seconds for a picture from which on turning the model feels slow, and the share of the pixels it then has each way. */
+const SLOW = 0.03;
+const COARSE = 0.6;
 export class Stage {
   private renderer = new WebGLRenderer({ antialias: true, alpha: true });
   private scene = new Scene();
@@ -171,6 +174,12 @@ export class Stage {
   /** The side each part is put on from, as a place there. */
   private sides!: Map<string, Vector3>;
   private stale = true;
+  /** Only the reader's view has changed: shadows stay as they are. */
+  private moved = false;
+  /** Pictures in a row that took long while the reader turned; from a few on they are drawn with fewer pixels until the hand rests. */
+  private slow = 0;
+  private rested = 0;
+  private sharp = 1;
   private glue!: GlueStage;
   private wires!: WireStage;
   private portraits!: Portraits;
@@ -208,9 +217,11 @@ export class Stage {
     this.calm = calm;
     this.room = options.room ?? (() => NO_ROOM);
     this.beyond = options.beyond ?? null;
-    this.renderer.setPixelRatio(ratio ?? Math.min(devicePixelRatio, 2));
+    this.sharp = ratio ?? Math.min(devicePixelRatio, 2);
+    this.renderer.setPixelRatio(this.sharp);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // `tick` says when
     host.prepend(this.renderer.domElement);
     this.glowing = outline(accent);
     this.edges.color.set(ink);
@@ -237,7 +248,7 @@ export class Stage {
         viewOf: (cue) => this.viewOf(cue),
         light: (floor, around) => this.light(floor, around),
         moved: () => {
-          this.stale = true;
+          this.moved = true;
         },
         released: () => {
           this.arrows.forget();
@@ -840,6 +851,9 @@ export class Stage {
   picture(): HTMLCanvasElement {
     const { visible } = this.layer;
     this.layer.visible = false;
+    if (this.renderer.getPixelRatio() < this.sharp) {
+      this.renderer.setPixelRatio(this.sharp);
+    }
     this.stale = true;
     this.tick(0);
     this.layer.visible = visible;
@@ -877,6 +891,7 @@ export class Stage {
     const both = [at(0), at(Infinity)];
     const now = both[Number(end)]!;
     try {
+      this.renderer.shadowMap.autoUpdate = true;
       this.wires.show(step, end ? Infinity : 0, now.poses);
       return this.moments.draw(
         now,
@@ -887,6 +902,7 @@ export class Stage {
         height,
       );
     } finally {
+      this.renderer.shadowMap.autoUpdate = false;
       this.scene.add(this.wires.group);
       if (this.frame) {
         this.show(this.frame);
@@ -926,8 +942,12 @@ export class Stage {
     if (this.framing.advance(dt)) {
       this.stale = true;
     }
-    this.framing.swing();
-    if (this.stale) {
+    this.framing.swing(dt);
+    this.pace(dt);
+    if (this.stale || this.moved) {
+      // At the end the walls round the product fade as the reader turns it, and their shadows with them.
+      const fades = this.frame?.step === this.timeline.end?.step && Boolean(this.timeline.end?.around.size);
+      this.renderer.shadowMap.needsUpdate = this.stale || fades;
       const opening = this.frame?.opening;
       const back = opening ? this.framing.open(opening, this.beyond?.top ?? 0) : this.framing.aside();
       this.uncover();
@@ -953,7 +973,7 @@ export class Stage {
       if (this.beyond) {
         this.framing.clearRoom(at);
       }
-      this.stale = false;
+      this.stale = this.moved = false;
       if (this.frame) {
         this.drawn(this.overlay());
       }
@@ -961,6 +981,27 @@ export class Stage {
     }
   }
 
+  /** Where turning the model is slow, it is drawn with fewer pixels until the hand has rested for a moment. */
+  private pace(dt: number): void {
+    if (!dt) {
+      return;
+    }
+    const coarse = this.renderer.getPixelRatio() < this.sharp;
+    if (this.moved) {
+      this.rested = 0;
+      this.slow = dt > SLOW ? this.slow + 1 : 0;
+      if (!coarse && this.slow > 3) {
+        this.renderer.setPixelRatio(this.sharp * COARSE);
+      }
+    } else if (coarse) {
+      this.rested += dt;
+      if (this.rested > 0.2) {
+        this.slow = 0;
+        this.renderer.setPixelRatio(this.sharp);
+        this.moved = true;
+      }
+    }
+  }
   /** Lets the camera see what lies beyond the host too, for as long as it draws. Arrows and words go by the host alone. */
   private widen(): void {
     if (this.beyond) {

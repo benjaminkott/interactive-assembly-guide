@@ -59,6 +59,8 @@ const SWAY = 13;
 
 /** How many times further off a close-up may go to show the whole product. */
 const STEP_BACK = 1.45;
+/** Seconds in which the picture makes up for most of what the reader's hand is ahead. */
+const FOLLOW = 0.04;
 const turned = (v: Vector3) => new Vector3(v.x, v.z, -v.y);
 const back = (v: Vector3) => new Vector3(v.x, -v.z, v.y);
 
@@ -210,7 +212,9 @@ export class CameraStage {
     }
     return true;
   }
-  swing(): void {
+  /** Follows the reader's hand. How closely goes by the time and not by the number of pictures: a slow computer lags no more than a fast one. */
+  swing(dt: number): void {
+    this.controls.dampingFactor = 1 - Math.exp(-dt / FOLLOW);
     this.controls.update();
   }
   dispose(): void {
