@@ -51,6 +51,7 @@
     "docs/*.md",
     "skills",
     "examples/*/guide.json",
+    "examples/shelf-hook/*.stl",
     "AUTHORING.md",
     "FORMAT.md",
     "LICENSE",
@@ -110,6 +111,7 @@
     "editor:serve": "node scripts/editor.mjs --serve"
   },
   "dependencies": {
+    "@types/three": "^0.188.0",
     "fflate": "^0.8.4",
     "mediabunny": "^1.66.8",
     "zod": "^4.6.7"
@@ -130,7 +132,6 @@
     "@bk2k/ui": "^0.7.46",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.0.0",
-    "@types/three": "^0.188.0",
     "esbuild": "^0.28.2",
     "jsqr": "^1.4.0",
     "lit": "^3.3.3",

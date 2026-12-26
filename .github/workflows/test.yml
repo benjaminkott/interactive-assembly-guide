@@ -1,4 +1,3 @@
-# Checks format and rules, then builds and runs all tests, on seven computers at once: every branch when it is pushed, before it lands.
 name: Test
 
 on:
@@ -14,6 +13,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Keep the consumer outside the checkout so its imports cannot find our dev dependencies.
+      - name: Install the tarball and try the player types and CLI
+        run: |
+          tarball="$PWD/$(npm pack --silent)"
+          cd "$(mktemp -d)"
+          echo '{}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "$tarball"
+          echo 'import "@bk2k/interactive-assembly-guide";' > player.mts
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --module nodenext player.mts
+          example=node_modules/@bk2k/interactive-assembly-guide/examples/shelf-hook
+          node_modules/.bin/assembly-guide check "$example"
+          node_modules/.bin/assembly-guide build "$example" --single hook.html
+          test -s hook.html
+
   test:
     runs-on: ubuntu-latest
     strategy:

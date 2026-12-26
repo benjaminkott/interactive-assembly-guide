@@ -23,6 +23,17 @@ You need Node 22 or newer. Run the install command in the folder of your project
 
 `playwright-core` and Chrome are only for the commands that draw: `parts`, `look`, `sheet`, `film` and `markdown`.
 
+## Try the shelf hook
+
+Packages after alpha.8 include a complete two-step guide. From your project folder, run:
+
+```sh
+npx assembly-guide check node_modules/@bk2k/interactive-assembly-guide/examples/shelf-hook
+npx assembly-guide build node_modules/@bk2k/interactive-assembly-guide/examples/shelf-hook --single hook.html
+```
+
+Open `hook.html` in your browser. Turn the plate and step through the assembly. The page works offline.
+
 ## The model files
 
 Put the model files in one folder. `guide.json` goes into the same folder:

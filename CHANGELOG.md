@@ -2,6 +2,11 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
+## Unreleased
+
+- TypeScript projects can import the player in strict mode without installing the types for three.js separately.
+- The package includes all four model files for the shelf hook. You can try the commands with it before making your own guide.
+
 ## 0.1.0-alpha.8
 
 - The bought parts of the examples are drawn to the sizes that are sold, and the holes fit them: chipboard screws, a wall plug, dowels,
