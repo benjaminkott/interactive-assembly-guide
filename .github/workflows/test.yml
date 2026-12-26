@@ -48,6 +48,7 @@ jobs:
           cd "$(mktemp -d)"
           echo '{}' > package.json
           npm install --ignore-scripts --no-audit --no-fund "$tarball"
+          node --test "$GITHUB_WORKSPACE/test/package-docs.mjs"
           echo 'import "@bk2k/interactive-assembly-guide";' > player.mts
           "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --module nodenext player.mts
           example=node_modules/@bk2k/interactive-assembly-guide/examples/shelf-hook

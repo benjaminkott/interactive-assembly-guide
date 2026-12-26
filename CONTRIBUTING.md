@@ -22,7 +22,7 @@ Please open an issue first if you want to change the format or add something big
 4. Open a pull request. GitHub runs the same checks.
 
 [Working on the package](docs/development.md) explains how the code, the site and the tests are built. The rules are in
-[AGENTS.md](AGENTS.md); they are the same for people and for AI agents.
+[AGENTS.md](https://github.com/benjaminkott/interactive-assembly-guide/blob/main/AGENTS.md); they are the same for people and for AI agents.
 
 ## Code of others
 

@@ -114,7 +114,7 @@ translate("fr", { overview: "…", next: "…" });
 ```
 
 A word that you leave out stays English. The type `Words` has all keys, see
-[`src/words.ts`](../src/words.ts).
+[`src/words.ts`](https://github.com/benjaminkott/interactive-assembly-guide/blob/main/src/words.ts).
 
 ## Without a browser
 
