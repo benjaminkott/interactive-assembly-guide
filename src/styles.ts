@@ -6,7 +6,7 @@ export const styles = css`
 [hidden]{display:none!important}
 .told{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .frame{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(400px,max(38cqw,290px))}.frame>.stage:not(:only-child){grid-area:1/1/3/2}.frame>.side{grid-area:2/2}
-.frame:has(>.stage:only-child){grid-template:minmax(0,1fr)/minmax(0,1fr)}
+:host([bare]) .frame{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--assembly-guide-stage-bg,var(--bk-layer-sunken-bg))}
 .stage canvas{position:absolute;inset:0;touch-action:none;outline:0;cursor:grab}.ring{position:absolute;inset:6px;z-index:5;border-radius:var(--bk-radius-md);pointer-events:none}.stage:has(>canvas:focus-visible:not(.by-hand))>.ring{outline:var(--bk-focus-width) solid var(--bk-focus-color,var(--bk-accent-ring))}.stage canvas:active{cursor:grabbing}
 .stage canvas.left{pointer-events:none;width:100%;height:100%}.over{position:absolute;inset:0;pointer-events:none}
