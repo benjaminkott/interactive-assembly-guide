@@ -25,7 +25,14 @@ You need Node 22 or newer. Run the install command in the folder of your project
 
 ## Try the shelf hook
 
-Packages after alpha.8 include a complete two-step guide. From your project folder, run:
+[Open the shelf hook in your browser](https://benjaminkott.github.io/interactive-assembly-guide/try.html#shelf-hook).
+You can do this before installing anything.
+
+1. In `guide.json`, change “Screw the plate on” to “Attach the plate”. Keep the quotation marks.
+2. Open **Player** and go to the first step. Check that the new title appears next to the step number.
+3. Choose **Save guide.json** to download the changed text. The model files stay on the site.
+
+Packages after alpha.8 include the original guide and its four models. To make an offline copy, run:
 
 ```sh
 npx assembly-guide check node_modules/@bk2k/interactive-assembly-guide/examples/shelf-hook
@@ -140,6 +147,23 @@ npx assembly-guide build guide --single guide.html     # one file that opens wit
 ```
 
 You can also put the player [into your own page](embedding.md), or make a [PDF and a video](sheet-and-film.md).
+
+## The visual editor
+
+To edit steps without writing JSON, run the experimental visual editor from the source code. It runs separately from
+the player and the command. You need Git and Node 22 or newer.
+
+```sh
+git clone https://github.com/benjaminkott/interactive-assembly-guide.git
+cd interactive-assembly-guide
+npm ci
+npm run editor:serve
+```
+
+Open [the shelf hook](http://localhost:8090/?example=shelf-hook) to practise, or
+[open the editor](http://localhost:8090/) and choose your own folder. Chrome and Edge can save changes directly
+to your folder. In other browsers, save the download beside your model files as `guide.json`.
+Press Ctrl+C in the terminal to stop the server.
 
 ## Examples
 

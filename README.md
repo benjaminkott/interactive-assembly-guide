@@ -18,6 +18,12 @@ model and goes from step to step. It can also be a PDF or a video.
 
 ## Quick start
 
+[Try the shelf hook in your browser](https://benjaminkott.github.io/interactive-assembly-guide/try.html#shelf-hook).
+In `guide.json`, change “Screw the plate on” to “Attach the plate”. Open **Player** and go to the first step to see your title.
+You can also [run the visual editor locally](docs/get-started.md#the-visual-editor) to edit steps without writing JSON.
+
+### Make a guide from your models
+
 You need Node 22 or newer. Until the package is on npm, install it from GitHub:
 
 ```sh
