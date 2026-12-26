@@ -5,7 +5,7 @@
  * Bambu Studio has only what is on the plates and only moves it as a whole. What is bought or not the product's is left to
  * the words, and a part that bends is seen flat in its own step and not after it.
  */
-import { attribute, modelsIn, unitOf, unzip } from "./archive.js";
+import { modelsIn, unzip } from "./archive.js";
 import { strFromU8, strToU8, zipSync, type Zippable } from "fflate";
 import { Box3, BufferAttribute, MathUtils, Matrix4, Quaternion, Ray, Vector3 } from "three";
 import { range, type Bends, type Bent } from "./bend.js";
@@ -27,14 +27,18 @@ import { needed } from "./paper.js";
 import { answersOf, supplyKey } from "./when.js";
 import { TURN, Timeline, angle, axisOf, turns, type Mark, type Run, type StepPlan, type Stretch } from "./timeline.js";
 import { joined, wiresOf } from "./pins.js";
+import {
+  attribute,
+  cornersOf,
+  meshOf,
+  objectsOf,
+  shapesIn,
+  transformOf,
+  type Shape,
+  type Triangle,
+} from "./threemf.js";
 import { fill, words } from "./words.js";
 
-type Triangle = [number, number, number];
-interface Shape {
-  points: Vector3[];
-  faces: Triangle[] /** the triangles as the file has them, with their paint */;
-  raw: string[];
-}
 /** A closed body: what can lie on a plate alone. */
 interface Piece extends Shape {
   volume: number;
@@ -91,24 +95,9 @@ const FAR = 1000;
 const EXACT = 0.05;
 const FLATTENED = 1.5;
 
-const attr = (tag: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 const uuid = () => globalThis.crypto.randomUUID();
 const unescapeXml = (s: string) =>
   s.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" })[e]!);
-const objectsOf = (xml: string) =>
-  [...xml.matchAll(/<object\s(?:[^>"]|"[^"]*")*>[\s\S]*?<\/object>/g)].map((m) => ({
-    xml: m[0],
-    head: /<object\s(?:[^>"]|"[^"]*")*>/.exec(m[0])![0],
-  }));
-
-function shapeOf(xml: string): Shape {
-  const points = [...xml.matchAll(/<vertex\s[^>]*?\/>/g)].map(
-    ([v]) => new Vector3(Number(attr(v, "x")), Number(attr(v, "y")), Number(attr(v, "z"))),
-  );
-  const raw = [...xml.matchAll(/<triangle\s[^>]*?\/>/g)].map((m) => m[0]);
-  return { points, raw, faces: raw.map((t) => [Number(attr(t, "v1")), Number(attr(t, "v2")), Number(attr(t, "v3"))]) };
-}
-
 /** The bodies of a mesh. A copy that is moved keeps the bodies its original has. */
 function piecesOf(shape: Shape): Piece[] {
   const same = new Map<string, number>();
@@ -416,36 +405,18 @@ function printedObjects(files: Record<string, Uint8Array>): Printed[] {
     return d;
   };
   return objectsOf(root).flatMap(({ xml, head }) => {
-    const id = attr(head, "id")!;
+    const id = attribute(head, "id")!;
     const own = new RegExp(`<object id="${id}">[\\s\\S]*?</object>`).exec(settings)?.[0] ?? "";
     const volumes = [...xml.matchAll(/<component\s[^>]*?\/>/g)].flatMap(([c]): Volume[] => {
-      const path = attr(c, "p:path")?.replace(/^\//, "");
-      const part = attr(c, "objectid")!;
-      const mesh = path && files[path] ? doc(path).find((o) => attr(o.head, "id") === part)?.xml : undefined;
+      const path = attribute(c, "p:path")?.replace(/^\//, "");
+      const part = attribute(c, "objectid")!;
+      const mesh = path && files[path] ? doc(path).find((o) => attribute(o.head, "id") === part)?.xml : undefined;
       const set = new RegExp(`<part id="${part}"[\\s\\S]*?</part>`).exec(own)?.[0];
       if (!path || !mesh || !set) {
         return [];
       }
-      const shape = shapeOf(mesh);
-      const t = (attr(c, "transform") ?? "1 0 0 0 1 0 0 0 1 0 0 0").trim().split(/\s+/).map(Number);
-      const local = new Matrix4().fromArray([
-        t[0]!,
-        t[1]!,
-        t[2]!,
-        0,
-        t[3]!,
-        t[4]!,
-        t[5]!,
-        0,
-        t[6]!,
-        t[7]!,
-        t[8]!,
-        0,
-        t[9]!,
-        t[10]!,
-        t[11]!,
-        1,
-      ]);
+      const shape = meshOf(mesh);
+      const local = transformOf(c);
       return shape.faces.length
         ? [
             {
@@ -467,48 +438,13 @@ function printedObjects(files: Record<string, Uint8Array>): Printed[] {
   });
 }
 
-/** The objects of a model file, by their names. Several of one name are one part, here as in the player. */
-function named(model: Uint8Array): Map<string, Shape> {
-  const out = new Map<string, Shape>();
-  const files = modelsIn(model);
-  const unit = unitOf(files);
-  for (const { xml, head } of Object.values(files).flatMap((f) => objectsOf(strFromU8(f)))) {
-    const name = attribute(head, "name");
-    if (!name || !/<triangle\s/.test(xml)) {
-      continue;
-    }
-    const own = shapeOf(xml);
-    own.points.forEach((p) => p.multiplyScalar(unit));
-    const { points, faces, raw } = out.get(name) ?? { points: [], faces: [], raw: [] };
-    const more = own.faces.map((f) => f.map((i) => i + points.length) as Triangle);
-    out.set(name, { points: [...points, ...own.points], faces: [...faces, ...more], raw: [...raw, ...own.raw] });
-  }
-  return out;
-}
-
-/** A .3mf where there is no browser to read it: every named object, corner by corner. Null when objects are put together out of others, or placed by the file, which only the player's own reader follows. */
-export function plain3mf(bytes: Uint8Array): Map<string, Float32Array> | null {
-  const files = modelsIn(bytes);
-  const still = /^\s*1 0 0 0 1 0 0 0 1 0 0 0\s*$/;
-  if (
-    Object.values(files).some((f) => {
-      const xml = strFromU8(f);
-      return /<component\s/.test(xml) || [...xml.matchAll(/\stransform="([^"]*)"/g)].some((m) => !still.test(m[1]!));
-    })
-  ) {
-    return null;
-  }
-  return new Map(
-    [...named(bytes)].map(([name, { points, faces }]) => [
-      name,
-      Float32Array.from(faces.flatMap((f) => f.flatMap((i) => points[i]!.toArray()))),
-    ]),
-  );
-}
+/** A .3mf where there is no browser to read it: every object that it lays out, corner by corner. */
+export const plain3mf = (bytes: Uint8Array): Map<string, Float32Array> =>
+  new Map([...shapesIn(modelsIn(bytes))].map(([name, shape]) => [name, cornersOf(shape)]));
 
 /** The finished parts of the guide, by their names in it: all of its model, and what it takes out of other files. */
 function finished(guide: Guide, model: Uint8Array, others: Record<string, Uint8Array>): Map<string, Shape> {
-  const own = named(model);
+  const own = shapesIn(modelsIn(model));
   const parts = partNames(guide, own.keys());
   const all = new Map([...own].filter(([name]) => parts.has(name)));
   const read = new Map<string, Map<string, Shape>>();
@@ -517,7 +453,7 @@ function finished(guide: Guide, model: Uint8Array, others: Record<string, Uint8A
       throw new GuideError([new Problem(["parts", id], `${p.file} is not there`, "file")]);
     }
     if (p.file && !read.has(p.file)) {
-      read.set(p.file, named(others[p.file]!));
+      read.set(p.file, shapesIn(modelsIn(others[p.file]!)));
     }
     const file = p.file ? read.get(p.file)! : own;
     const from = p.object ? file.get(p.object) : p.file ? [...file.values()][0] : undefined;
@@ -850,7 +786,7 @@ export function bambuGuide(
         `[ \\t]*<component\\s[^>]*?p:path="/${volume.path}"[^>]*?objectid="${volume.id}"[^>]*?/>|[ \\t]*<component\\s[^>]*?objectid="${volume.id}"[^>]*?p:path="/${volume.path}"[^>]*?/>`,
       ).exec(root)![0];
       [...groups.values()].forEach((g, i) => {
-        const own = attr(volume.settings, "uuid");
+        const own = attribute(volume.settings, "uuid");
         const key = i || !own ? uuid() : own;
         const number = i ? ++id : volume.id;
         const shape = groups.size === 1 ? volume.shape : join(g.pieces, volume.local.clone().invert());

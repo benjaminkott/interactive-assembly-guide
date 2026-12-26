@@ -31,6 +31,10 @@ What changed for people who use the package, newest first. An alpha version can 
   length stopped the player with an error that said nothing.
 - A size can give a part a `file` in place of its `box`, or a `box` in place of its `file`. The box was shown in both cases.
 - `check` no longer misses a language in parts and groups that are called `text`, `name`, `title` or `intro`.
+- `bambu` puts each part where the 3MF of the model places it. Before, it ignored the places in the file, so parts could end up in one
+  spot. It also reads objects put together from others, takes an object twice that is laid out twice, and leaves out what is not laid out.
+- `check` looks at the movements of a guide whose 3MF places its objects or puts them together from others. It skipped them before.
+- `check`, `new` and `bambu` read a 3MF whose main model has another name than `3dmodel.model`, and one with attributes in single quotes.
 
 ## 0.1.0-alpha.8
 

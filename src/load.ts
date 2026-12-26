@@ -21,8 +21,8 @@ import {
   type GuideSource,
   type Read,
   modelsIn,
-  unitOf,
 } from "./archive.js";
+import { unitOf } from "./threemf.js";
 import { clashes } from "./variant.js";
 import { GuideError, parseGuide, partNames, Problem, unknownNames, type Guide } from "./format.js";
 
@@ -66,7 +66,7 @@ export async function openUrl(src: string, signal?: AbortSignal, variant?: strin
 export async function loadParts(
   guide: Guide,
   read: Read,
-  read3mf?: (bytes: Uint8Array) => Map<string, Float32Array> | null,
+  read3mf?: (bytes: Uint8Array) => Map<string, Float32Array>,
 ): Promise<Map<string, LoadedPart>> {
   const files = new Map<string, Promise<Map<string, LoadedPart>>>();
   const objects = (file: string) => {
@@ -77,7 +77,7 @@ export async function loadParts(
         (f = read(file).then((b) =>
           read3mf && /\.3mf$/i.test(file)
             ? new Map(
-                [...(read3mf(b) ?? unread(file))].map(([n, p]) => [
+                [...read3mf(b)].map(([n, p]) => [
                   n,
                   { geometry: new BufferGeometry().setAttribute("position", new BufferAttribute(p, 3)), color: PLAIN },
                 ]),
@@ -146,9 +146,6 @@ function block(a: readonly number[], b: readonly number[]): BufferGeometry {
   return new BoxGeometry(Math.abs(size.x), Math.abs(size.y), Math.abs(size.z)).translate(mid.x, mid.y, mid.z);
 }
 
-const unread = (file: string): never => {
-  throw new GuideError([`${file} is put together in a way that only the player reads`]);
-};
 /** The loaders take a whole block of memory. A Buffer of Node may be a piece of one, and its own slice() copies nothing. */
 async function parse(file: string, bytes: Uint8Array): Promise<Map<string, LoadedPart>> {
   const buffer = new Uint8Array(bytes).buffer;

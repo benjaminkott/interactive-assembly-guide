@@ -138,6 +138,75 @@ test("every printed part lies where the product has it, in every step", () => {
   );
   assert.equal(steps.at(-1).children.length, 3);
 });
+/** The model as other programs write it: meshes at the origin, and the file says where they go. */
+const placedModel = () => {
+  const at = (x, y, z, mirror = 1) => `transform='${mirror} 0 0 0 1 0 0 0 1 ${x} ${y} ${z}'`;
+  // The left pin is there in a mirror, and turned back by its place; the right one is a piece of a piece.
+  const pin = wedge(B);
+  const mirrored = {
+    points: pin.points.map(([x, y, z]) => [-x, y, z]),
+    faces: pin.faces.map(([a, b, c]) => [a, c, b]),
+  };
+  const objects = [
+    `<object id='1' name='base' type='model'>${mesh(wedge(A)).replaceAll('"', "'")}</object>`,
+    `<object id='2' name='pin, left' type='model'>${mesh(mirrored)}</object>`,
+    `<object id='3' type='model'>${mesh(pin)}</object>`,
+    `<object id='4' type='model'><components><component objectid='3' ${at(10, 0, 0)}/></components></object>`,
+    `<object id='5' name='pin, right' type='model'><components><component objectid='4' ${at(0, 2, 0)}/></components></object>`,
+    `<object id='6' name='screw' type='model'>${mesh(wedge([3, 3, 3]))}</object>`,
+    `<object id='7' name='base' type='model'>${mesh(wedge([99, 99, 99]))}</object>`,
+  ];
+  const items = [
+    "<item objectid='1'/>",
+    `<item objectid='2' ${at(2, 2, 40, -1)}/>`,
+    `<item objectid='5' ${at(5, 0, 40)}/>`,
+    `<item objectid='6' ${at(0, 0, 60)}/>`,
+  ];
+  return zipSync({
+    "_rels/.rels": strToU8(
+      "<Relationships><Relationship Target='/Metadata/plate_1.png' Id='p' Type='http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail'/><Relationship Target='/3D/main.model' Id='r' Type='http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel'/></Relationships>",
+    ),
+    "3D/a.model": strToU8("<model unit='inch'><resources/><build/></model>"),
+    "3D/main.model": strToU8(
+      `<model unit='millimeter'><resources>${objects.join("")}</resources><build>${items.join("")}</build></model>`,
+    ),
+  });
+};
+test("a part stands where the model file puts it, not where its mesh does", () => {
+  const steps = (file) => {
+    const files = unzipSync(bambuGuide(plates(), guide, file).file);
+    const ids = new Map();
+    return ["Metadata/assembly_model.json", "Metadata/assembly_step.json"].map((name) =>
+      strFromU8(files[name]).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, (id) => {
+        ids.set(id, ids.get(id) ?? `id ${ids.size}`);
+        return ids.get(id);
+      }),
+    );
+  };
+  assert.deepEqual(steps(placedModel()), steps(model(product)));
+});
+test("an object that the model lays out twice is wanted twice, one it does not lay out is no part", () => {
+  const file = (items) =>
+    zipSync({
+      "3D/3dmodel.model": strToU8(
+        `<model><resources><object id="1" name="base">${mesh(wedge(A))}</object><object id="2" name="pin">${mesh(wedge(B))}</object></resources><build><item objectid="1"/>${items}</build></model>`,
+      ),
+    });
+  const own = parseGuide({
+    format: "assembly-guide",
+    version: 1,
+    title: "T",
+    model: "m.3mf",
+    steps: [{ title: "Pins in", show: ["base", "pin"] }],
+  });
+  const pins =
+    '<item objectid="2" transform="1 0 0 0 1 0 0 0 1 2 2 40"/><item objectid="2" transform="1 0 0 0 1 0 0 0 1 15 2 40"/>';
+  const files = unzipSync(bambuGuide(plates(), own, file(pins)).file);
+  const leaves = read(files, "Metadata/assembly_model.json").nodes.flatMap((n) => n.nodes ?? [n]);
+  const middles = leaves.map((n) => [3, 7, 11].map((i) => Math.round(n.assemble_transform[i] * 10) / 10).join());
+  assert.ok(middles.includes("6.5,5.5,42.5") && middles.includes("19.5,5.5,42.5"), middles.join(" | "));
+  assert.throws(() => bambuGuide(plates(), own, file("")), NotThisProduct);
+});
 test("a path about several axes keeps all its poses, and no frame turns so far that another way round is as short", () => {
   const about = (axis, degrees, move) => ({ move, turn: { axis, degrees } });
   // From half a turn about x to half a turn about y it is half a turn about z.

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { objectNames } from "../dist/archive.js";
 import { plain3mf } from "../dist/bambu.js";
 import { bodiesOf } from "../dist/bodies.js";
@@ -100,6 +101,22 @@ test("3MF: check and the player have the same names, as they stand in the file",
   assert.deepEqual(objectNames(BUILT).sort(), ["", ...IN_3MF]);
   assert.deepEqual(inPlayer("model.3mf", BUILT, IN_3MF), IN_3MF);
   assert.deepEqual((await bodiesOf("m.3mf", BUILT)).map((b) => b.id).sort(), IN_3MF, "a drafted guide has them too");
+});
+test("3MF: the main model is the one the archive names, whatever it is called", async () => {
+  const files = unzipSync(threeMf([object(1, "name='Lid'")], [1]));
+  const file = zipSync({
+    "_rels/.rels": strToU8(strFromU8(files["_rels/.rels"]).replace("3dmodel.model", "main.model")),
+    "3D/a.model": strToU8('<model unit="inch"><resources/><build/></model>'),
+    "3D/main.model": files["3D/3dmodel.model"],
+  });
+  assert.deepEqual(objectNames(file), ["Lid"]);
+  const [body] = await bodiesOf("m.3mf", file);
+  assert.equal(Math.max(...body.points), 9);
+});
+test("3MF: an object that is a piece of itself is read once, and one of endless pieces is refused", () => {
+  assert.deepEqual(objectNames(threeMf([object(1, 'name="a"'), object(2, 'name="b"', [1, 2])], [2])), ["a"]);
+  const doubled = Array.from({ length: 40 }, (_, i) => object(i + 2, "", [i + 1, i + 1]));
+  assert.throws(() => objectNames(threeMf([object(1, 'name="a"'), ...doubled], [41])), /lays out more than/);
 });
 test("objects of one name are one part, in both kinds of files", async () => {
   const own = parseGuide(guide({ model: "m.glb", steps: [{ title: "x", show: ["Leg"] }] }));

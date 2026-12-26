@@ -1,7 +1,8 @@
 /** Reading guides and model files without a browser: what the player and the command share. */
-import { strFromU8, unzipSync, type UnzipFileInfo } from "fflate";
+import { unzipSync, type UnzipFileInfo } from "fflate";
 import { GuideError, parseGuide, type Guide } from "./format.js";
 import type { LoadedPart } from "./load.js";
+import { isOf3mf, namesIn } from "./threemf.js";
 
 export type Read = (file: string) => Promise<Uint8Array>;
 export interface GuideSource {
@@ -30,23 +31,8 @@ export function unzip(bytes: Uint8Array, wanted: (name: string) => boolean = () 
     throw e instanceof GuideError ? e : new GuideError([`the archive cannot be read: ${(e as Error).message}`]);
   }
 }
-/** The files of a 3MF that hold objects. */
-export const modelsIn = (bytes: Uint8Array): Record<string, Uint8Array> => unzip(bytes, (f) => /\.model$/i.test(f));
-/** The units a 3MF may be in, in millimetres. */
-const UNITS: Record<string, number> = {
-  micron: 0.001,
-  millimeter: 1,
-  centimeter: 10,
-  inch: 25.4,
-  foot: 304.8,
-  meter: 1000,
-};
-/** How many millimetres one of a 3MF's numbers is, by its main model; millimetres where it names no unit. */
-export function unitOf(files: Record<string, Uint8Array>): number {
-  const main = Object.keys(files).find((f) => /^3D\/3dmodel\.model$/i.test(f)) ?? Object.keys(files)[0];
-  const root = main === undefined ? undefined : tags(strFromU8(files[main]!), "model").next().value;
-  return UNITS[(root && attribute(root.tag, "unit")) ?? "millimeter"] ?? 1;
-}
+/** The files of a 3MF that hold objects, and the one that says which of them is the main one. */
+export const modelsIn = (bytes: Uint8Array): Record<string, Uint8Array> => unzip(bytes, isOf3mf);
 /** The content of a guide.json, also of one that begins with a byte order mark. */
 export const readJson = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes));
 
@@ -67,43 +53,6 @@ export function openPacked(bytes: Uint8Array, variant?: string): GuideSource {
       return found;
     },
   };
-}
-
-/** The tags of one name in an XML file, one after the other. It goes through the text once, whatever is in it. */
-function* tags(xml: string, name: string): Generator<{ tag: string; end: number }> {
-  for (let at = 0; ; ) {
-    at = xml.indexOf(`<${name}`, at);
-    if (at < 0) {
-      return;
-    }
-    let end = at + name.length + 1;
-    if (!/[\s/>]/.test(xml[end] ?? "")) {
-      at = end;
-      continue;
-    }
-    for (let quote = ""; end < xml.length && (quote || xml[end] !== ">"); end++) {
-      const c = xml[end]!;
-      quote = quote ? (c === quote ? "" : quote) : c === '"' || c === "'" ? c : "";
-    }
-    if (end === xml.length) {
-      return;
-    }
-    yield { tag: xml.slice(at, end + 1), end: end + 1 };
-    at = end + 1;
-  }
-}
-/** An attribute of a tag, as the text it stands for. */
-export function attribute(tag: string, name: string): string | undefined {
-  const own = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
-  const text = own?.[1] ?? own?.[2];
-  return text?.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|quot|apos|amp));/gi, (all, hex, code, word) => {
-    const n = hex ? Number.parseInt(hex, 16) : Number(code);
-    return word
-      ? { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" }[(word as string).toLowerCase()]!
-      : n <= 0x10ffff
-        ? String.fromCodePoint(n)
-        : all;
-  });
 }
 
 /** What a GLB says about its content. One that asks for something from elsewhere is refused: a guide loads nothing but its own files. */
@@ -188,51 +137,6 @@ function inScene(json: Gltf): string[] {
   return out;
 }
 
-/** The names of what a 3MF lays out: each object with a mesh, those that others are put together from among them. */
-function laidOut(files: Record<string, Uint8Array>): string[] {
-  const objects = new Map<string, { name: string; mesh: boolean; parts: string[] }>();
-  const items: string[] = [];
-  const main = Object.keys(files).find((f) => /^3D\/3dmodel\.model$/i.test(f)) ?? Object.keys(files)[0];
-  for (const [path, bytes] of Object.entries(files)) {
-    const xml = strFromU8(bytes);
-    for (const { tag, end } of tags(xml, "object")) {
-      const to = tag.endsWith("/>") ? end : xml.indexOf("</object", end);
-      const inside = xml.slice(end, to < 0 ? undefined : to);
-      objects.set(`${path}#${attribute(tag, "id")}`, {
-        name: attribute(tag, "name") ?? "",
-        mesh: /<mesh[\s>]/.test(inside),
-        parts: [...tags(inside, "component")].map(
-          ({ tag: c }) => `${attribute(c, "p:path")?.replace(/^\//, "") ?? path}#${attribute(c, "objectid")}`,
-        ),
-      });
-    }
-    if (path === main) {
-      items.push(...[...tags(xml, "item")].map(({ tag }) => `${path}#${attribute(tag, "objectid")}`));
-    }
-  }
-  /** The name of each mesh, by its object and the name it goes by there. */
-  const out: string[] = [];
-  const seen = new Set<string>();
-  const add = (key: string, above: string): void => {
-    const object = objects.get(key);
-    const name = object?.name || above;
-    if (!object || seen.has(`${key} ${name}`)) {
-      return;
-    }
-    seen.add(`${key} ${name}`);
-    if (object.mesh) {
-      out.push(name);
-    }
-    for (const part of object.parts) {
-      add(part, name);
-    }
-  };
-  for (const key of items) {
-    add(key, "");
-  }
-  return out;
-}
-
 /** The names of the objects in a model file, each once, read without their meshes; "" for what has none, as in every .stl. */
 export function objectNames(bytes: Uint8Array): string[] {
   return [...new Set(everyName(bytes))];
@@ -241,7 +145,7 @@ export function objectNames(bytes: Uint8Array): string[] {
 export const unnamedObjects = (bytes: Uint8Array): number => everyName(bytes).filter((name) => !name).length;
 function everyName(bytes: Uint8Array): string[] {
   if (isZip(bytes)) {
-    return laidOut(modelsIn(bytes));
+    return namesIn(modelsIn(bytes));
   }
   const json = glbJson(bytes);
   return json ? inScene(json) : [""];

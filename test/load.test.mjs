@@ -138,3 +138,10 @@ const volume = (p) => {
   }
   return sum;
 };
+
+test("a 3MF that places its objects and puts them together is read without a browser too", () => {
+  const file = threeMf([object(1), object(2, 'name="a"', [1, 1], "-1 0 0 0 1 0 0 0 1 20 0 40")], [2]);
+  const points = plain3mf(file).get("a");
+  assert.equal(points.length, 2 * 4 * 9);
+  assert.deepEqual(rounded(points.slice(0, 9)), [20, 0, 40, 11, 0, 40, 20, 9, 40]);
+});
