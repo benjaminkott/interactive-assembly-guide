@@ -22,6 +22,8 @@ each colour.
 | `furniture-connecting-screw-7x60.stl` | furniture screw 7 x 60 for a hex key of 4, for a hole of 7 and a pilot of 5 | 60 long, thread 7 and core 4.7, head 10 wide and 1.6 high with a cone of 120 degrees | pitch of the thread, plain shank, blunt pin at the end |
 | `cam-15-for-18-mm-wood.stl` | cam 15 for wood of 18 mm. Its drive is at z = 0, its open side looks to +x | 15 wide, 13.2 high, middle of the bolt 9 from the drive | shape of the walls inside; it grips at 118 degrees clockwise, seen from the drive |
 | `cam-bolt-for-a-5-mm-hole-24-mm-bolt.stl`, `...-sleeve.stl` | bolt for this cam and its sleeve, 24 mm from the wood to the middle of the cam | thread 11 long for a hole of 5, collar to head 20, head 6.4 wide and 2.7 high, neck 3.5 | shape of the collar, the ribs and the sleeve |
+| `socket-head-cap-screw-m4x14.stl` | cap screw M4 x 14 for a hex key of 3. Drawn hole: 3.3 where it is tapped, 4.5 where the screw goes through | 14 long, pitch 0.7, head 7 wide and 4 high | shape of the end and the edges |
+| `knurled-thumb-screw-m4x10.stl` | flat thumb screw M4 x 10, for the same holes | 10 long, pitch 0.7, head 16 wide and 3.5 high | shape of the knurl |
 
 The screw is wider than the bore of the plug and the barbs are wider than the hole. That is right: the screw spreads the plug, and the
 barbs bend in.

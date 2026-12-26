@@ -14,6 +14,8 @@ const screws = {
   cam: [await hardware("cam-15-for-18-mm-wood"), 13.2, 7.5],
   "cam bolt": [await hardware("cam-bolt-for-a-5-mm-hole-24-mm-bolt"), 33.7, 3.65],
   "sleeve of the cam bolt": [await hardware("cam-bolt-for-a-5-mm-hole-24-mm-sleeve"), 24.2, 3.5, Math.fround(17.6)],
+  "cap screw M4 x 14": [await hardware("socket-head-cap-screw-m4x14"), 18, 3.5],
+  "thumb screw M4 x 10": [await hardware("knurled-thumb-screw-m4x10"), 13.5, 8],
   thumb: [thumbScrew({ long: 11, r: 2, pitch: 1, head: [7.2, 6] }), 17, 7.2],
 };
 for (const [name, [points, high, wide, low = 0]] of Object.entries(screws)) {

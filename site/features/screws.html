@@ -29,7 +29,7 @@
       <bk-accordion-item heading="Let the command find the screws">
         <div class="text"><p>The command <code>new</code> finds a screw by its name, such as <code>screw</code>, <code>bolt</code> or <code>M4 x 20</code>. Without such a name it looks at the shape: a small solid part with a head.</p></div>
         <bk-code variant="terminal">$ assembly-guide new guide
-  10 parts in 4 steps, beginning with "Board"
+  10 parts in 4 steps, beginning with "Rail"
   taken for screws by their name: Screw
   taken for screws by their shape: Thumb</bk-code>
       </bk-accordion-item>
@@ -74,7 +74,7 @@
       <tbody>
         <tr><th scope="row"><code>axis</code></th><td>The direction of the screw, out of its head.</td><td><bk-code variant="plain" data-language="json">"axis": [0, 0, 1]</bk-code></td></tr>
         <tr><th scope="row"><code>degrees</code></th><td>The angle. For a right-hand screw it is negative. <code>-1080</code> is three turns, which is enough to see.</td><td><bk-code variant="plain" data-language="json">"degrees": -1080</bk-code></td></tr>
-        <tr><th scope="row"><code>at</code></th><td>A point in the middle of the screw.</td><td><bk-code variant="plain" data-language="json">"at": [-52, -17, 19]</bk-code></td></tr>
+        <tr><th scope="row"><code>at</code></th><td>A point in the middle of the screw.</td><td><bk-code variant="plain" data-language="json">"at": [-52, -17, 15]</bk-code></td></tr>
       </tbody>
     </table></bk-table>
       </bk-accordion-item>

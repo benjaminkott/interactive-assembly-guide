@@ -224,12 +224,13 @@ function notched(p: Float32Array, c: V, axis: V): [number, number] {
       }
     }
     const most = Math.max(...line);
-    // Up and down in turn; what is less than a real step is the drawing.
+    // Up and down in turn; what is less than a real step is the drawing. Beside a wide head the shank says how much that is.
+    const real = Math.min(0.06 * most, 0.12 * median([...line]));
     const turns: number[] = [];
     let [low, high, rising] = [line[0]!, line[0]!, true];
     for (const r of line) {
       [low, high] = [Math.min(low, r), Math.max(high, r)];
-      if (rising ? r < high - 0.06 * most : r > low + 0.06 * most) {
+      if (rising ? r < high - real : r > low + real) {
         turns.push(rising ? high : low);
         rising = !rising;
         low = high = r;
@@ -323,7 +324,8 @@ export function shapesOf(bodies: Body[]): Shape[] {
     } else if (SCREW.test(words) && !through && length > 0.8 * most) {
       s.kind = "screw";
       s.by = "name";
-    } else if (small && !through && headed && length > 2 * most && length < 40 * most) {
+      // A thread says it as well, so the head of a thumb screw may be wide.
+    } else if (small && !through && headed && length > (s.notch ? 1.2 : 2) * most && length < 40 * most) {
       s.kind = "screw";
       s.by = "shape";
     } else if (

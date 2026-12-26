@@ -1,6 +1,7 @@
 /** The small models that show one idea each on the site: a wall shelf that hangs on two studs, a band round a box, a desk tray that is glued, a felt pad that is cut out, a light with its wires. */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { screwHead, socketScrew, thumbScrew } from "./screws.mjs";
+import { hardware } from "./hardware.mjs";
+import { screwHead } from "./screws.mjs";
 import { circle, drill, glb, hole, lathe, level, placed, prism, ring, skin, v } from "./solids.mjs";
 
 const write = (name, parts) => {
@@ -296,16 +297,30 @@ write("moves", [
 
 // ── A coat rail, for the screws: two hooks with two screws each, and a name plate with two thumb screws ───────────────
 
-/** Written once each, and put to their places: `under` the head is the face they are tightened on. */
-const socket = socketScrew({ long: 14, r: 2, pitch: 1, head: [4.5, 3], key: [2.2, 2] });
-const thumb = thumbScrew({ long: 11, r: 2, pitch: 1, head: [7.2, 6] });
+/** A round hole that is open at both ends. */
+const bore = (x, y, r, z0, z1) => [
+  hole([x, y, z1], [0, 0, 1], [[circle(r), z1 - z0]], true),
+  hole([x, y, z0], [0, 0, -1], [[circle(r), 0]], true),
+];
+/** The rail is metal and its holes are tapped, so they are as wide as the core of an M4 thread. The others let the thread through. */
+const TAPPED = 1.65;
+const CLEAR = 2.25;
+/** The upper faces of the rail, of a hook's foot and of the name plate. The last two are what the heads are tightened on. */
+const RAIL_TOP = 10;
+const HOOK_TOP = RAIL_TOP + 5;
+const PLATE_TOP = RAIL_TOP + 3;
+const HOOKS = [-52, 52];
+const ENDS = [-17, 17];
+const THUMBS = [-22, 22];
+const socket = await hardware("socket-head-cap-screw-m4x14");
+const thumb = await hardware("knurled-thumb-screw-m4x10");
 const hook = (x) => [
   ...prism(
     rounded(x - 12, -25, x + 12, 25, 5),
-    15,
-    19,
+    RAIL_TOP,
+    HOOK_TOP,
     0.6,
-    [-17, 17].map((y) => drill([x, y, 19], [0, 0, 1], 2.3, 4)),
+    ENDS.flatMap((y) => bore(x, y, CLEAR, RAIL_TOP, HOOK_TOP)),
   ),
   ...placed(
     lathe(
@@ -320,42 +335,40 @@ const hook = (x) => [
       ],
       32,
     ),
-    [x, 0, 19],
+    [x, 0, HOOK_TOP],
     [0, 0, 1],
     [1, 0, 0],
   ),
 ];
-const HOOKS = [-52, 52];
 write("screws", [
   {
-    name: "board",
-    color: "#d9c7a3",
-    // The holes for the screws: nothing may stand where a screw goes.
-    points: prism(rounded(-80, -32, 80, 32, 5), 0, 15, 1, [
-      ...HOOKS.flatMap((x) => [-17, 17].map((y) => drill([x, y, 15], [0, 0, 1], 2.1, 11))),
-      ...[-20, 20].map((x) => drill([x, 0, 15], [0, 0, 1], 2.1, 9)),
+    name: "rail",
+    color: "#818a93",
+    points: prism(rounded(-80, -32, 80, 32, 5), 0, RAIL_TOP, 1, [
+      ...HOOKS.flatMap((x) => ENDS.flatMap((y) => bore(x, y, TAPPED, 0, RAIL_TOP))),
+      ...THUMBS.flatMap((x) => bore(x, 0, TAPPED, 0, RAIL_TOP)),
     ]),
   },
   { name: "hook-left", color: "#4d6b80", points: hook(HOOKS[0]) },
   { name: "hook-right", color: "#4d6b80", points: hook(HOOKS[1]) },
   ...HOOKS.flatMap((x, i) =>
-    [-17, 17].map((y, k) => ({
+    ENDS.map((y, k) => ({
       name: `screw-${2 * i + k + 1}`,
-      color: "#8d949c",
+      color: "#8d939c",
       points: socket,
-      at: [x, y, 19 - 14],
+      at: [x, y, HOOK_TOP - 14],
     })),
   ),
   {
     name: "plate",
     color: "#e4e4e2",
     points: prism(
-      rounded(-28, -13, 28, 13, 3),
-      15,
-      18,
+      rounded(-32, -13, 32, 13, 3),
+      RAIL_TOP,
+      PLATE_TOP,
       0.5,
-      [-20, 20].map((x) => drill([x, 0, 18], [0, 0, 1], 2.3, 3)),
+      THUMBS.flatMap((x) => bore(x, 0, CLEAR, RAIL_TOP, PLATE_TOP)),
     ),
   },
-  ...[-20, 20].map((x, i) => ({ name: `thumb-${i + 1}`, color: "#c8553d", points: thumb, at: [x, 0, 18 - 11] })),
+  ...THUMBS.map((x, i) => ({ name: `thumb-${i + 1}`, color: "#c8553d", points: thumb, at: [x, 0, PLATE_TOP - 10] })),
 ]);
