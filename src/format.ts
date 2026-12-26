@@ -899,6 +899,36 @@ export function partNames(guide: Guide, objects: Iterable<string>): Set<string> 
   return new Set([...[...objects].filter((name) => name && !other.has(name)), ...Object.keys(own)]);
 }
 
+/** Every part and group a step names, each with its place in the step. The pins of its wires are in `wiresOf`. */
+export function namesIn(step: Guide["steps"][number]): { name: string; path: Path }[] {
+  const out: { name: string; path: Path }[] = [];
+  const add = (name: string | undefined, ...path: Path) => name !== undefined && out.push({ name, path });
+  const all = (names: string[] | undefined, ...path: Path) => names?.forEach((name, i) => add(name, ...path, i));
+  const looks = (v: View | undefined, ...path: Path) => all(v?.on, ...path, "view", "on");
+  add(chapterOf(step)?.makes, "chapter", "makes");
+  all(step.show, "show");
+  all(step.through, "through");
+  step.marks?.forEach((m, k) => add(m.on, "marks", k, "on"));
+  looks(step.view);
+  Object.keys(step.set ?? {}).forEach((name) => add(name, "set", name));
+  step.moves?.forEach((m, k) => {
+    const move = ["moves", k];
+    looks(m.view, ...move);
+    add(m.glue?.on, ...move, "glue", "on");
+    m.again?.forEach((t, n) => looks(t.view, ...move, "again", n));
+    const tracks: [Track, Path][] = [
+      [m, move],
+      ...(m.with ?? []).map((t, n): [Track, Path] => [t, [...move, "with", n]]),
+      ...(m.again ?? []).map((t, n): [Track, Path] => [t, [...move, "again", n]]),
+    ];
+    for (const [t, path] of tracks) {
+      add(t.what, ...path, "what");
+      t.legs?.forEach((l, n) => looks(l.view, ...path, "legs", n));
+    }
+  });
+  return out;
+}
+
 /** Everything a guide refers to that does not exist. `objects` are the names in `model`. */
 export function unknownNames(guide: Guide, objects: Iterable<string>): Problem[] {
   const parts = partNames(guide, objects);
@@ -930,35 +960,14 @@ export function unknownNames(guide: Guide, objects: Iterable<string>): Problem[]
     }
   }
   guide.steps.forEach((step, i) => {
-    const at = ["steps", i];
-    const makes = chapterOf(step)?.makes;
-    if (makes !== undefined && !Object.hasOwn(groups, makes)) {
-      wrong([...at, "chapter", "makes"], `"${makes}" is no group`);
+    for (const { name, path } of namesIn(step)) {
+      const at = ["steps", i, ...path];
+      if (path[0] !== "chapter") {
+        known(name, at);
+      } else if (!Object.hasOwn(groups, name)) {
+        wrong(at, `"${name}" is no group`);
+      }
     }
-    all(step.show, [...at, "show"]);
-    all(step.through, [...at, "through"]);
-    step.marks?.forEach((m, k) => known(m.on, [...at, "marks", k, "on"]));
-    looks(step.view, at);
-    Object.keys(step.set ?? {}).forEach((name) => known(name, [...at, "set", name]));
-    step.moves?.forEach((m, k) => {
-      const move = [...at, "moves", k];
-      looks(m.view, move);
-      if (m.glue?.on !== undefined) {
-        known(m.glue.on, [...move, "glue", "on"]);
-      }
-      m.again?.forEach((t, n) => looks(t.view, [...move, "again", n]));
-      const tracks: [Track, Path][] = [
-        [m, move],
-        ...(m.with ?? []).map((t, n): [Track, Path] => [t, [...move, "with", n]]),
-        ...(m.again ?? []).map((t, n): [Track, Path] => [t, [...move, "again", n]]),
-      ];
-      for (const [t, path] of tracks) {
-        if (t.what !== undefined) {
-          known(t.what, [...path, "what"]);
-        }
-        t.legs?.forEach((l, n) => looks(l.view, [...path, "legs", n]));
-      }
-    });
   });
   guide.choices?.forEach((c, i) => c.ways.forEach((w, k) => all(w.parts, ["choices", i, "ways", k, "parts"])));
   guide.finish?.add?.forEach((x, i) =>

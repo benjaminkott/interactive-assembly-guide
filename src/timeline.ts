@@ -4,7 +4,8 @@ import { Bends, type Bent, type Shape } from "./bend.js";
 import { matrix, on, piecesOf, type Piece, type Place } from "./turning.js";
 import { cableOf, hands, stood, type Cable, type End, type Phases } from "./wires.js";
 import { endLength, FINISHED, LIT, LOOK_UP, TABLE } from "./ending.js";
-import { chapterOf, type Guide, type Leg, type Move, type Pose, type Track, type View } from "./format.js";
+import { chapterOf, namesIn, type Guide, type Leg, type Move, type Pose, type Track, type View } from "./format.js";
+import { rowOf, wiresOf } from "./pins.js";
 import { partsOf } from "./variant.js";
 
 export type { Place } from "./turning.js";
@@ -381,22 +382,30 @@ export class Timeline {
     }
   }
 
-  /** What was cut off and is needed nowhere: no step after that shows it. */
+  /** What was cut off and is needed nowhere: no step after that names it. */
   readonly wasted = new Set<string>();
   /** Whether nothing after this move names what it cuts off. A group that has more in it does not count: the rest of the sheet goes on. */
   private isWaste(ways: Way[], step: number, nth: number): boolean {
     const own = new Set(ways.flatMap((w) => this.members(w.what)));
     const { steps, finish } = this.guide;
-    const names = steps.slice(step).flatMap((s, i) => [
-      ...(i ? (s.show ?? []) : []),
-      ...(s.moves ?? [])
-        .slice(i ? 0 : nth + 1)
-        .flatMap((m) => [m, ...(m.with ?? []), ...(m.again ?? [])])
-        .map((t) => (typeof t === "string" ? t : t.what)),
-    ]);
+    // Of its own step only the moves after it count: all else is there before the cut.
+    const names = steps
+      .slice(step)
+      .flatMap((s, i) =>
+        namesIn(s).flatMap(({ name, path }) => (i || (path[0] === "moves" && Number(path[1]) > nth) ? name : [])),
+      );
+    for (const { step: at, move, wire } of wiresOf(this.guide).put) {
+      if (at > step || (at === step && move > nth)) {
+        names.push(
+          ...[wire.from, wire.to].flatMap((ref) =>
+            typeof ref === "string" ? (rowOf(this.guide, ref)?.part ?? []) : [],
+          ),
+        );
+      }
+    }
     names.push(...(finish?.add ?? []).map((x) => (typeof x === "string" ? x : x.what)));
     return !names.some((name) => {
-      const all = name === undefined ? [] : this.members(name);
+      const all = this.members(name);
       return all.length > 0 && all.every((n) => own.has(n));
     });
   }

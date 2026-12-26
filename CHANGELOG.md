@@ -42,6 +42,8 @@ What changed for people who use the package, newest first. An alpha version can 
   spot. It also reads objects put together from others, takes an object twice that is laid out twice, and leaves out what is not laid out.
 - `check` looks at the movements of a guide whose 3MF places its objects or puts them together from others. It skipped them before.
 - `check`, `new` and `bambu` read a 3MF whose main model has another name than `3dmodel.model`, and one with attributes in single quotes.
+- A part that is cut off stays whenever a later step names it, also in `set`, `through`, a mark, a view, the glue or at the end of a wire.
+  It was gone unless a later step showed or moved it.
 
 ## 0.1.0-alpha.8
 

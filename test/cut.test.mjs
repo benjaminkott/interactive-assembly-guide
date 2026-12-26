@@ -81,6 +81,39 @@ test("the waste goes for good, unless a later step names it", () => {
   const kept = planned({}, { show: ["waste"] }).t;
   assert.deepEqual([...kept.steps[1].visible], ["waste"]);
 });
+test("wherever a later step names what is cut off, it stays", () => {
+  const box = [
+    [0, 0, 0],
+    [1, 1, 1],
+  ];
+  const parts = { waste: { box, pins: [{ names: ["A"], at: [0, 0, 0] }] } };
+  const groups = { sheet: { parts: ["piece", "waste"] }, rest: { parts: ["waste"] } };
+  const kept = (later, first = {}, name = "waste") => {
+    const guide = guideOf(first, later, { parts, groups });
+    const t = new Timeline(guide, new Set(Object.keys(points)), 30);
+    t.close();
+    return !t.wasted.has(name) && t.steps[1].visible.has(name);
+  };
+  const wire = { from: "waste.A", to: [0, 0, 50], color: "red" };
+  const piece = { what: "piece", from: [0, 0, 9] };
+  const view = (name) => ({ turn: 0, tilt: 20, on: [name] });
+  const places = {
+    set: (name) => ({ set: { [name]: [0, 0, 5] } }),
+    through: (name) => ({ through: [name] }),
+    mark: (name) => ({ marks: [{ on: name, text: "x" }] }),
+    view: (name) => ({ view: view(name) }),
+    "a movement's view": (name) => ({ moves: [{ ...piece, view: view(name) }] }),
+    "a stage's view": (name) => ({ moves: [{ what: "piece", legs: [{ by: [0, 0, 9], view: view(name) }] }] }),
+    glue: (name) => ({ moves: [{ ...piece, end: "glue", glue: { on: name } }] }),
+  };
+  for (const [key, later] of Object.entries(places)) {
+    assert.ok(kept(later("waste")), key);
+    assert.ok(kept(later("rest")), `${key}, by a group`);
+    assert.ok(!kept(later("sheet")), `${key}, with more than was cut off`);
+  }
+  assert.ok(kept({ moves: [{ wire }] }), "a wire");
+  assert.ok(!kept({}, { view: view("waste") }), "the view of the cut itself");
+});
 test("until it is cut the sheet is one piece", () => {
   const { t } = planned();
   assert.deepEqual(t.pieces().sort(), ["sheet", "template"]);
