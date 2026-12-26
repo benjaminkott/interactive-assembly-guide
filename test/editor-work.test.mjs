@@ -265,6 +265,9 @@ async function said(name, drafted = false) {
     : undefined;
   const work = await Work.open(folder, first?.text ?? textOf(name), first);
   await new Promise((done) => work.addEventListener("doubts", done, { once: true }));
+  return hints(work);
+}
+function hints(work) {
   const all = work.steps.flatMap((_, i) => work.doubtsOf(i));
   return { work, all, lines: all.map((d) => `${d.step + 1} ${d.kind} ${work.name(d.parts[0])}`) };
 }
@@ -272,10 +275,22 @@ test("a right guide opens without a hint, and a draft has only hints that are tr
   for (const name of ["esp32-sensor", "key-rail", "shelf-hook"]) {
     assert.deepEqual((await said(name)).lines, [], name);
   }
-  // The hook goes in crosswise and is turned; straight on it runs into the plate.
-  assert.deepEqual((await said("shelf-hook", true)).lines, ["2 blocked Hook"]);
   // The flag comes before the mast that holds it, the hook before the arm.
   assert.deepEqual((await said("toy-harbour", true)).lines, ["18 floats Flag", "20 floats Hook"]);
+});
+test("the drafted hook clears the plate with a quarter turn but not straight on", async () => {
+  const { work, lines } = await said("shelf-hook", true);
+  const guide = JSON.parse(work.text);
+  const move = guide.steps[1].moves[0];
+  assert.equal(move.what, "hook");
+  assert.equal(move.legs[1].turn.degrees, -90);
+  assert.deepEqual(lines, []);
+
+  guide.steps[1].moves[0] = { what: move.what, from: move.legs[0].by.map((x) => -x) };
+  const checked = new Promise((done) => work.addEventListener("doubts", done, { once: true }));
+  assert.equal(work.change({ text: JSON.stringify(guide) }), null);
+  await checked;
+  assert.deepEqual(hints(work).lines, ["2 blocked Hook"]);
 });
 test("a rail above another one is not in its way", async () => {
   const { all } = await said("side-table");

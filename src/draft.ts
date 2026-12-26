@@ -2,6 +2,7 @@
 import type { Body } from "./bodies.js";
 import { Along } from "./ways.js";
 import { GuideError, type Guide, type Leg, type Move, type View } from "./format.js";
+import { quarterTurn } from "./quarter-turn.js";
 import { Order, type Plan, type Unit } from "./order.js";
 import { dot, minus, plus, same, shapesOf, times, type Shape, type V } from "./shapes.js";
 
@@ -118,6 +119,7 @@ export function draft(bodies: Body[], source: Source): Draft {
   if (writer.tight.length) {
     notes.push(`! these squeeze past something, as a part that clicks in does: ${list([...new Set(writer.tight)])}`);
   }
+  notes.push(...writer.turns);
   for (const { unit, against, step, id } of writer.stuck) {
     notes.push(`! no way out was found for "${unit}": it is shown going through ${against}`);
     notes.push(
@@ -245,6 +247,9 @@ class Writer {
   readonly steps: Guide["steps"] = [];
   readonly groups: NonNullable<Guide["groups"]> = {};
   readonly tight: string[] = [];
+  readonly turns: string[] = [];
+  // Bound the extra sampling work across all blocked steps in a large draft.
+  private turnBudget = 300_000;
   readonly stuck: { unit: string; against: string; step: number; id: string }[] = [];
   /** For parts that others are built on: where they are when the parts come together at the end. */
   readonly rest = new Map<string, V>();
@@ -324,6 +329,16 @@ class Writer {
     return { what: this.shapes[i]!.body.id, from: vector(times(out, far)) };
   }
 
+  private tryTurn(u: Unit, there: number[]) {
+    if (u.way !== "stuck" || u.inner || u.parts.length !== 1 || u.against.length !== 1 || this.turnBudget <= 0) {
+      return null;
+    }
+    const part = this.shapes[u.parts[0]!]!;
+    const others = there.map((j) => this.shapes[j]!);
+    this.turnBudget -= [part, ...others].reduce((count, s) => count + s.body.points.length / 9, 0);
+    return this.turnBudget < 0 ? null : quarterTurn(part, this.shapes[u.against[0]!]!, others, u.out);
+  }
+
   private step(batch: Unit[], there: number[], start: number | null): Guide["steps"][number] {
     // A nut is turned only onto something round that is there already; else it is laid into its seat.
     const lead = batch[0]!;
@@ -348,6 +363,7 @@ class Writer {
     // After a sentence about the base, "it" would be the base. Whether that lies on a table or hangs on a wall the shapes do not say.
     const it = start !== null ? the : one ? "it" : "them";
     const turning = kind === "screw" || kind === "nut";
+    const turn = one && kind === "part" ? this.tryTurn(lead, there) : null;
     const sides = [...new Set(batch.map((u) => from(u.out)))];
     const way = sides.length > 2 ? "each from its own side" : list(sides);
     // What it comes to lie against, the most important first, unless that is everything there is.
@@ -375,7 +391,9 @@ class Writer {
           : `Add ${the}`;
     const text = [
       ...(start !== null ? [`Take the ${small(this.names[start]!)}.`] : []),
-      `${turning ? put("Turn", on, it) : put(kind === "pin" ? "Push" : "Bring", "in", it)} ${way}.`,
+      turn
+        ? `Insert ${it} ${way}, then turn it a quarter turn.`
+        : `${turning ? put("Turn", on, it) : put(kind === "pin" ? "Push" : "Bring", "in", it)} ${way}.`,
       ...(against.length && !(start !== null && against.length === 1)
         ? [`${one ? "It goes" : "They go"} against ${list(against)}.`]
         : []),
@@ -386,7 +404,13 @@ class Writer {
       if (u.way === "tight") {
         this.tight.push(this.name(u));
       }
-      if (u.way === "stuck") {
+      if (turn) {
+        this.turns.push(`Step ${this.steps.length + 1}: check the proposed quarter turn for "${this.id(u)}".`);
+        notes.push({
+          kind: "warning",
+          text: "Check the turn direction and clearance on the actual parts before using this draft.",
+        });
+      } else if (u.way === "stuck") {
         const unit = this.name(u);
         const blockers = list([...new Set(u.against.map((j) => `"${this.names[j]}"`))], 4);
         this.stuck.push({ unit, against: blockers, step: this.steps.length + 1, id: this.id(u) });
@@ -398,7 +422,16 @@ class Writer {
     }
     const tracks = batch.map((u) => ({
       what: this.id(u),
-      ...(turning ? { legs: this.turned(u, far, batch) } : { from: vector(times(u.out, far)) }),
+      ...(turn
+        ? {
+            legs: [
+              { by: vector(times(u.out, -far)), do: "insert" },
+              { turn, do: "turn" },
+            ],
+          }
+        : turning
+          ? { legs: this.turned(u, far, batch) }
+          : { from: vector(times(u.out, far)) }),
     }));
     const [first, ...others] = tracks;
     const move: Move = {

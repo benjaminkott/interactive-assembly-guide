@@ -89,8 +89,8 @@ The command cannot read solids made of blocks and balls (CSG). It shows layers a
 `new` writes the first `guide.json`: the parts, and an order and movements to begin with. It uses only the shapes. The draft plays
 immediately, but it is not a finished guide. Look at each step, and correct what is wrong:
 
-- It knows only straight movements. Where it finds no free way for a part, such as a hook that turns, it says so:
-  `! no way out was found for "Hook"`.
+- It tries straight movements first. For a lug in a slot it can also suggest a quarter turn. If it finds no free way, it says so:
+  `! no way out was found for "Pin"`.
 - It knows no glue, no tools and no reasons.
 
 `new guide --plain` lists the parts in one step and drafts no order.
@@ -134,8 +134,10 @@ npx assembly-guide look guide --out pictures     # a sheet of pictures for each 
 
 ### When a part needs to turn
 
-For the shelf hook, the draft moves the hook straight through the plate. The hook fits through the slot on its side.
-In step 2, replace the move for `hook` in the `moves` array with this one:
+The shelf hook fits through the slot on its side. The draft can suggest a quarter turn when only one direction
+appears clear. Check the fit and the direction on the parts. A draft can miss a small stop or a tight spot.
+
+Here is the finished move for `hook` in step 2. It starts farther out and adds a click at the end:
 
 ```json
 {

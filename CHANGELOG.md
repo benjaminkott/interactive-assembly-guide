@@ -4,6 +4,7 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- `new` can suggest inserting a lug sideways and turning it a quarter turn, as on the shelf hook. Check the fit and direction on the parts.
 - When a draft moves a part through another, `new` points to the step and move to correct. The warning in the guide names both parts.
 - TypeScript projects can import the player in strict mode without installing the types for three.js separately.
 - The package includes all four model files for the shelf hook. You can try the commands with it before making your own guide.

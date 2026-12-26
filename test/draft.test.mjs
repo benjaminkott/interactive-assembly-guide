@@ -9,6 +9,7 @@ import { BoxGeometry, CylinderGeometry } from "three";
 import { bodiesOf } from "../dist/bodies.js";
 import { draft, written } from "../dist/draft.js";
 import { parseGuide } from "../dist/format.js";
+import { quarterTurn } from "../dist/quarter-turn.js";
 import { remarks } from "../dist/remarks.js";
 import { shapesOf } from "../dist/shapes.js";
 import { socketScrew, thumbScrew, woodScrew } from "../scripts/screws.mjs";
@@ -148,6 +149,8 @@ test("a part that cannot get out is said to be so, in the guide and beside it", 
   const d = made(shell, body("Ball", block([20, 20, 20], [40, 40, 40])));
   assert.ok(d.notes.some((n) => n === '! no way out was found for "Ball": it is shown going through "Shell"'));
   assert.equal(d.guide.steps[0].notes[0].kind, "warning");
+  assert.match(d.guide.steps[0].notes[0].text, /"Ball" passes through "Shell"/);
+  assert.ok(d.notes.some((n) => n.startsWith('Step 1: check the order or split the move for "Ball" into legs')));
 });
 test("parts that hold each other are put together first and go in as one", () => {
   // A pin through a slide inside a channel: the slide alone cannot leave past the pin's ends, both together can.
@@ -271,6 +274,36 @@ test("a screw with a real thread is known by its shape", () => {
     }
   }
 });
+test("the pocket determines the hand and centre of a quarter turn, even away from the origin", async () => {
+  const parts = [];
+  for (const name of ["hook", "plate"]) {
+    const file = `${name}.stl`;
+    const [part] = await bodiesOf(file, readFileSync(join(root, "examples/shelf-hook", file)));
+    for (let i = 0; i < part.points.length; i += 3) {
+      part.points[i] = 45 - part.points[i];
+      part.points[i + 2] += 12;
+    }
+    parts.push(part);
+  }
+  const [lug, plate] = shapesOf(parts);
+  const turn = quarterTurn(lug, plate, [plate], [0, -1, 0]);
+  assert.equal(turn.degrees, 90);
+  assert.deepEqual(turn.at, [45, 0, 12]);
+  const [stop] = shapesOf([body("Stop", block([34, -4, 1], [56, -1, 23]))]);
+  assert.equal(quarterTurn(lug, plate, [plate, stop], [0, -1, 0]), null);
+});
+test("a slot with room to turn in both directions leaves the choice to the author", () => {
+  const [lug, plate] = shapesOf([
+    body("Bar", block([-2, -2, -8], [2, -1, 8])),
+    body(
+      "Plate",
+      block([-15, -5, -15], [15, -3, -3]),
+      block([-15, -5, 3], [15, -3, 15]),
+      block([12, -3, -15], [15, 0, 15]),
+    ),
+  ]);
+  assert.equal(quarterTurn(lug, plate, [plate], [0, -1, 0]), null);
+});
 test("new writes the draft; --plain writes the parts alone, as before", () => {
   for (const plain of [false, true]) {
     const folder = join(dir, String(plain));
@@ -278,15 +311,21 @@ test("new writes the draft; --plain writes the parts alone, as before", () => {
     rmSync(join(folder, "guide.json"));
     const r = run("new", folder, ...(plain ? ["--plain"] : []));
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(run("check", folder).status, 0);
+    const checked = run("check", folder);
+    assert.equal(checked.status, 0);
     const g = JSON.parse(readFileSync(join(folder, "guide.json"), "utf8"));
     if (plain) {
       assert.deepEqual(g.steps, [{ title: "All parts", show: ["hook", "plate", "screw-bottom", "screw-top"] }]);
     } else {
       assert.equal(g.steps.length, 2);
-      assert.match(r.stdout, /! no way out was found for "Hook"/);
-      assert.match(r.stdout, /Step 2: check the order or split the move for "hook" into legs/);
-      assert.match(g.steps[1].notes[0].text, /"Hook" passes through "Plate"/);
+      assert.match(r.stdout, /Step 2: check the proposed quarter turn for "hook"/);
+      assert.doesNotMatch(r.stdout, /no way out/);
+      const [insert, rotate] = g.steps[1].moves[0].legs;
+      assert.equal(insert.do, "insert");
+      assert.ok(insert.by[1] > 5);
+      assert.deepEqual(rotate, { turn: { axis: [0, 1, 0], at: [0, 0, 0], degrees: -90 }, do: "turn" });
+      assert.match(g.steps[1].notes[0].text, /Check the turn direction/);
+      assert.doesNotMatch(checked.stdout + checked.stderr, /goes through/);
       // Nothing says that it lies on a table: this one hangs on a wall.
       assert.equal(g.steps[0].title, "Turn in 2 × screw");
       assert.equal(g.steps[0].text, "Take the plate. Turn in 2 × screw from the front.");

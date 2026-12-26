@@ -1,5 +1,5 @@
 guide/guide.json
   4 parts in 2 steps, beginning with "Plate"
   taken for screws by their name: Screw
-! no way out was found for "Hook": it is shown going through "Plate"
+  Step 2: check the proposed quarter turn for "hook".
   This is a draft from the shapes alone. Look at every step (assembly-guide look), then correct the order, the ways and the words.

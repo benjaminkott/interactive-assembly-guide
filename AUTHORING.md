@@ -44,7 +44,7 @@ prints the exact definition, which is long. `FORMAT.md` and the `guide.json` fil
    GLB or STEP file with named objects, or one STL file for each part. A print plate is not correct: there the parts lie flat.
    If the files are not like that, get the assembled product first.
 3. **Make a draft**: `npx assembly-guide new guide` writes a first `guide.json`. It drafts an order and movements from the
-   shapes alone. It knows only straight movements, no glue and no tools, and it does not know that a product hangs on a wall. A line
+   shapes alone. It tries straight movements and can suggest a quarter turn for a lug in a slot. Check the direction and clearance. It knows no glue or tools. A line
    with `!` names a part for which it found no free way. Compare each step with what you found out in 1. Write all titles and texts again, and put equal
    parts that it moves together `with` each other in `again`.
 4. **Get the numbers**: `npx assembly-guide parts guide` lists each part with its place and size. Take the numbers for movements,
