@@ -2,6 +2,15 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
+## Unreleased
+
+- The bought parts of the examples are drawn to the sizes that are sold, and the holes fit them: chipboard screws, a wall plug, dowels,
+  furniture screws, cams and M4 screws. The weather sensor has true boards, an ESP32 with 2 x 15 pins and a BME280 with four, a true
+  USB-C plug and a case that fits them. The coat rail is of metal now, with tapped holes.
+- The small picture of a screw shows the end the tool goes into, and a part with `down` is not seen from the side it lies on. Equal
+  parts have the same colour from whichever side they are seen.
+- `new` also knows a thumb screw with a wide, flat head by its shape, if its thread is modelled, and lets a thread cut into the wood.
+
 ## 0.1.0-alpha.7
 
 - On the first page the parts lie on their largest flat side, as they come off a printer: a wheel on its face, not on its
