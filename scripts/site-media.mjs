@@ -918,19 +918,25 @@ try {
   if (unknown.length) {
     throw new Error(`no such picture: ${unknown.join(", ")}`);
   }
-  // Three at a time: one browser does not draw more than that any faster.
+  const drawn = async (name, draw) => {
+    const from = Date.now();
+    await draw();
+    console.log(`${name}: ${Math.round((Date.now() - from) / 1000)} s`);
+  };
+  // Three at a time: one browser does not draw more than that any faster. `sharing` shows a picture of `reel`, so it waits.
   const all = [...Object.keys(LOOPS).map((n) => [n, () => loop(n)]), ...Object.entries(PICTURES)]
-    .filter(([name]) => wanted(name))
+    .filter(([name]) => name !== "sharing" && wanted(name))
     .values();
   await Promise.all(
     [1, 2, 3].map(async () => {
       for (const [name, draw] of all) {
-        const from = Date.now();
-        await draw();
-        console.log(`${name}: ${Math.round((Date.now() - from) / 1000)} s`);
+        await drawn(name, draw);
       }
     }),
   );
+  if (wanted("sharing")) {
+    await drawn("sharing", PICTURES.sharing);
+  }
 } finally {
   await browser.close();
   server.close();
