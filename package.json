@@ -1,6 +1,6 @@
 {
   "name": "@bk2k/interactive-assembly-guide",
-  "version": "0.1.0-alpha.5",
+  "version": "0.1.0-alpha.6",
   "description": "3D assembly instructions, step by step, from STL, STEP, 3MF or GLB files: a command drafts a guide that shows how a 3D print, kit, piece of furniture or other maker project goes together, as an interactive web page, a PDF or a video",
   "type": "module",
   "license": "Apache-2.0",

@@ -2,7 +2,7 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
-## Unreleased
+## 0.1.0-alpha.6
 
 - The title, the line of steps and the controls of the player are now at the bottom of the picture. The slider for the
   movement is in the line, at the current step.
