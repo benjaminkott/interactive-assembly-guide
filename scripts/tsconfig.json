@@ -4,6 +4,7 @@
     "rootDir": "..",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "noEmit": true,
+    "noUncheckedIndexedAccess": false,
     "declaration": false,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,

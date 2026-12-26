@@ -748,7 +748,7 @@ export class Stage {
     const middle = (name: string) => this.parts.bounds(this.timeline.members(name), this.now).getCenter(new Vector3());
     const ended = runs.find((r) => r.move.end && !r.round?.index && time >= r.to - 0.02 && time < r.to + r.still);
     const going = runs.find((r) => time >= r.from && time < r.to && r.ways.length);
-    const stretch = going?.ways[0].stretches.find((s) => time < going.from + s.to);
+    const stretch = going?.ways[0]?.stretches.find((s) => time < going.from + s.to);
     let doing: Overlay["doing"] = null;
     const frame = (points: Vector3[]): Rect => {
       const on = points.map(spot);

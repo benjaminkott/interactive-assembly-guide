@@ -14,13 +14,12 @@ import type { V } from "./moves.js";
 import { sameSpot, type Place } from "./places.js";
 import { settleShows } from "./shows.js";
 import { removePart, type Outcome } from "./steps.js";
-import { append, find, insert, remove, set, valueOf } from "./text.js";
+import { append, find, guideOf, insert, remove, set } from "./text.js";
 import { SIDES } from "./ways.js";
 import type { Work } from "./work.js";
 
 const HOME = new Matrix4();
 const round = (x: number, k = 1000): number => Math.round(x * k) / k + 0;
-const guideOf = (text: string): WrittenGuide => valueOf(text) as WrittenGuide;
 
 /** A place as the format has it, turned about the middle of the thing. */
 export function poseOf(m: Matrix4, middle: V): unknown {

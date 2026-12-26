@@ -14,11 +14,6 @@ export const unit = (a: Vec): Vec => {
   const l = long(a);
   return l > 0 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 0];
 };
-export const mix = (a: Vec, b: Vec, t: number): Vec => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
 /** Some direction square to this one. */
 export const square = (z: Vec): Vec => unit(cross(Math.abs(z[0]) < 0.6 ? [1, 0, 0] : [0, 1, 0], z));
 

@@ -5,7 +5,7 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import type { WrittenGuide } from "../format.js";
 import { matrix, on, pieceOf, type Piece, type Place } from "../turning.js";
-import { dot, long, membersOf, neat, times, unit, type Member, type V, type WrittenTrack } from "./moves.js";
+import { dot, long, membersOf, neat, numbers, times, unit, type Member, type V, type WrittenTrack } from "./moves.js";
 import { drop, insert, remove, set, valueOf, type Path } from "./text.js";
 import { mirrored, type Places } from "./ways.js";
 
@@ -36,7 +36,6 @@ export type Kept = "bend" | "points" | "cable" | "turned";
 
 const vec = (v: V) => new Vector3(...v);
 const list = (v: Vector3): V => [v.x, v.y, v.z];
-const numbers = (v: unknown): v is V => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number");
 const rad = MathUtils.degToRad;
 const HOME: V = [0, 0, 0];
 const whole = (degrees: number) => Math.abs(degrees / 360 - Math.round(degrees / 360)) < 1e-6;

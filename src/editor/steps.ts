@@ -4,7 +4,7 @@ import { say } from "../format.js";
 import type { Edit } from "./history.js";
 import { membersOf, wayOnly, type Member, type V, type WrittenMove, type WrittenStep } from "./moves.js";
 import { settleShows } from "./shows.js";
-import { append, drop, find, insert, move, pieceOf, remove, set, valueOf, type Piece } from "./text.js";
+import { append, drop, find, guideOf, insert, move, pieceOf, remove, set, type Piece } from "./text.js";
 
 /** A change of the steps; `note` is what the person should hear about it. */
 export interface Done extends Edit {
@@ -15,7 +15,6 @@ export interface Done extends Edit {
 /** Or why it is not done. */
 export type Outcome = Done | { no: string };
 
-const guideOf = (text: string) => valueOf(text) as WrittenGuide;
 const same = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 const settled = (before: WrittenGuide, text: string, from: (number | null)[], note?: string): Done => ({
   text: settleShows(before, text, from),

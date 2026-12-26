@@ -100,8 +100,6 @@ function inherits<T extends object>(made: T, from: object): T {
   }
   return made;
 }
-/** Which step of the file a step was. */
-export const stepInFile = (guide: Guide, step: number): number => placeOf(guide, ["steps", step])[1] as number;
 
 /** The names of all ways the file has, also of those a size has decided about; there for every guide that was made here. */
 const decided = new WeakMap<object, string[]>();

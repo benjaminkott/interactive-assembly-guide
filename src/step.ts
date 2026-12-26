@@ -1,6 +1,7 @@
 /** A STEP assembly as a GLB for a guide: every solid a named, coloured part at its place in the finished product. */
 import { GuideError } from "./format.js";
 import { StepError, readModel, type StepMesh, type StepNode } from "./step/model.js";
+import { cross, sub, type Vec } from "./step/vec.js";
 
 export interface StepResult {
   glb: Uint8Array;
@@ -165,13 +166,7 @@ function solids(root: StepNode): { all: Solid[]; assembly: (leaf: number) => { i
   };
 }
 
-type Vec = [number, number, number];
-const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: Vec, b: Vec): Vec => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
+// Not those of vec.ts: a square root of the sum rounds differently in the last digit than `hypot`.
 const long = (a: Vec) => Math.hypot(...a);
 const unit = (a: Vec): Vec => {
   const l = long(a);

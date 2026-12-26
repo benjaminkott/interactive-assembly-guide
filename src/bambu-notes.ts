@@ -6,7 +6,7 @@
  * pixels do not, so a note is bound to what keeps it clear of the product in a smaller and in a larger window.
  */
 import type { Vector3 } from "three";
-import type { Rect } from "./beside.js";
+import { shared, type Rect } from "./beside.js";
 
 export interface Point {
   x: number;
@@ -192,9 +192,6 @@ function covered(shapes: Point[][]): (r: Rect) => number {
     return (i(y1, x1) - i(y0, x1) - i(y1, x0) + i(y0, x0)) * CELL * CELL;
   };
 }
-const shared = (a: Rect, b: Rect): number =>
-  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
-  Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const grown = (r: Rect, by: number): Rect => ({
   left: r.left - by,
   top: r.top - by,

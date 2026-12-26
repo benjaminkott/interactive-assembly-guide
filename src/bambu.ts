@@ -1305,7 +1305,7 @@ export function bambuGuide(
       children: shown.map((b) => ({ type: "single", name: b.title, object_idx: b.i, keyframes: [] })),
     };
   });
-  even(items.flatMap((i) => i.keyframes.map((k) => k.assembly_note)));
+  even(items.flatMap((i) => i.keyframes.map((k) => k.assembly_note!)));
   const json = (value: unknown) => strToU8(`${JSON.stringify(value, null, 2)}\n`);
   files[MODEL] = json({ version: 1, nodes: nodes() });
   files[STEPS] = json({

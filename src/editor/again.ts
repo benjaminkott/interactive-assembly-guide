@@ -4,17 +4,15 @@
  * also brings its movement there.
  */
 import { Box3, Matrix4, Quaternion, Vector3 } from "three";
-import type { WrittenGuide } from "../format.js";
 import { comesIn, into, layerOf, poseOf, tried } from "./build.js";
-import { membersOf, neat, WAYS, wayOnly, type Member, type V, type WrittenTrack } from "./moves.js";
+import { membersOf, neat, numbers, WAYS, wayOnly, type Member, type V, type WrittenTrack } from "./moves.js";
 import { equals, placesOf, sameSpot, type Place } from "./places.js";
 import { isHome } from "./room.js";
 import { settleShows } from "./shows.js";
 import type { Outcome } from "./steps.js";
-import { append, set, valueOf } from "./text.js";
+import { append, guideOf, set } from "./text.js";
 import type { Work } from "./work.js";
 
-const guideOf = (text: string): WrittenGuide => valueOf(text) as WrittenGuide;
 const HOME = new Matrix4();
 
 // ── How one part lies against an equal one ────────────────────────────────────────────────────────────────────────────
@@ -74,7 +72,6 @@ function good(work: Work, all: Motion[]): Motion[] {
 
 // ── The movement of the one, brought to the other ─────────────────────────────────────────────────────────────────────
 
-const numbers = (v: unknown): v is V => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number");
 /** The way of a part as an equal one goes it; null where the guide says it in a way that belongs to the one part alone. */
 function moved(track: WrittenTrack, m: Matrix4): Partial<WrittenTrack> | null {
   const turn = new Quaternion().setFromRotationMatrix(m);

@@ -2,6 +2,7 @@
  * Changes single values inside the text of a guide.json and leaves every other character as it is: what the editor does
  * not know, how the file is laid out and the order of its keys all survive, and a diff shows only what was changed.
  */
+import type { WrittenGuide } from "../format.js";
 
 export type Path = readonly (string | number)[];
 export interface Node {
@@ -119,6 +120,7 @@ export function places(text: string): Node {
 }
 /** The guide in a text, as JSON has it. */
 export const valueOf = (text: string): unknown => JSON.parse(text.replace(/^\uFEFF/, ""));
+export const guideOf = (text: string): WrittenGuide => valueOf(text) as WrittenGuide;
 
 /** Of a key that stands there twice, JSON takes the last one. */
 const member = (node: Node, name: string | number): Member | undefined =>

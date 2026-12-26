@@ -52,7 +52,8 @@ export interface Stage {
 /** A way the editor changes, or why it only shows it. */
 export type Way = { stages: Stage[] } | { kept: "bend" | "path" | "turned" | "points" | "cable" };
 
-const numbers = (v: unknown): v is V => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number");
+export const numbers = (v: unknown): v is V =>
+  Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number");
 export const long = (v: V): number => Math.hypot(...v);
 export const times = (v: V, k: number): V => v.map((x) => x * k + 0) as V;
 export const unit = (v: V): V => times(v, 1 / (long(v) || 1));

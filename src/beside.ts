@@ -24,7 +24,8 @@ export interface Kept {
 /** The first places are the four sides of the part itself; the others are far from it. */
 const GAP = 10;
 const NEAR = 4;
-const shared = (a: Rect, b: Rect): number =>
+/** How much two rectangles have in common. */
+export const shared = (a: Rect, b: Rect): number =>
   Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 

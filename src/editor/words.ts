@@ -1,8 +1,7 @@
 /** Changes what the guide says: titles, texts, tips, the names of its parts, and the camera. */
 import { say, type GuideText, type View, type WrittenGuide } from "../format.js";
-import { drop, find, insert, remove, set, valueOf, type Path } from "./text.js";
+import { drop, find, guideOf, insert, remove, set, valueOf, type Path } from "./text.js";
 
-const guideOf = (text: string) => valueOf(text) as WrittenGuide;
 const valueAt = (text: string, path: Path): unknown => {
   const own = find(text, path);
   return own && valueOf(text.slice(own.start, own.end));
