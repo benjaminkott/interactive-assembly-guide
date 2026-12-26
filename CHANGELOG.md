@@ -14,6 +14,7 @@ What changed for people who use the package, newest first. An alpha version can 
   with Shift and the arrow keys. `0` brings back the view of the step.
 - The ring that shows that the model has the focus is round at the corners and closed at the bottom. It appears for the
   keyboard only, not after a click.
+- The small picture of a part shows the same side in the light and in the dark look, and more screws show the hole for the tool.
 - [How to write a guide](AUTHORING.md#a-sequence-that-is-easy-to-follow) says how to tell the work well: what comes first, what to
   show once only, and where to take time.
 - The screws of the shelf hook and of the coat rail have a real thread and a hole for the tool, and the USB cable of the

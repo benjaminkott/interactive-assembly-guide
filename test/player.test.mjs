@@ -709,6 +709,35 @@ test("a part lies wholly inside its picture, a round one too", async () => {
   assert.deepEqual(problems, []);
   await page.close();
 });
+test("a part shows the same side in the light and in the dark look", async () => {
+  // Which pixels a part covers says from where it is seen, whatever its colours are.
+  const covered = async (name, colorScheme) => {
+    const { page, problems, guide } = await open(single(name), { colorScheme });
+    const own = await guide.evaluate(async (g) => {
+      const size = 80;
+      const all = {};
+      for (const id of g.stage.parts.keys()) {
+        const image = new Image();
+        image.src = g.portrait(id, size);
+        await image.decode();
+        const pen = Object.assign(document.createElement("canvas"), { width: size, height: size }).getContext("2d");
+        pen.drawImage(image, 0, 0);
+        const { data } = pen.getImageData(0, 0, size, size);
+        all[id] = Array.from({ length: size * size }, (_, i) => Number(data[4 * i + 3] > 127)).join("");
+      }
+      return { all, ink: getComputedStyle(g).getPropertyValue("color") };
+    });
+    assert.deepEqual(problems, []);
+    await page.close();
+    return own;
+  };
+  for (const name of ["shelf-hook", "toy-harbour"]) {
+    const [light, dark] = [await covered(name, "light"), await covered(name, "dark")];
+    assert.notEqual(light.ink, dark.ink, "the two looks are there");
+    const other = Object.keys(light.all).filter((id) => light.all[id] !== dark.all[id]);
+    assert.deepEqual(other, [], `${name}: seen from another side in the dark`);
+  }
+});
 test("a step shows its parts, each in a picture of its own, and choosing one marks it on the stage", async () => {
   const { page, problems } = await open(`http://localhost:${port}/#step-1`, { reducedMotion: "reduce" });
   const tiles = page.locator("assembly-guide .tile");
