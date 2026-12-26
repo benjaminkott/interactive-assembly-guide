@@ -303,6 +303,8 @@ export class AssemblyGuide extends LitElement {
   ratio: number | null = null;
   /** Set for a film alone: everything that moves is in the picture, which is drawn this far beyond the element. */
   beyond: Edges | null = null;
+  /** Set for a picture on a card of a question alone: all of its step is in it at every moment. */
+  card = false;
   /** For a film: pixels that stay free below the product on the last page. */
   foot = 0;
   private opened: Promise<void> = Promise.resolve();
@@ -556,6 +558,7 @@ export class AssemblyGuide extends LitElement {
       calm: this.calm,
       ratio: this.ratio,
       beyond: this.beyond,
+      card: this.card,
       foot: this.foot,
       product: this.laidOut(),
       room: () => roomIn(host),
@@ -2078,9 +2081,11 @@ export class AssemblyGuide extends LitElement {
   private views: {
     choice: number;
     flat: boolean;
+    /** All are seen from the same side, so that their sizes can be compared. */
+    alike: boolean;
     all: Map<string, { source: GuideSource; choices: string; step: number; calm: boolean }>;
   } | null = null;
-  /** The first step of a way on the model; for what one may leave out, the product without it. All ways are seen from the same side. */
+  /** The first step of a way on the model; for what one may leave out, the product without it. All ways are seen from the same side, unless the guide has a view for one. */
   private viewsOf(choice: number): NonNullable<AssemblyGuide["views"]> {
     if (this.views?.choice === choice) {
       return this.views;
@@ -2114,7 +2119,9 @@ export class AssemblyGuide extends LitElement {
                     tilt: view.tilt,
                     on: [...parts.keys()].filter((n) => whole.parts?.[n]?.kind !== "context"),
                   }
-                : { zoom: 1.35, ...(first && s.view ? s.view : view) },
+                : first && s.view
+                  ? s.view
+                  : view,
             }
           : s,
       );
@@ -2125,12 +2132,16 @@ export class AssemblyGuide extends LitElement {
         calm: this.calm || !first || !!place?.kind,
       });
     }
+    const alike = own.every(({ index, first }) => {
+      const seen = (first && whole.steps[index!]?.view) || view;
+      return seen.turn === view.turn && seen.tilt === view.tilt;
+    });
     const box = new Box3();
     for (const n of this.loaded!.timeline.steps.at(-1)!.visible) {
       box.union(new Box3().setFromBufferAttribute(parts.get(n)!.geometry.getAttribute("position") as never));
     }
     const size = box.getSize(new Vector3());
-    return (this.views = { choice, flat: names.length < 3 && Math.max(size.x, size.y) > 1.3 * size.z, all });
+    return (this.views = { choice, alike, flat: names.length < 3 && Math.max(size.x, size.y) > 1.3 * size.z, all });
   }
 
   /** What the player says about a page; the film has it drawn. */
@@ -2602,16 +2613,19 @@ export class AssemblyGuide extends LitElement {
   }
   private pictureOf(choice: ChoiceShown, way: WayShown) {
     const { source, choices, step, calm } = this.viewsOf(choice.index).all.get(way.name)!;
-    return html`<assembly-guide bare inert .lang=${this.language} .calm=${calm} .source=${source} .choices=${choices} .step=${step} @framed=${this.oneScale}></assembly-guide>`;
+    return html`<assembly-guide bare inert .card=${true} .lang=${this.language} .calm=${calm} .source=${source} .choices=${choices} .step=${step} @framed=${this.oneScale}></assembly-guide>`;
   }
-  // One scale for the pictures of a question, unless one of them would lose more than a third of its own size by it.
+  // One scale for the pictures of a question, unless one of them would lose more than a third of its own size by it. One that
+  // is seen from another side cannot be compared: it may be larger, by no more than that.
   private oneScale(): void {
     const all = [...this.renderRoot.querySelectorAll<AssemblyGuide>(".way assembly-guide")].map((own) => own.stage);
     const scales = all.map((stage) => stage?.scale ?? 0);
     const least = Math.min(...scales);
     if (least > 0) {
+      const close = Math.max(...scales) <= 1.5 * least;
+      const most = !this.views?.alike ? 1.5 * least : close ? least : Infinity;
       for (const stage of all) {
-        stage!.atMost(Math.max(...scales) <= 1.5 * least ? least : Infinity);
+        stage!.atMost(most);
       }
     }
   }

@@ -87,6 +87,8 @@ export class CameraStage {
     private stage: Framed,
     /** Nobody turns this picture, so what moves may not leave it: for a film. */
     private whole = false,
+    /** A small picture on a card of a question: all of its step is in it at every moment, whatever the guide's zoom. */
+    private card = false,
   ) {
     camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(camera, canvas);
@@ -456,6 +458,26 @@ export class CameraStage {
     return { middle, far: Math.max(fitted.far, 1.04 * this.distance(points, view, middle, half)) };
   }
 
+  /** The step from the first moment to the last, as near as it goes in and in the middle. Where nothing moves, as it stands at the end. */
+  private complete(step: number, view: View, half: number): { middle: Vector3; far: number } | null {
+    const plan = this.timeline.steps[step]!;
+    const names = view.on ? view.on.flatMap((n) => this.timeline.members(n)) : [...plan.visible];
+    const points = names.flatMap((n) => corners(this.parts.bounds([n], this.stage.poses(step, Infinity))));
+    for (const run of this.calm ? [] : plan.runs) {
+      const moving = run.ways.flatMap((w) => this.timeline.members(w.what));
+      for (let k = 0; k <= 16; k++) {
+        const poses = this.stage.poses(step, run.from + ((run.to - run.from) * k) / 16);
+        points.push(...moving.flatMap((n) => corners(this.parts.bounds([n], poses))));
+      }
+    }
+    if (!points.length) {
+      return null;
+    }
+    const about = this.distance(points, view, new Box3().setFromPoints(points).getCenter(new Vector3()), half);
+    const middle = this.centred(points, view, about);
+    return { middle, far: 1.06 * this.distance(points, view, middle, half) };
+  }
+
   /**
    * At the end of a film the parts come from the wide table while the camera is on its way to the product. For as long as
    * they reach over the edge it stands further off. Gives back what puts it where it was.
@@ -665,7 +687,8 @@ export class CameraStage {
         ? this.stepBack(step, view as Near, close, half)
         : { middle: ball.center, far: close };
     const { middle, far: off } =
-      this.whole && plan && !table ? this.holding(step!, view, fitted, half, near.isEmpty()) : fitted;
+      (this.card && plan && !table && this.complete(step!, view, half)) ||
+      (this.whole && plan && !table ? this.holding(step!, view, fitted, half, near.isEmpty()) : fitted);
     const { top, bottom } = this.room(step);
     const unit = (this.host.clientHeight - top - bottom) / (2 * Math.tan(half));
     const scale = unit / off;

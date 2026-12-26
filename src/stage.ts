@@ -136,6 +136,8 @@ export interface StageOptions {
   room?: () => Room;
   /** For a film: how many pixels of the page the picture is drawn beyond each edge of the host. Everything that moves is framed inside the host. */
   beyond?: Edges | null;
+  /** For a card of a question: all of the step stays in the picture. */
+  card?: boolean;
   /** For a film: how many pixels of the page stay free at the lower edge of the host on the last page, for words that are drawn there. */
   foot?: number;
 }
@@ -244,6 +246,7 @@ export class Stage {
         framed: () => this.framed(),
       },
       this.beyond !== null,
+      options.card,
     );
     this.take(plan, options.product);
     const s = this.sun.shadow;
