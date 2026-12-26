@@ -13,6 +13,8 @@ What changed for people who use the package, newest first. An alpha version can 
 - In the visual editor a part that goes to another step stays in the sizes and choices that its movement, its step and its chapter
   are for, and takes its cut along. Where that is not possible the editor says why. "Turn like a screw" and "Cut it off first" can
   always be switched off without losing a word or a camera, and a changed movement keeps the keys of other tools, which begin with `x-`.
+- Editor: "Turn like a screw" keeps the word, the camera, the time and the keys of other tools when you switch it on. They stay with the
+  way to the hole, for equal parts too. Switched off again, the two stages become the one they were, and the start does not shift.
 - Editor: when another program changes the guide while you drag the start or a stop of a movement, the editor lets go of it. The
   movement no longer lands on another part.
 - Editor: a model made from a STEP file is saved with the guide also after “Keep my changes”, and stays usable after a download.

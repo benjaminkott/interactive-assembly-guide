@@ -120,13 +120,16 @@ test("a part that is not turned in any more keeps what is said about its stages"
     const { turn: _, do: word, ...rest } = b;
     const last = { ...rest, ...(word !== "turn" && { do: word }) };
     assert.deepEqual(off({ what: "a", legs: [a, b] }).legs, [a, last]);
+    // Said about the way to the hole, it holds for the whole way again.
     const first = legs(said, {});
-    assert.deepEqual(off({ what: "a", legs: first }).legs, [first[0], { by: [0, 12, 0], seconds: 2.5 }]);
+    const whole = { ...first[0], by: [0, 40, 0] };
+    assert.deepEqual(off({ what: "a", legs: first }).legs, [whole]);
     // One stage alone has nothing to be joined with, and keeps it too.
     assert.deepEqual(off({ what: "a", legs: [b] }).legs, [last]);
     // What is said about an equal part that follows counts as well.
-    const twin = { what: "b", legs: first };
-    assert.deepEqual(off({ what: "a", legs: legs({}, {}) }, twin).with[0].legs[0], first[0]);
+    assert.deepEqual(off({ what: "a", legs: legs({}, {}) }, { what: "b", legs: first }).with[0].legs, [whole]);
+    const twin = off({ what: "a", legs: legs({}, {}) }, { what: "b", legs: [a, b] });
+    assert.deepEqual([twin.legs.length, twin.with[0].legs], [2, [a, last]]);
   }
   assert.deepEqual(off({ what: "a", legs: legs({}, {}) }), { what: "a", from: [0, -40, 0] });
   // Two turned stages: the first one goes on turning.
@@ -135,6 +138,53 @@ test("a part that is not turned in any more keeps what is said about its stages"
     { by: [0, 28, 0], turn, do: "turn" },
     { by: [0, 12, 0], seconds: 2.5 },
   ]);
+});
+
+test("a part that is turned in keeps what is said about its last stage, and has it back afterwards", () => {
+  const view = { turn: 1, tilt: 2 };
+  const turnedIn = (text) => setWay(text, 0, 0, 0, setTurned(stagesOf(text), 4, 12), true, places);
+  const back = (text) => {
+    const all = inStep(valueOf(text).steps[0], 0).map((m) => wayOf(m.track).stages);
+    return setWay(text, 0, 0, 0, setTurned(stagesOf(text), null, 12, all), true, places);
+  };
+  const more = { do: { en: "Gently" }, view, seconds: 4, "x-tool": 1 };
+  const before = { by: [0, 0, -30], do: "lift" };
+  for (const said of [{ do: "press" }, { do: "turn" }, { view }, { seconds: 4 }, { "x-tool": 1 }, more]) {
+    for (const ahead of [[], [before]]) {
+      const text = guide({ what: "a", legs: [...ahead, { by: [0, 40, 0], ...said }] });
+      const next = turnedIn(text);
+      const turn = { axis: [0, -1, 0], degrees: -1440, at: AT.a };
+      assert.deepEqual(move(next).legs, [
+        ...ahead,
+        { by: [0, 28, 0], ...said },
+        { by: [0, 12, 0], turn, do: "turn", seconds: 2.5 },
+      ]);
+      assert.deepEqual(move(back(next)), move(text));
+    }
+    // The equal parts keep their own words, and get none of the first one's.
+    const twins = [
+      { what: "b", legs: [{ by: [0, 40, 0], do: "pull", "x-own": 2 }] },
+      { what: "d", from: [0, -40, 0] },
+    ];
+    const text = guide({ what: "a", legs: [{ by: [0, 40, 0], ...said }], with: twins });
+    const next = turnedIn(text);
+    assert.deepEqual(
+      move(next).with.map((t) => t.legs[0]),
+      [
+        { by: [0, 28, 0], do: "pull", "x-own": 2 },
+        { by: [0, 28, 0], do: "insert" },
+      ],
+    );
+    assert.deepEqual(move(back(next)), move(text));
+  }
+  // The start stays where it was, also at a slant and between two tenths of a millimetre.
+  for (const from of [
+    [0, -40.25, 0],
+    [13.375, -21.0421, 8.88],
+  ]) {
+    const text = guide({ what: "a", from });
+    assert.deepEqual(move(back(turnedIn(text))), move(text));
+  }
 });
 
 test("a screw with other turns keeps what tools have written into it", () => {

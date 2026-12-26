@@ -50,7 +50,6 @@ export function told(way: Route | { kept: Kept }): string {
 
 // ── Stages ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const near = (v: V, grid = 0.1) => neat(v, grid);
 /** The word and the time a stage gets where nobody chose one. */
 const wordOf = (turned: boolean, i: number) => (turned ? "turn" : i === 0 ? "insert" : "push");
 const TURNING = 2.5;
@@ -65,9 +64,10 @@ const saysMore = ({ leg, turns }: Stage, i: number): boolean =>
       !(key === "seconds" && turns && value === TURNING),
   );
 /**
- * A screw comes to its hole and is turned in for the last part of its way. Not turned any more, that part and the one before
- * are one again if they go the same way, unless something would be lost that is said about one of them, here or in the
- * ways of the parts that follow, `also`.
+ * A screw comes to its hole and is turned in for the last part of its way. What was said about the stage stays with the way
+ * to the hole: its camera is there from the same moment on and holds while the screw turns, and its word was not about turning.
+ * Not turned any more, the two are one again if they go the same way, unless something is said about the turned one, here or
+ * in the ways of the parts that follow, `also`.
  */
 export function setTurned(stages: Stage[], turns: number | null, deep: number, also: Stage[][] = []): Stage[] {
   const last = stages.at(-1)!;
@@ -77,21 +77,24 @@ export function setTurned(stages: Stage[], turns: number | null, deep: number, a
       return stages;
     }
     const ahead = before.at(-1);
-    const more = [stages, ...also].some((all) =>
-      all.slice(-2).some((x, i, two) => saysMore(x, all.length - two.length + i)),
-    );
+    const more = [stages, ...also].some((all) => all.some((x, i) => i >= before.length && saysMore(x, i)));
     if (ahead && !ahead.turns && !more && dot(unit(ahead.by), unit(last.by)) > 0.999) {
-      return [...before.slice(0, -1), { by: neat(last.by.map((x, k) => x + ahead.by[k]!) as V) }];
+      const one = { ...ahead, by: neat(last.by.map((x, k) => x + ahead.by[k]!) as V, 1e-4) };
+      return before.length === 1 ? [plain(one)] : [...before.slice(0, -1), one];
     }
-    return [...before, { by: last.by, ...(more && last.leg && { leg: last.leg }) }];
+    const { turn: _, do: word, ...rest } = last.leg ?? {};
+    return [...before, { by: last.by, leg: { ...rest, ...(word && word !== "turn" && { do: word }) } }];
   }
   if (last.turns) {
     return [...before, { ...last, turns }];
   }
-  const far = long(last.by);
-  const own = Math.min(deep, 0.6 * far);
-  return [...before, { by: near(times(unit(last.by), far - own)) }, { by: near(times(unit(last.by), own)), turns }];
+  const own = Math.min(deep, 0.6 * long(last.by));
+  const by = neat(times(unit(last.by), Math.round(own * 10) / 10 || own));
+  // Both together are as long as before, to the last digit.
+  return [...before, { ...last, by: neat(last.by.map((x, k) => x - by[k]!) as V, 1e-4) }, { by, turns }];
 }
+/** The only stage of a way, without what the editor wrote by itself: `from` says it all then. */
+const plain = (only: Stage): Stage => (saysMore(only, 0) ? only : { by: only.by });
 
 // ── Into the text ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -125,8 +128,11 @@ function valueFor(stages: Stage[], middle: V): { from: V } | { legs: Record<stri
           at: turn?.at ?? neat(middle),
         };
       }
-      const said = word === "turn" && !s.turns ? undefined : word;
-      own.do = said ?? wordOf(Boolean(s.turns), i);
+      // A stage of the file without a word stays without one.
+      const said = s.leg ? word : wordOf(Boolean(s.turns), i);
+      if (said && !(said === "turn" && turn && !s.turns)) {
+        own.do = said;
+      }
       if (s.turns && !s.leg) {
         own.seconds = TURNING;
       }
@@ -216,10 +222,12 @@ export function setWay(
       return has;
     }
     const as = mirrored(own, x, places);
-    return stages.map((s, i): Stage => {
-      const leg = has.length === stages.length ? has[i]!.leg : s.leg && withoutPlace(s.leg);
+    const next = stages.map((s, i): Stage => {
+      // What its own stages say stays, also where the way gets one more or one less.
+      const leg = i < has.length ? has[i]!.leg : s.leg && withoutPlace(s.leg);
       return { by: as(s.by), ...(s.turns && { turns: s.turns }), ...(leg && { leg }) };
     });
+    return next.length === 1 && has.length > 1 ? [plain(next[0]!)] : next;
   });
   all.forEach((x, i) => {
     const next = wanted[i];
