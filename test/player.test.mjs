@@ -738,6 +738,22 @@ test("a part shows the same side in the light and in the dark look", async () =>
     assert.deepEqual(other, [], `${name}: seen from another side in the dark`);
   }
 });
+test("the same part has the same colour from whichever side it is seen", async () => {
+  const { page, problems, guide } = await open(single("side-table"));
+  // The same screw, the other way round in the product: one is seen from the left, one from the right.
+  const [one, other] = await guide.evaluate((g) =>
+    ["screw-upper-front-left", "screw-upper-back-left"].map((id) => {
+      const size = 80;
+      const { data } = g.stage.portrait([id], size).getContext("2d").getImageData(0, 0, size, size);
+      const solid = Array.from({ length: size * size }, (_, i) => 4 * i).filter((i) => data[i + 3] === 255);
+      return [0, 1, 2].map((c) => solid.reduce((sum, i) => sum + data[i + c], 0) / solid.length);
+    }),
+  );
+  const apart = Math.max(...one.map((c, i) => Math.abs(c - other[i])));
+  assert.ok(apart < 5, `${one.map(Math.round)} and ${other.map(Math.round)}`);
+  assert.deepEqual(problems, []);
+  await page.close();
+});
 test("a screw shows the end the tool goes into, and a part not the side it lies on", async () => {
   const { page, problems, guide } = await open(single("side-table"));
   const other = await guide.evaluate(async (g) => {

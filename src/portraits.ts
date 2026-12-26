@@ -44,6 +44,8 @@ export class Portraits {
     const own = names.map((n) => this.parts.get(n)!);
     const scene = new Scene();
     const sun = new DirectionalLight("#fff6e8", 3.2);
+    const sky = new HemisphereLight("#ffffff", "#b9b1a4", 2.4);
+    let judged = true;
     const camera = new OrthographicCamera();
     const r = this.renderer;
     own.forEach((p, i) => {
@@ -59,10 +61,11 @@ export class Portraits {
     const meshes = copies.map((c, i) => new Mesh(c.face, plain).add(lines[i]!));
     /** In its own colours, or as every part is while a view is chosen for it. */
     const paint = (own: boolean) => {
+      judged = !own;
       meshes.forEach((m, i) => (m.material = own ? faces[i]! : plain));
       lines.forEach((l) => (l.material = own ? this.edges : line));
     };
-    scene.add(new HemisphereLight("#ffffff", "#b9b1a4", 2.4), sun, ...meshes);
+    scene.add(sky, sun, ...meshes);
     camera.up.set(0, 0, 1);
     if (built?.size && this.wires.any) {
       const { step } = this.timeline.end!;
@@ -99,6 +102,11 @@ export class Portraits {
       });
       camera.updateProjectionMatrix();
       sun.position.set(-0.55, 0.75, 1).applyQuaternion(camera.quaternion); // over the viewer's left shoulder, wherever the part is seen from
+      // The sky too, from above and from the viewer: equal parts look equal from every side. While a view is chosen it stays
+      // in one place, because the choice depends on it.
+      if (!judged) {
+        sky.position.set(0, 1, 1).applyQuaternion(camera.quaternion);
+      }
       r.setViewport(x / ratio, y / ratio, side / ratio, side / ratio);
       r.setScissor(x / ratio, y / ratio, side / ratio, side / ratio);
       r.clear();
