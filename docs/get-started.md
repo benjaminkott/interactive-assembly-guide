@@ -132,6 +132,28 @@ npx assembly-guide check guide                   # what is missing or cannot be 
 npx assembly-guide look guide --out pictures     # a sheet of pictures for each step
 ```
 
+### When a part needs to turn
+
+For the shelf hook, the draft moves the hook straight through the plate. The hook fits through the slot on its side.
+In step 2, replace the move for `hook` in the `moves` array with this one:
+
+```json
+{
+  "what": "hook",
+  "legs": [
+    { "by": [0, 50, 0], "do": "insert" },
+    { "turn": { "axis": [0, 1, 0], "degrees": -90 }, "do": "turn" }
+  ],
+  "end": "click"
+}
+```
+
+The first leg pushes the hook in by 50 mm. The second turns it a quarter turn. Run `npx assembly-guide check guide`
+again and replay the step. Once the hook clears the slot, update the instructions and remove the draft warning for
+that move. The dimensions and axis here are specific to this model.
+
+### Working with an AI agent
+
 An AI agent can do this work. Add this line to the instructions of your agent:
 
 > Before you write or change a guide.json, run `npx assembly-guide instructions` and follow it.

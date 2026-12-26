@@ -285,6 +285,8 @@ test("new writes the draft; --plain writes the parts alone, as before", () => {
     } else {
       assert.equal(g.steps.length, 2);
       assert.match(r.stdout, /! no way out was found for "Hook"/);
+      assert.match(r.stdout, /Step 2: check the order or split the move for "hook" into legs/);
+      assert.match(g.steps[1].notes[0].text, /"Hook" passes through "Plate"/);
       // Nothing says that it lies on a table: this one hangs on a wall.
       assert.equal(g.steps[0].title, "Turn in 2 × screw");
       assert.equal(g.steps[0].text, "Take the plate. Turn in 2 × screw from the front.");

@@ -118,8 +118,11 @@ export function draft(bodies: Body[], source: Source): Draft {
   if (writer.tight.length) {
     notes.push(`! these squeeze past something, as a part that clicks in does: ${list([...new Set(writer.tight)])}`);
   }
-  for (const { unit, against } of writer.stuck) {
+  for (const { unit, against, step, id } of writer.stuck) {
     notes.push(`! no way out was found for "${unit}": it is shown going through ${against}`);
+    notes.push(
+      `Step ${step}: check the order or split the move for "${id}" into legs, for example to insert it and then turn it.`,
+    );
   }
   return { guide, notes };
 }
@@ -242,7 +245,7 @@ class Writer {
   readonly steps: Guide["steps"] = [];
   readonly groups: NonNullable<Guide["groups"]> = {};
   readonly tight: string[] = [];
-  readonly stuck: { unit: string; against: string }[] = [];
+  readonly stuck: { unit: string; against: string; step: number; id: string }[] = [];
   /** For parts that others are built on: where they are when the parts come together at the end. */
   readonly rest = new Map<string, V>();
   private view = START;
@@ -378,21 +381,18 @@ class Writer {
         : []),
     ].join(" ");
     const far = this.away(batch);
-    const notes = batch
-      .filter((u) => u.way === "stuck")
-      .map((u) => ({
-        kind: "warning" as const,
-        text: `This is a draft: no way in was found for the ${small(this.name(u))}. Look how it really goes in.`,
-      }))
-      .slice(0, 1);
+    const notes: NonNullable<Guide["steps"][number]["notes"]> = [];
     for (const u of batch) {
       if (u.way === "tight") {
         this.tight.push(this.name(u));
       }
       if (u.way === "stuck") {
-        this.stuck.push({
-          unit: this.name(u),
-          against: list([...new Set(u.against.map((j) => `"${this.names[j]}"`))], 4),
+        const unit = this.name(u);
+        const blockers = list([...new Set(u.against.map((j) => `"${this.names[j]}"`))], 4);
+        this.stuck.push({ unit, against: blockers, step: this.steps.length + 1, id: this.id(u) });
+        notes.push({
+          kind: "warning",
+          text: `In this draft, "${unit}" passes through ${blockers}. Check the assembly order and the path before using this step.`,
         });
       }
     }
