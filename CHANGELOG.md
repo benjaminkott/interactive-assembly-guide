@@ -2,6 +2,12 @@
 
 What changed for people who use the package, newest first. An alpha version can still change the format and the commands.
 
+## Unreleased
+
+- Bambu Studio: in a guide with choices the overall preview shows the first way of each choice, with the parts of the other ways
+  behind it. They were all inside each other. Round a step only the parts of its own way are seen.
+- Bambu Studio: parts of the same name that belong to different ways are called after their way, "Insert Duo", and no longer "Insert 2".
+
 ## 0.1.0-alpha.9
 
 - New for programs that draw a guide by themselves: `poses.js` says which parts there are and where each one is at any moment of a step,

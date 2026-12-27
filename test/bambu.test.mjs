@@ -799,3 +799,95 @@ test("a guide with chapters: every step has both numbers, the first one its chap
     [1, 1, 2, 3],
   );
 });
+test("the finished product has the first way of each choice alone, and each step stands in its own way's", () => {
+  const own = parseGuide({
+    ...guide,
+    choices: [
+      {
+        title: "Which pin?",
+        ways: [
+          { name: "l", title: "Left", parts: ["pin, left"] },
+          { name: "r", title: "Right", parts: ["pin, right"] },
+        ],
+      },
+    ],
+    steps: [
+      { title: "Push it", show: ["base", "pin, left"], moves: [{ what: "pin, left", from: [0, 0, 30] }] },
+      { title: "Press it", show: ["base", "pin, right"], moves: [{ what: "pin, right", from: [0, 0, 30] }] },
+      { title: "Turn the base", show: ["base"], for: ["r"] },
+    ],
+  });
+  const files = (g) => unzipSync(bambuGuide(plates(), parseGuide(g), model(product)).file);
+  const f = files(own);
+  const nodesOf = (f) => read(f, "Metadata/assembly_model.json").nodes;
+  const nodes = nodesOf(f);
+  // The pins are 9 x 7 x 5 and stand at x 2 and 15, y 2, z 40 to 45; the base is 20 deep and 12 high.
+  const middles = (nodes) =>
+    Object.fromEntries(nodes.map((n) => [n.name, [3, 7, 11].map((i) => n.nodes[0].assemble_transform[i])]));
+  const at = middles(nodes);
+  assert.deepEqual(at["Pin Left"], [6.5, 5.5, 42.5]);
+  assert.ok(at["Pin Right"][1] - 3.5 > 20, "the other way's pin is behind the product and does not touch it");
+  assert.equal(at["Pin Right"][2], 2.5, "and on the same floor");
+  const { items } = read(f, "Metadata/assembly_step.json");
+  const inSight = items.map((i) =>
+    i.keyframes
+      .at(-1)
+      .volume_transformations.filter((v) => v.transformation[11] > -100)
+      .map((v) => [nodes[v.object_id].name, ...[3, 7, 11].map((k) => v.transformation[k])].join(" "))
+      .sort(),
+  );
+  assert.deepEqual(inSight, [
+    ["Pin Left 6.5 5.5 42.5", "base 15 10 6"],
+    ["Pin Right 19.5 5.5 42.5", "base 15 10 6"],
+    ["Pin Right 19.5 5.5 42.5", "base 15 10 6"],
+  ]);
+  // A way that can be left out is in its place in the finished product.
+  const one = files({
+    ...own,
+    choices: [{ title: "Pins?", ways: [{ name: "p", title: "Pins", parts: ["pin, left"] }] }],
+    steps: own.steps.slice(0, 2),
+  });
+  assert.deepEqual(
+    Object.values(middles(nodesOf(one)))
+      .map((m) => m[1])
+      .sort(),
+    [10, 5.5, 5.5],
+  );
+});
+test("parts of one name are called after their way, and have a number only where that is equal too", () => {
+  const names = (parts, ways) =>
+    read(
+      unzipSync(
+        bambuGuide(
+          plates(),
+          parseGuide({
+            ...guide,
+            parts,
+            choices: [{ title: "Which?", ways }],
+            steps: [
+              { title: "Base", show: ["base"] },
+              { title: "One", moves: [{ what: "pin, left", from: [0, 0, 30] }] },
+              { title: "Two", moves: [{ what: "pin, right", from: [0, 0, 30] }] },
+            ],
+          }),
+          model(product),
+        ).file,
+      ),
+      "Metadata/assembly_model.json",
+    )
+      .nodes.map((n) => n.name)
+      .sort();
+  const pins = guide.parts;
+  const left = { name: "l", title: "Left", parts: ["pin, left"] };
+  const right = { name: "r", title: "Right", parts: ["pin, right"] };
+  assert.deepEqual(names(pins, [left, right]), ["Pin Left", "Pin Right", "base"]);
+  assert.deepEqual(
+    names(pins, [
+      { ...left, parts: ["pin, left", "pin, right"] },
+      { name: "none", title: "None" },
+    ]),
+    ["Pin Left 1", "Pin Left 2", "base"],
+  );
+  assert.deepEqual(names({ ...pins, "pin, right": { name: "Peg" } }, [left, right]), ["Peg", "Pin", "base"]);
+  assert.deepEqual(names({ ...pins, base: { name: "Pin Left" } }, [left, right]), ["Pin", "Pin Left", "Pin Right"]);
+});

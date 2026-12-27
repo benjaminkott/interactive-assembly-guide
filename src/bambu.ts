@@ -21,10 +21,10 @@ import {
   type Sign,
 } from "./bambu-notes.js";
 import { GuideError, partNames, Problem, say, unknownNames, type Guide, type View } from "./format.js";
-import { matches } from "./variant.js";
-import { chaptersOf, chosen, letter, paged, placesOf, plan } from "./choices.js";
+import { matches, partsOf } from "./variant.js";
+import { chaptersOf, chosen, letter, namesOf, paged, picksOf, placesOf, plan } from "./choices.js";
 import { needed } from "./paper.js";
-import { answersOf, supplyKey } from "./when.js";
+import { answersOf, inStep, supplyKey } from "./when.js";
 import { TURN, Timeline, angle, axisOf, turns, type Mark, type Run, type StepPlan, type Stretch } from "./timeline.js";
 import { joined, wiresOf } from "./pins.js";
 import { attribute, meshOf, objectsOf, shapesIn, transformOf, type Shape, type Triangle } from "./threemf.js";
@@ -584,6 +584,31 @@ interface Told {
   timeline: Timeline;
   index: number;
   cables: ReturnType<typeof wiresOf>["put"];
+  /** The ways its picture is drawn with. */
+  picks: string[];
+}
+/** The parts that the steps of a guide show or move. */
+const usedIn = (guide: Guide): Set<string> => new Set(partsOf(guide, guide.steps.flatMap(inStep)));
+/** Which parts there are for each set of answers; none where the answers leave no step. */
+function partsWith(guide: Guide): (picks: string[]) => ReadonlySet<string> {
+  const places = placesOf(guide);
+  const known = new Map<string, ReadonlySet<string>>();
+  return (picks) => {
+    const key = JSON.stringify(picks);
+    let own = known.get(key);
+    if (!own) {
+      try {
+        own = usedIn(chosen(guide, picks, places).guide);
+      } catch (e) {
+        if (!(e instanceof GuideError)) {
+          throw e;
+        }
+        own = new Set();
+      }
+      known.set(key, own);
+    }
+    return own;
+  };
 }
 /** The choices with the titles of their ways, "leave it out" among them. */
 const titlesOf = (guide: Guide, language: string) =>
@@ -633,6 +658,7 @@ function everyStep(guide: Guide, language: string, timelineOf: (guide: Guide, ma
           timeline,
           index,
           cables,
+          picks,
         },
       };
     });
@@ -911,10 +937,34 @@ export function bambuGuide(
       volumes,
     }));
   });
-  const bodies = split.map((b) => {
+  // Of equal names, one that belongs to a single way says which: "Insert Duo". What is equal even then has a number.
+  const titles = titlesOf(guide, language);
+  const partsFor = partsWith(guide);
+  const usual = picksOf(guide);
+  const wayNames = (guide.choices ?? []).map(namesOf);
+  const answers = [usual, ...steps.map((s) => s.picks)];
+  const wayOf = (parts: string[]): string => {
+    const has = (picks: string[]) => parts.every((n) => partsFor(picks).has(n));
+    const picks = answers.find(has);
+    return picks
+      ? wayNames
+          .flatMap((names, c) => {
+            const fits = [...names.keys()].filter((k) => has(picks.with(c, names[k]!)));
+            return fits.length === 1 ? titles[c]!.ways[fits[0]!]!.title || [] : [];
+          })
+          .join(" ")
+      : "";
+  };
+  const equal = (all: { title: string }[], title: string) => all.filter((o) => o.title === title).length > 1;
+  const named = split.map((b) => {
+    const way = equal(split, b.title) ? wayOf(b.parts) : "";
+    const title = `${b.title} ${way}`;
+    return way && !split.some((o) => o.title === title) ? { ...b, title } : b;
+  });
+  const bodies = named.map((b) => {
     const nth = (count.get(b.title) ?? 0) + 1;
     count.set(b.title, nth);
-    return { ...b, title: split.filter((o) => o.title === b.title).length > 1 ? `${b.title} ${nth}` : b.title };
+    return equal(named, b.title) ? { ...b, title: `${b.title} ${nth}` } : b;
   });
   const nodes = () =>
     bodies.map((b, i) => ({
@@ -926,13 +976,12 @@ export function bambuGuide(
         type: "leaf",
         volume: v.uuid,
         name: v.name,
-        assemble_transform: flatMatrix(closing.get(v)!),
+        assemble_transform: flatMatrix(aside.get(v) ?? closing.get(v)!),
       })),
       assemble_transform: STILL,
       offset_to_assembly: [0, 0, 0],
     }));
 
-  const titles = titlesOf(guide, language);
   const ways = (s: NonNullable<Guide["supplies"]>[number]) => {
     const answers = answersOf(guide);
     const own = needed(answers.needs(answers.supply(supplyKey(s))), titles, w);
@@ -953,15 +1002,23 @@ export function bambuGuide(
   };
   // The finished product, Bambu Studio's overall preview and what it draws see-through round a step. An optional part is in
   // the place it fills, or where the steps leave it when it would stand out of the product there. A bent part has no finished shape here: it is put out of sight inside the product, never beside it.
+  // It has the first way of each choice. Bambu Studio cannot leave a part out, and in the overall preview it takes no notice of
+  // a size, so what only other ways have stands behind the product there. Round a step stands the product of the step's own
+  // way, and what that way does not have is so far below that no picture shows it.
   let frames = 0;
   const middle = high.clone().add(low).multiplyScalar(0.5);
   const gone = new Matrix4().makeTranslation(middle.x, middle.y, middle.z).scale(new Vector3(1e-3, 1e-3, 1e-3));
+  const used = usedIn(guide);
+  const without = (v: Placed, picks: string[]) => used.has(v.part) && !partsFor(picks).has(v.part);
+  const below = new Matrix4().makeTranslation(0, 0, -20 * high.distanceTo(low));
+  const round = (v: Placed, picks: string[]) =>
+    without(v, picks) ? below.clone().multiply(closing.get(v)!) : closing.get(v)!;
   const closing = new Map(placed.map((v) => [v, home(v)]));
   for (const b of bodies) {
     if (b.parts.some((n) => bends.has(n))) {
       const move = within(
         b.volumes,
-        placed.filter((v) => !bends.has(v.part)),
+        placed.filter((v) => !bends.has(v.part) && !without(v, usual)),
       );
       for (const v of b.volumes) {
         closing.set(v, move.clone().multiply(home(v)));
@@ -971,7 +1028,7 @@ export function bambuGuide(
   const chosen = new Box3();
   const room = new Box3();
   for (const v of placed) {
-    if (!guide.parts?.[v.part]?.optional && !bends.has(v.part)) {
+    if (!guide.parts?.[v.part]?.optional && !bends.has(v.part) && !without(v, usual)) {
       for (const p of outlineOf(v, home(v))) {
         chosen.expandByPoint(p);
       }
@@ -990,7 +1047,15 @@ export function bambuGuide(
       }
     }
   }
-  const items = steps.map(({ step, title, timeline, index, cables: put }, nth) => {
+  const spare = bodies
+    .map((b) => b.volumes.filter((v) => without(v, usual) && !bends.has(v.part)))
+    .filter((volumes) => volumes.length);
+  const aside = behind(
+    spare,
+    placed.filter((v) => !spare.flat().includes(v)),
+    closing,
+  );
+  const items = steps.map(({ step, title, timeline, index, cables: put, picks }, nth) => {
     const plan = timeline.steps[index]!;
     const bending = new Set(
       plan.runs.flatMap((r) =>
@@ -1220,7 +1285,7 @@ export function bambuGuide(
             volume_idx: n,
             volume_name: v.name,
             uuid: v.uuid,
-            transformation: flatMatrix(f.poses.get(v) ?? closing.get(v)!),
+            transformation: flatMatrix(f.poses.get(v) ?? round(v, picks)),
           })),
         ),
         assembly_note: note[k],
@@ -1408,6 +1473,44 @@ function within(volumes: Placed[], product: Placed[]): Matrix4 {
     }
   }
   return best.move;
+}
+
+/** Puts bodies in rows behind the product, on the same floor, so that none touches it or another one and it stays in the middle, clear of the panels. */
+function behind(bodies: Placed[][], product: Placed[], stands: Map<Placed, Matrix4>): Map<Placed, Matrix4> {
+  const around = (volumes: Placed[]) => {
+    const box = new Box3();
+    const p = new Vector3();
+    for (const v of volumes) {
+      for (const q of v.shape.points) {
+        box.expandByPoint(p.copy(q).sub(v.middle).applyMatrix4(stands.get(v)!));
+      }
+    }
+    return box;
+  };
+  const out = new Map<Placed, Matrix4>();
+  if (!bodies.length) {
+    return out;
+  }
+  const { min, max } = around(product.length ? product : bodies[0]!);
+  const boxes = bodies.map(around);
+  const size = boxes.reduce((m, b) => m.max(b.getSize(new Vector3())), new Vector3());
+  const gap = 0.15 * Math.max(size.x, size.y, max.x - min.x);
+  const columns = Math.ceil(Math.sqrt(bodies.length));
+  bodies.forEach((volumes, i) => {
+    const box = boxes[i]!;
+    const row = Math.floor(i / columns);
+    const inRow = Math.min(columns, bodies.length - row * columns);
+    const middle = box.getCenter(new Vector3());
+    const move = new Matrix4().makeTranslation(
+      (min.x + max.x) / 2 + ((i % columns) - (inRow - 1) / 2) * (size.x + gap) - middle.x,
+      max.y + gap + row * (size.y + gap) - box.min.y,
+      min.z - box.min.z,
+    );
+    for (const v of volumes) {
+      out.set(v, move.clone().multiply(stands.get(v)!));
+    }
+  });
+  return out;
 }
 
 /** Bambu Studio lays a volume's middle on its origin when it loads it. */
