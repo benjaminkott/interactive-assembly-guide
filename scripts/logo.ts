@@ -16,12 +16,14 @@ const source = readFileSync("site/brand/source.svg", "utf8");
 const paths = ["light", "shadow", "dark"].map((id) => new RegExp(`<path id="${id}" d="([^"]+)"`).exec(source)![1]);
 const mark = (colours: string[]) =>
   paths.map((d, i) => `<path fill-rule="evenodd" fill="${colours[i]}" d="${d}"/>`).join("");
-/** The mark on its tile. In a browser tab it is larger, or its gap is lost. */
+/** The app icons keep their tile. */
 const icon = (radius: number, scale: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="${radius}" fill="${TILE}"/><g transform="translate(${+(12 - 12 * scale).toFixed(2)} ${+(12 - 12 * scale).toFixed(2)}) scale(${scale})">${mark(COLOURS.tile)}</g></svg>`;
 
 const logo = icon(5.5, 0.7);
-const tab = icon(5.5, 0.82);
+// Let the browser tab show through the gaps in the mark.
+const darkTab = COLOURS.dark.map((colour, i) => `path:nth-of-type(${i + 1}){fill:${colour}}`).join("");
+const tab = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><style>@media(prefers-color-scheme:dark){${darkTab}}</style>${mark(COLOURS.light)}</svg>`;
 const square = icon(0, 0.7);
 writeFileSync("logo.svg", `${logo}\n`);
 writeFileSync("site/public/favicon.svg", `${tab}\n`);

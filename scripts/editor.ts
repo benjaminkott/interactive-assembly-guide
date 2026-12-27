@@ -33,6 +33,7 @@ export async function editor(out = `${root}editor/dist`) {
     }),
   ]);
   cpSync(`${root}editor/index.html`, `${out}/index.html`);
+  cpSync(`${root}logo.svg`, `${out}/logo.svg`);
   cpSync(`${root}site/public/favicon.svg`, `${out}/favicon.svg`);
   mkdirSync(`${out}/media`);
   for (const file of readdirSync(`${root}site/media`).filter((f) => f.startsWith("finished-"))) {

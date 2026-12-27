@@ -57,7 +57,7 @@ export const narrow = (
 
 export function header(app: GuideEditor) {
   const { work } = app;
-  const brand = html`<bk-brand slot="header" translate="no"><img slot="start" class="mark-place" alt="" src="favicon.svg">Guide editor</bk-brand>`;
+  const brand = html`<bk-brand slot="header" translate="no"><img slot="start" class="mark-place" alt="" src="logo.svg">Guide editor</bk-brand>`;
   if (!work) {
     return brand;
   }

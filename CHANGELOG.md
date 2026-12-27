@@ -4,6 +4,8 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- Browser tabs show the guide mark on a transparent background. It adapts to light and dark themes.
+
 - Bambu Studio: in a guide with choices the overall preview shows the first way of each choice, with the parts of the other ways
   behind it. They were all inside each other. Round a step only the parts of its own way are seen.
 - Bambu Studio: parts of the same name that belong to different ways are called after their way, "Insert Duo", and no longer "Insert 2".
