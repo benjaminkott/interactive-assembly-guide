@@ -67,7 +67,7 @@ test("a piece for each page, each picture for the same time, the index first", a
   assert.deepEqual(files, [
     "hook-00-overview.mp4",
     "hook-01-screw-the-plate-on.mp4",
-    "hook-02-turn-the-hook-in.mp4",
+    "hook-02-lock-the-hook-in-place.mp4",
     "hook-03-finished.mp4",
   ]);
   for (const file of files) {
