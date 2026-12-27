@@ -1,5 +1,5 @@
 /** Builds the visual editor into editor/dist; --serve shows it. The site builds the same page in its editor folder. */
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { basename } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,7 +8,7 @@ import { licences } from "./licences.ts";
 import { serve } from "./serve.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-export async function editor(out = `${root}editor/dist`) {
+export async function editor(out = `${root}editor/dist`, home = false) {
   rmSync(out, { recursive: true, force: true });
   const shared: BuildOptions = {
     absWorkingDir: root,
@@ -35,7 +35,8 @@ export async function editor(out = `${root}editor/dist`) {
     }),
   ]);
   writeFileSync(`${out}/third-party-licenses.txt`, licences(app.metafile, { fonts: true }));
-  cpSync(`${root}editor/index.html`, `${out}/index.html`);
+  const page = readFileSync(`${root}editor/index.html`, "utf8");
+  writeFileSync(`${out}/index.html`, home ? page.replace("<guide-editor>", '<guide-editor home="../">') : page);
   cpSync(`${root}logo.svg`, `${out}/logo.svg`);
   cpSync(`${root}site/public/favicon.svg`, `${out}/favicon.svg`);
   mkdirSync(`${out}/media`);

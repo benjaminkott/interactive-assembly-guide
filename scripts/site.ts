@@ -54,7 +54,7 @@ for (const [from, to] of [
   cpSync(from, `${out}/${to}`, { recursive: true });
 }
 cpSync("site/public", out, { recursive: true });
-await editor(join(out, "editor"));
+await editor(join(out, "editor"), true);
 writeFileSync(`${out}/third-party-licenses.txt`, licences(metafile, { fonts: true }));
 cpSync("schema/guide-v1.schema.json", `${out}/guide-v1.schema.json`);
 

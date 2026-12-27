@@ -742,9 +742,9 @@ figcaption b {
   width: 2px;
   background: var(--bk-line);
 }
-.path h2 {
+.path h3 {
   margin: 4px 0 0;
-  font-size: var(--bk-text-2xl);
+  font-size: var(--bk-text-lg);
   line-height: 1.25;
 }
 .path p {
@@ -1118,7 +1118,7 @@ figcaption b {
   .path > li {
     padding-inline-start: 0;
   }
-  .path h2 {
+  .path h3 {
     padding: 6px 0 0 56px;
     min-height: 44px;
   }
