@@ -57,8 +57,8 @@ for the player and for the editor. `stage.seen()` gives the view the hand has tu
 
 ## The visual editor
 
-A page in which somebody builds or corrects a guide without writing JSON. It is a page of its own: neither the player, nor the site,
-nor the npm package contains it.
+The site builds the visual editor as a separate page in `site/dist/editor`. The player and npm package do not include it.
+To run just the editor locally, use the following command.
 
 ```bash
 npm run editor:serve      # http://localhost:8090/

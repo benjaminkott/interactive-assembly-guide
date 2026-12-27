@@ -20,7 +20,7 @@ model and goes from step to step. It can also be a PDF or a video.
 
 [Try the shelf hook in your browser](https://benjaminkott.github.io/interactive-assembly-guide/try.html#shelf-hook).
 In `guide.json`, change “Screw the plate on” to “Attach the plate”. Open **Player** and go to the first step to see your title.
-You can also [run the visual editor locally](docs/get-started.md#the-visual-editor) to edit steps without writing JSON.
+[Open the visual editor](https://benjaminkott.github.io/interactive-assembly-guide/editor/index.html) to create a guide from your model files without installing anything. Your files stay on your computer.
 
 ### Make a guide from your models
 

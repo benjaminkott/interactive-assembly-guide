@@ -102,6 +102,26 @@ const HOOK = (own) => ({
   "screw-bottom.stl": { url: "examples/shelf-hook/screw-bottom.stl" },
 });
 
+test("a cancelled folder picker stays quiet and denied access explains how to continue", async () => {
+  const page = await open();
+  for (const name of ["AbortError", "NotAllowedError"]) {
+    await page.evaluate((code) => {
+      window.showDirectoryPicker = async () => {
+        throw new DOMException("Folder not opened", code);
+      };
+    }, name);
+    await button(page, "Open a folder").click();
+    const alert = page.locator(".welcome bk-alert");
+    if (name === "AbortError") {
+      assert.equal(await alert.count(), 0);
+    } else {
+      await alert.waitFor();
+      assert.match(await alert.textContent(), /Allow access to the folder/);
+    }
+  }
+  await done(page);
+});
+
 test("a folder with a model alone gets a draft; joined and saved it is in the folder", async () => {
   const page = await open();
   await folder(page, "side-table", { "side-table.glb": { url: "examples/side-table/side-table.glb" } });

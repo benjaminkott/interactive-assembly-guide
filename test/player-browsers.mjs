@@ -79,7 +79,7 @@ for (const engine of [firefox, webkit]) {
       assert.equal(await title.textContent(), "What you need");
       for (const [button, expected] of [
         ["Start", "Screw the plate on"],
-        ["Next", "Turn the hook in"],
+        ["Next", "Lock the hook in place"],
         ["Back", "Screw the plate on"],
       ]) {
         await page.getByRole("button", { name: button, exact: true }).click();
@@ -243,7 +243,7 @@ for (const engine of [firefox, webkit]) {
     const titles = await guide.locator(".steps h4 > span:last-child").allTextContents();
     assert.deepEqual(
       titles.map((s) => s.trim()),
-      ["Screw the plate on", "Turn the hook in"],
+      ["Screw the plate on", "Lock the hook in place"],
     );
     await shot(page, "text");
     assert.deepEqual(problems, []);

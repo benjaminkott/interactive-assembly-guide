@@ -1,9 +1,10 @@
-/** Builds the visual editor into editor/dist; --serve shows it. It is a page of its own: neither the player nor the site contains it. */
-import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+/** Builds the visual editor into editor/dist; --serve shows it. The site builds the same page in its editor folder. */
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { basename } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { type BuildOptions, build } from "esbuild";
+import { licences } from "./licences.ts";
 import { serve } from "./serve.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -18,10 +19,11 @@ export async function editor(out = `${root}editor/dist`) {
     legalComments: "none",
     logLevel: "warning",
   };
-  await Promise.all([
+  const [app] = await Promise.all([
     build({
       ...shared,
       entryPoints: { app: "src/editor/app.ts", "draft-worker": "src/editor/draft-worker.ts" },
+      metafile: true,
       splitting: true,
       format: "esm",
     }),
@@ -32,6 +34,7 @@ export async function editor(out = `${root}editor/dist`) {
       assetNames: "assets/[name]-[hash]",
     }),
   ]);
+  writeFileSync(`${out}/third-party-licenses.txt`, licences(app.metafile, { fonts: true }));
   cpSync(`${root}editor/index.html`, `${out}/index.html`);
   cpSync(`${root}logo.svg`, `${out}/logo.svg`);
   cpSync(`${root}site/public/favicon.svg`, `${out}/favicon.svg`);

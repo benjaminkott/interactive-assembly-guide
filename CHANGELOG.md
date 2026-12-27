@@ -4,6 +4,9 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- Open the visual editor from the website to create, edit and preview guides without installing anything. Model files stay on your computer.
+- The shelf hook and tipper truck have clearer instructions. The German player labels for step progress and glue are clearer.
+
 - Browser tabs show the guide mark on a transparent background. It adapts to light and dark themes.
 
 - Bambu Studio: in a guide with choices the overall preview shows the first way of each choice, with the parts of the other ways

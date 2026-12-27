@@ -37,7 +37,7 @@ test("one sentence in the reader's language stands over the guide, and there is 
       "en-GB",
       "This browser cannot show the 3D picture, so here are the steps as text.",
       "Shelf Hook",
-      "Turn the hook in",
+      "Lock the hook in place",
     ],
     [
       "de-DE",

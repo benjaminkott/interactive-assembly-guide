@@ -6,7 +6,7 @@
     "de": "Regalhaken"
   },
   "intro": {
-    "en": "A plate, a hook that turns into it, and two screws.",
+    "en": "Attach the plate with two screws, then twist the hook into place.",
     "de": "Eine Platte, ein Haken, der hineingedreht wird, und zwei Schrauben."
   },
   "supplies": [
@@ -135,11 +135,11 @@
     },
     {
       "title": {
-        "en": "Turn the hook in",
+        "en": "Lock the hook in place",
         "de": "Haken eindrehen"
       },
       "text": {
-        "en": "Push the hook in lying on its side, then turn it a quarter until it clicks.",
+        "en": "Hold the hook on its side and push it into the plate. Turn it a quarter turn until it clicks.",
         "de": "Stecke den Haken quer hinein und drehe ihn dann um ein Viertel, bis er klickt."
       },
       "notes": [

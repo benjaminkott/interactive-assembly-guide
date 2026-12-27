@@ -139,7 +139,7 @@ of its parts that has one applies, or else the largest flat side of the whole pi
 
 ```
 {
-  "title": "Turn the hook in",
+  "title": "Lock the hook in place",
   "text": "Push the hook in on its side, then turn it a quarter until it clicks.",
   "notes": [{ "kind": "warning", "text": "Do not turn it further: the stop breaks." }],
   "marks": [{ "on": "hook", "at": [0, -26, 20], "text": "This end points up" }],

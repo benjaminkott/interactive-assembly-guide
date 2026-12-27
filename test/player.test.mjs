@@ -57,20 +57,20 @@ test("buttons, keys, dots and the address lead through the steps", async () => {
   assert.equal(await title.textContent(), "Screw the plate on");
   assert.match(page.url(), /#step-1$/);
   await page.keyboard.press("ArrowRight");
-  assert.equal(await title.textContent(), "Turn the hook in");
+  assert.equal(await title.textContent(), "Lock the hook in place");
   await page.keyboard.press("ArrowRight");
   assert.equal(await title.textContent(), "Done");
   assert.match(page.url(), /#step-end$/);
   await page.keyboard.press("ArrowRight");
   assert.equal(await title.textContent(), "Done");
   await page.keyboard.press("ArrowLeft");
-  assert.equal(await title.textContent(), "Turn the hook in");
+  assert.equal(await title.textContent(), "Lock the hook in place");
   await page.keyboard.press("ArrowLeft");
   assert.equal(await title.textContent(), "Screw the plate on");
-  await page.getByRole("button", { name: "2: Turn the hook in" }).click();
+  await page.getByRole("button", { name: "2: Lock the hook in place" }).click();
   await page.reload();
   await page.locator("assembly-guide canvas").waitFor();
-  assert.equal(await title.textContent(), "Turn the hook in");
+  assert.equal(await title.textContent(), "Lock the hook in place");
   assert.deepEqual(problems, []);
   await page.close();
 });
@@ -1644,7 +1644,7 @@ test("every part of the tipper truck has a picture", async () => {
 
 test("a part that becomes a group of its own name in a step counts once", async () => {
   const { page, problems } = await open(`${single("tipper-truck")}#step-7`);
-  await page.getByRole("heading", { name: "Hang the tailgate in" }).waitFor();
+  await page.getByRole("heading", { name: "Attach the tailgate" }).waitFor();
   const names = await page
     .locator("assembly-guide button.tile")
     .evaluateAll((all) => all.map((b) => b.getAttribute("aria-label").split(",")[0]));

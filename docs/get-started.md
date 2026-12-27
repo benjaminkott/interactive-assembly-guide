@@ -1,6 +1,9 @@
 # Get started
 
-From your model files to step-by-step 3D assembly instructions on a web page.
+[Open the editor](https://benjaminkott.github.io/interactive-assembly-guide/editor/index.html) to create a guide without installing anything. For a first look,
+[edit the shelf hook](https://benjaminkott.github.io/interactive-assembly-guide/editor/index.html?example=shelf-hook).
+
+To build a web page from your own files, start in the project folder with Node 22 or newer and a `guide` folder containing your models.
 
 ```sh
 npm install --save-dev --allow-remote=root https://github.com/benjaminkott/interactive-assembly-guide/releases/download/v0.1.0-alpha.9/bk2k-interactive-assembly-guide-0.1.0-alpha.9.tgz playwright-core
@@ -185,8 +188,16 @@ You can also put the player [into your own page](embedding.md), or make a [PDF a
 
 ## The visual editor
 
-To edit steps without writing JSON, run the experimental visual editor from the source code. It runs separately from
-the player and the command. You need Git and Node 22.18 or newer.
+[Open the editor](https://benjaminkott.github.io/interactive-assembly-guide/editor/index.html) in a window at least 720 pixels wide. Choose **Open a folder**.
+Start with a STEP, GLB or 3MF file of the assembly, or one STL per part. The editor opens an existing `guide.json`
+or drafts a guide from the models. Your files stay on your computer.
+
+1. Select a step. Give it a short title and explain how to tell when the part is in place.
+2. Choose **Preview** and play the steps in order. Check that each part can move into place.
+3. Choose **Save** or **Download**. Keep `guide.json` and any generated GLB file beside the models.
+   To share a page that includes the models, [build a single HTML file](#publish-the-guide).
+
+To run the editor from source instead, use Git and Node 22.18 or newer.
 
 ```sh
 git clone https://github.com/benjaminkott/interactive-assembly-guide.git

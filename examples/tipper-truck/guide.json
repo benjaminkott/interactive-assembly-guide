@@ -52,8 +52,8 @@
   },
   "steps": [
     {
-      "title": "Axles into the chassis",
-      "text": "Take the chassis, the long dark body that carries the whole truck, and lay it on its back. Push each axle through it from the right until it looks out the same on both sides.",
+      "title": "Insert the axles",
+      "text": "Turn the chassis upside down. Slide each axle in from the right. Check that both ends stick out the same distance.",
       "show": ["Chassis", "Axle, front", "Axle, rear"],
       "view": { "turn": 40, "tilt": 24 },
       "moves": [
@@ -71,7 +71,7 @@
       "set": { "chassis with wheels": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [0, 0, 24.7] } } }
     },
     {
-      "title": "Wheels onto the axles",
+      "title": "Fit the wheels",
       "text": "Press a wheel onto each end of the front axle, both at once, until they click. Do the same at the back. Then turn the chassis over, so that it stands on its wheels.",
       "notes": ["No glue here: the axles have to turn."],
       "show": ["chassis with wheels"],
@@ -143,8 +143,8 @@
       "view": { "turn": 40, "tilt": 24, "zoom": 1.3 }
     },
     {
-      "title": "Band and beacon on the cab",
-      "text": "Take the cab and set it down. Warm the flat band with a hair dryer until it is soft. Lay its middle on the roof, bend both ends down and let it cool. Take it off, put six small drops of glue on the cab and press it on again. Then glue the beacon on with four drops.",
+      "title": "Fit the roof band and beacon",
+      "text": "Soften the band with a hair dryer. Centre it on the cab roof, bend both ends down and let it cool. Remove the band. Apply six small drops of glue to the cab and press the band back on. Attach the beacon with four drops.",
       "notes": [
         { "kind": "warning", "text": "Do not bend the band cold: it breaks." },
         "Warm the band alone, away from the cab."
@@ -185,7 +185,7 @@
       ]
     },
     {
-      "title": "Windows and headlights",
+      "title": "Glue on the windows and headlights",
       "text": "Lay each piece on its face. Spread a thin film of glue over its back and press it onto the cab.",
       "show": ["cab"],
       "view": { "turn": 32, "tilt": 20, "zoom": 1.25 },
@@ -252,7 +252,7 @@
       "moves": [{ "what": "Bed", "from": [0, -90, 0] }]
     },
     {
-      "title": "Tarp into the bed",
+      "title": "Slide in the tarp",
       "text": "Hold the tarp behind the bed, the smooth side down and the handle at the back. Feed it into the grooves on both sides and push: its front end bends round the corner and goes down behind the front wall. Stop when the handle is a finger's width from the back end.",
       "notes": ["Push it to and fro a few times until it runs easily. In PLA its thin webs would break."],
       "show": ["Bed", "Tarp"],
@@ -273,7 +273,7 @@
       ]
     },
     {
-      "title": "Hang the tailgate in",
+      "title": "Attach the tailgate",
       "text": "Lift the tailgate between the back ends of the walls and push its pin through from the left until it clicks. Let the tailgate swing shut. Then glue the lamps onto it.",
       "notes": ["The tailgate has to swing: no glue on the pin."],
       "show": ["bed"],
@@ -316,7 +316,7 @@
       ]
     },
     {
-      "title": "Cab onto the chassis",
+      "title": "Attach the cab",
       "text": "Set the cab down on the two pegs, about 8 mm too far back. Then push it to the front until it clicks.",
       "notes": ["No glue: with the bed tipped up, the cab comes off again the other way round."],
       "show": ["chassis with wheels", "cab"],
@@ -336,7 +336,7 @@
       ]
     },
     {
-      "title": "Bed onto the chassis",
+      "title": "Position the bed on the chassis",
       "text": "Set the bed down so that its eye sits between the two lugs at the back and its front rests on the two arms. It only lies there for now: the next step fastens it.",
       "show": ["chassis with wheels", "cab", "bed"],
       "view": { "turn": -55, "tilt": 14 },

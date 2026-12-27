@@ -11,6 +11,7 @@ import type { Guide } from "../dist/format.js";
 import { demos } from "../site/demos.ts";
 import { EXAMPLES, type Example } from "../site/examples.ts";
 import { FEATURES, type Feature } from "../site/features.ts";
+import { editor } from "./editor.ts";
 import { licences } from "./licences.ts";
 import { serve } from "./serve.ts";
 import { LOOPS } from "./site-loops.ts";
@@ -53,6 +54,7 @@ for (const [from, to] of [
   cpSync(from, `${out}/${to}`, { recursive: true });
 }
 cpSync("site/public", out, { recursive: true });
+await editor(join(out, "editor"));
 writeFileSync(`${out}/third-party-licenses.txt`, licences(metafile, { fonts: true }));
 cpSync("schema/guide-v1.schema.json", `${out}/guide-v1.schema.json`);
 
@@ -420,7 +422,7 @@ const whole = (from: string) => (to: string) => {
   }
   const [path, part] = to.split("#");
   const file = path === "./" ? "index.html" : path || from;
-  const played = file === "try.html" || !to || steps.test(part);
+  const played = file === "try.html" || file === "editor/index.html" || !to || steps.test(part);
   return `${SITE}${file.endsWith(".html") && !played ? markdownOf(file) : file}${part ? `#${part}` : ""}`;
 };
 const isExample = (name: string) => EXAMPLES.some((e) => `example-${e.id}.html` === name);
@@ -595,7 +597,7 @@ EXAMPLES.forEach((e, i) => {
   </bk-page-section>
 
   <bk-page-section id="guide" heading="The guide.json of this example" description="Select an entry to see its lines. The names of the steps are the same as in the player.">
-    <bk-cluster><bk-button icon="edit" href="try.html#${e.id}">Change it in “Try it”</bk-button><bk-button icon="download" href="examples/${e.id}/guide.json" download>Download guide.json</bk-button></bk-cluster>
+    <bk-cluster><bk-button icon="edit" href="editor/index.html?example=${e.id}">Edit this guide</bk-button><bk-button href="try.html#${e.id}">Edit JSON</bk-button><bk-button icon="download" href="examples/${e.id}/guide.json" download>Download guide.json</bk-button></bk-cluster>
     <bk-surface padding="none"><bk-accordion>${entries(guide)
       .map(
         ({ heading, value, step }) =>
@@ -822,7 +824,8 @@ const dead = [...built].flatMap(([name, html]) =>
     if (/^[a-z]+:/i.test(to)) {
       return [];
     }
-    const [path, part] = to.split("#");
+    const [target, part] = to.split("#");
+    const [path] = target!.split("?");
     const file = path === "./" ? "index.html" : path || name;
     // Where the player has the address it reads the part, on "Try it" the part is the name of an example.
     const there =
@@ -837,7 +840,7 @@ const dead = [...built].flatMap(([name, html]) =>
 );
 for (const { name } of pages) {
   for (const [, to] of read(join(out, markdownOf(name))).matchAll(/\]\(([^)\s#]+)[^)\s]*\)/g)) {
-    if (to.startsWith(SITE) && !existsSync(join(out, to.slice(SITE.length) || "index.html"))) {
+    if (to.startsWith(SITE) && !existsSync(join(out, to.slice(SITE.length).split("?")[0] || "index.html"))) {
       dead.push(`${markdownOf(name)}: ${to}`);
     }
   }

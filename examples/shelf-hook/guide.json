@@ -3,7 +3,7 @@
   "format": "assembly-guide",
   "version": 1,
   "title": "Shelf Hook",
-  "intro": "A plate, a hook that turns into it, and two screws.",
+  "intro": "Attach the plate with two screws, then twist the hook into place.",
   "supplies": [
     {
       "name": "Screwdriver"
@@ -105,8 +105,8 @@
       ]
     },
     {
-      "title": "Turn the hook in",
-      "text": "Push the hook in lying on its side, then turn it a quarter until it clicks.",
+      "title": "Lock the hook in place",
+      "text": "Hold the hook on its side and push it into the plate. Turn it a quarter turn until it clicks.",
       "notes": [
         {
           "kind": "warning",

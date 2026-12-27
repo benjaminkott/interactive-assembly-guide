@@ -1,7 +1,11 @@
 <!-- title: Make 3D assembly instructions from STEP, STL, 3MF or GLB · Interactive Assembly Guide -->
 <!-- description: From your model files to step-by-step 3D assembly instructions on a web page, in five steps, each with a picture of what you see. -->
-  <bk-page-section class="top" width="narrow" heading="Get started" level="1" description="From your model files to a guide on a web page, in five steps.">
-    <p>To try it without installing anything, <a href="try.html#shelf-hook">open the shelf hook</a>. Change “Screw the plate on” to “Attach the plate” in <code>guide.json</code>. Open <strong>Player</strong> and go to the first step to see your title.</p>
+  <bk-page-section class="top" width="narrow" heading="Get started" level="1" description="Create a guide in your browser or use the command line to build a shareable web page.">
+    <h2>In your browser</h2>
+    <p><a href="editor/index.html">Open the editor</a> on a screen at least 720 pixels wide. Choose a folder with your model files or <a href="editor/index.html?example=shelf-hook">practise with the shelf hook</a>. Nothing is uploaded.</p>
+    <p>Check the order of the steps, edit the instructions and choose <strong>Preview</strong>. Save <code>guide.json</code> beside your models. If your browser downloads files, move them into the same folder.</p>
+    <p>Prefer to edit JSON? <a href="try.html#shelf-hook">Open the shelf hook</a>. Change “Screw the plate on” to “Attach the plate” in <code>guide.json</code>. Open <strong>Player</strong> and go to the first step to see your title.</p>
+    <h2>From the command line</h2>
     <ol class="path">
       <li>
         <h2>Put your model files in a folder</h2>
@@ -24,9 +28,9 @@ npx assembly-guide serve guide</bk-code>
         <figure><!-- picture: draft | The draft in the player: a part on its way, the title made from the name of its file --><figcaption>The draft, at http://localhost:4173</figcaption></figure>
       </li>
       <li>
-        <h2>Correct the steps and write the texts</h2>
+        <h2>Check the steps and write the instructions</h2>
         <p>Open <code>guide/guide.json</code>. Correct the order and the movements, and write a title and a text for each step.</p>
-        <p>To edit steps without writing JSON, you can also <a href="get-started-details.html#the-visual-editor">run the visual editor locally</a> from the source code.</p>
+        <p>To edit steps without writing JSON, open the same folder in the <a href="editor/index.html">editor</a>.</p>
         <figure><!-- loop: click | A hook goes into its plate and turns a quarter until it clicks --><figcaption>A corrected step: insert the hook, then turn it until it clicks</figcaption></figure>
         <p>Then check the guide, and look at a picture of every step:</p>
         <bk-code variant="terminal" wrap copyable>npx assembly-guide check guide
