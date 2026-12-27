@@ -25,6 +25,8 @@ You need Bambu Studio 2.8 or newer. Open the new file as a project and press **O
 - A mark is a circle with its text.
 - The notes stay beside the product on screens from about 1280 × 800 to 1920 × 1080. On a screen that is scaled to 150 % or more, long texts can
   break inside a word.
+- While a step plays, Bambu Studio 2.9 draws the product in a fixed size, but moves the notes apart with the window. In a very
+  large window an arrow can end a little below its place then. It is right again when the step stands still.
 
 ## What Bambu Studio cannot show
 

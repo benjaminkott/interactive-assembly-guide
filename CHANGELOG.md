@@ -7,6 +7,7 @@ What changed for people who use the package, newest first. An alpha version can 
 - Bambu Studio: in a guide with choices the overall preview shows the first way of each choice, with the parts of the other ways
   behind it. They were all inside each other. Round a step only the parts of its own way are seen.
 - Bambu Studio: parts of the same name that belong to different ways are called after their way, "Insert Duo", and no longer "Insert 2".
+- Bambu Studio: while a step plays in a large window, a label no longer starts on top of the instruction text.
 
 ## 0.1.0-alpha.9
 

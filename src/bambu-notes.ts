@@ -58,8 +58,29 @@ export const WINDOW = { width: 1600, height: 1000 };
 const PANELS = { left: 404, right: 340 };
 const FREE = { left: PANELS.left, right: WINDOW.width - PANELS.right };
 export const MIDDLE = { x: (FREE.left + FREE.right) / 2, y: WINDOW.height / 2 };
-/** Sizes of windows a note has to stand right in, as shares of WINDOW. */
-const WINDOWS = [0.8, 0.9, 1, 1.1, 1.25];
+/** A window a note has to stand right in, in shares of WINDOW: its size, how large the product is and how far apart the notes' anchors are. */
+interface Shown {
+  width: number;
+  height: number;
+  product: number;
+  across: number;
+  down: number;
+}
+/** A picture that stands still: Bambu Studio draws the product as large as the window allows, and the notes go with it. */
+const still = (s: number): Shown => ({ width: s, height: s, product: s, across: s, down: s });
+/**
+ * A step that plays: the product has the size of `camera_zoom` in every window, but the anchors of the notes are stretched
+ * with the window, by `projection_matrix`. No matrix is right for all windows, so the notes get room for both.
+ */
+const playing = (width: number, height: number): Shown => ({ width, height, product: 1, across: width, down: height });
+const STILL = [0.8, 0.9, 1, 1.1, 1.25].map(still);
+const PLAYING = [playing(0.8, 0.75), playing(1.2, 1), playing(1.6, 1.35), playing(1.2, 1.53)];
+/**
+ * How much a fault while playing counts beside the same one in a picture that stands still. Little for the boxes above and
+ * below and for arrows: where still pictures leave the choice open it decides, and it takes no room from the labels.
+ */
+const PLAYS = { bands: 0.1, labels: 0.5 };
+const SET = [still(0.8), still(1), still(1.25), ...PLAYING];
 /** Bambu Studio breaks a line that is too long inside a word, so lines are broken here, with room for its larger letters. */
 const TEXT = { width: 480, letters: 60, line: 19, pad: 16, least: 48, letter: 7.5 };
 const GAP = 12;
@@ -199,18 +220,27 @@ const grown = (r: Rect, by: number): Rect => ({
   bottom: r.bottom + by,
 });
 
+const CENTRE = { x: WINDOW.width / 2, y: WINDOW.height / 2 };
+/** Where a note bound to `at` begins in a window, from the middle of the window. */
+const begins = (at: Point, off: Point, w: Shown): Point => ({
+  x: (at.x - CENTRE.x) * w.across + off.x,
+  y: (at.y - CENTRE.y) * w.down + off.y,
+});
+const worst = (windows: Shown[], cost: (w: Shown) => number) => Math.max(...windows.map(cost));
+const overall = (cost: (w: Shown) => number) => worst(STILL, cost) + PLAYS.bands * worst(PLAYING, cost);
+
 /** How far a note `height` high is on the product or out of the window, over all windows, when it is bound to `at`. */
 function trouble(at: Point, off: Point, height: number, product: Rect, above: boolean): number {
-  return Math.max(
-    ...WINDOWS.map((s) => {
-      const y = (at.y - MIDDLE.y) * s + off.y;
-      const x = (at.x - WINDOW.width / 2) * s + off.x + TEXT.width / 2;
-      const half = (WINDOW.height / 2) * s;
-      const on = above ? y + height + GAP - (product.top - MIDDLE.y) * s : (product.bottom - MIDDLE.y) * s + GAP - y;
-      const out = above ? -half + EDGE - y : y + height + EDGE - half;
-      return Math.max(0, on) + 2 * Math.max(0, out) + 0.3 * Math.abs(x - (MIDDLE.x - WINDOW.width / 2) * s);
-    }),
-  );
+  return overall((w) => {
+    const { x, y } = begins(at, off, w);
+    const half = CENTRE.y * w.height;
+    const on = above
+      ? y + height + GAP - (product.top - CENTRE.y) * w.product
+      : (product.bottom - CENTRE.y) * w.product + GAP - y;
+    const out = above ? -half + EDGE - y : y + height + EDGE - half;
+    const aside = Math.abs(x + TEXT.width / 2 - (MIDDLE.x - CENTRE.x) * w.product);
+    return Math.max(0, on) + 2 * Math.max(0, out) + 0.3 * aside;
+  });
 }
 
 /**
@@ -245,13 +275,12 @@ export function notes({ seen, screen, product, before, text, warnings, tips, hap
   const signs: object[] = [];
   const circles: object[] = [];
   const arrows: object[] = [];
-  const taken: ((s: number) => Rect)[] = [];
-  // What stands `off` pixels from a place of the product, in a window of the size `s`.
+  const taken: ((w: Shown) => Rect)[] = [];
+  // What stands `off` pixels from a place of the product, from the middle of a window.
   const stays =
     (at: Point, off: Point, size: { width: number; height: number }) =>
-    (s: number): Rect => {
-      const left = at.x * s + off.x;
-      const top = at.y * s + off.y;
+    (w: Shown): Rect => {
+      const { x: left, y: top } = begins(at, off, w);
       return { left, top, right: left + size.width, bottom: top + size.height };
     };
   const rests = seen.filter((v) => v.still);
@@ -320,33 +349,41 @@ export function notes({ seen, screen, product, before, text, warnings, tips, hap
       for (let x = FREE.left + EDGE; x <= FREE.right - EDGE - size.width; x += 10) {
         const off = minus({ x, y }, at);
         let cost = 0;
-        for (const s of [0.8, 1, 1.25]) {
-          const there = stays(at, off, size)(s);
-          const own = { left: there.left / s, top: there.top / s, right: there.right / s, bottom: there.bottom / s };
+        for (const w of SET) {
+          const there = stays(at, off, size)(w);
+          const s = w.product;
+          const own = {
+            left: there.left / s + CENTRE.x,
+            top: there.top / s + CENTRE.y,
+            right: there.right / s + CENTRE.x,
+            bottom: there.bottom / s + CENTRE.y,
+          };
+          const goes = { x: (by.x * w.across) / s, y: (by.y * w.down) / s };
           const k = area / (s * s);
           const out = Math.max(
             0,
-            PANELS.left + 4 - there.left,
-            there.right - (WINDOW.width * s - PANELS.right) + 4,
-            EDGE - there.top,
-            there.bottom - WINDOW.height * s + EDGE,
+            PANELS.left + 4 - CENTRE.x * w.width - there.left,
+            there.right - CENTRE.x * w.width + PANELS.right + 4,
+            EDGE - CENTRE.y * w.height - there.top,
+            there.bottom - CENTRE.y * w.height + EDGE,
           );
           const away =
             Math.max(0, about.left - own.right, own.left - about.right) +
             Math.max(0, about.top - own.bottom, own.top - about.bottom);
-          cost +=
+          const fault =
             (300 * free[0]!(grown(own, 6))) / k +
             (120 *
               free[1]!({
-                left: own.left + by.x,
-                top: own.top + by.y,
-                right: own.right + by.x,
-                bottom: own.bottom + by.y,
+                left: own.left + goes.x,
+                top: own.top + goes.y,
+                right: own.right + goes.x,
+                bottom: own.bottom + goes.y,
               })) /
               k +
-            (700 * taken.reduce((t, r) => t + shared(grown(there, 4), r(s)), 0)) / area +
+            (700 * taken.reduce((t, r) => t + shared(grown(there, 4), r(w)), 0)) / area +
             5 * out +
             0.4 * away;
+          cost += PLAYING.includes(w) ? PLAYS.labels * fault : fault;
         }
         if (cost < best.cost - 1e-6) {
           best = { cost, p: { x, y } };
@@ -357,8 +394,15 @@ export function notes({ seen, screen, product, before, text, warnings, tips, hap
     return best.p;
   };
   const wide = (word: string) => Math.max(80, Math.ceil(word.length * TEXT.letter) + 28);
-  const near = (p: Point) =>
-    places.reduce((a, b) => (Math.hypot(b.at.x - p.x, b.at.y - p.y) < Math.hypot(a.at.x - p.x, a.at.y - p.y) ? b : a));
+  // What a note that points at `p` is best bound to: where it stays nearest to it in all windows.
+  const near = (p: Point) => {
+    const strays = ({ at }: { at: Point }) =>
+      overall((w) => {
+        const is = begins(at, minus(p, at), w);
+        return Math.hypot(is.x - (p.x - CENTRE.x) * w.product, is.y - (p.y - CENTRE.y) * w.product);
+      });
+    return places.reduce((a, b) => (strays(b) < strays(a) - 1e-6 ? b : a));
+  };
 
   for (const m of marks) {
     const own = seen.find((v) => v.key[0] === m.key[0] && v.key[1] === m.key[1])!;

@@ -707,6 +707,43 @@ test("a part to choose that stands out of the product is beside it when finished
   assert.equal(finished([1, 1, 2]), 12);
   assert.equal(finished([1, 1, 80]), 12 + 60);
 });
+test("while a step plays, its labels keep off each other in a small and in a large window", () => {
+  // Bambu Studio then draws the product as large as camera_zoom says and stretches the notes' anchors with the window.
+  const tall = model({ ...product, "pin, left": wedge(B, [2, 2, 12]), "pin, right": wedge(B, [15, 2, 12]) });
+  const extra = { moves: [{ what: "pin, left", from: [0, 0, 60], end: "click" }], notes: ["Nose to the front"] };
+  const frames = read(unzipSync(bambuGuide(plates(), step(extra), tall).file), "Metadata/assembly_step.json").items[0]
+    .keyframes;
+  for (const frame of frames) {
+    const { view_matrix: v, projection_matrix: p, volume_transformations, assembly_note } = frame;
+    for (const [width, height] of [
+      [1280, 750],
+      [1920, 1000],
+      [2560, 1350],
+      [1920, 1530],
+    ]) {
+      const boxes = assembly_note.text_labels
+        .filter((l) => l.text)
+        .map((l) => {
+          const at = l.bound_volumes.map(
+            ([o, i]) => volume_transformations.find((t) => t.object_id === o && t.volume_idx === i).transformation,
+          );
+          assert.equal(at.length, 1);
+          const seen = (row) => v[row] * at[0][3] + v[row + 1] * at[0][7] + v[row + 2] * at[0][11] + v[row + 3];
+          const left = (seen(0) * p[0] * width) / 2 + l.pos_offset[0];
+          const top = (-seen(4) * p[5] * height) / 2 + l.pos_offset[1];
+          return { text: l.text, left, top, right: left + l.size[0], bottom: top + l.size[1] };
+        });
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          assert.ok(
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+            `${width}x${height}: "${a.text}" lies on "${b.text}"`,
+          );
+        }
+      }
+    }
+  }
+});
 test("a wide label keeps its number in every picture, so Bambu Studio leaves its lines alone", () => {
   const steps = read(
     unzipSync(
