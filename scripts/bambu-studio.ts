@@ -171,10 +171,35 @@ const stage = () =>
     "md5",
     "-",
   ]).toString();
-/** Waits until the picture is another one than `before` and stands still: under load Bambu Studio is seconds late. */
-async function shown(what: string, before?: string) {
+let main: ReturnType<typeof windows>[number] | undefined;
+/** Closes what lies over the window: some dialogs, as the one about new configurations, come up only after a while. */
+async function clear() {
+  let closed = false;
+  for (let i = 0; i < 5; i++) {
+    const over = windows().filter((w) => w.id !== main!.id);
+    if (!over.length) {
+      break;
+    }
+    x("focus", over.at(-1)!.id, "key", "Escape");
+    closed = true;
+    await wait(0.7);
+  }
+  return closed;
+}
+/**
+ * Clicks and waits until the picture is another one than `before` and stands still: under load Bambu Studio is seconds
+ * late. A dialog that came up may have got the click, so it is closed and the click done again.
+ */
+async function shown(what: string, at: [number, number], before?: string) {
+  await clear();
+  x("click", ...at);
   for (let last = "", from = Date.now(); Date.now() - from < 60e3; ) {
     await wait(0.7);
+    if (await clear()) {
+      x("click", ...at);
+      last = "";
+      continue;
+    }
     const now = stage();
     if (now !== before && now === last) {
       return now;
@@ -209,7 +234,6 @@ try {
     stdio: ["ignore", log, log],
   });
   own.push(studio);
-  let main: ReturnType<typeof windows>[number] | undefined;
   const from = Date.now();
   while (!main) {
     await wait(1);
@@ -222,30 +246,23 @@ try {
   await wait(4);
   x("size", main.id, 0, 0, W, H);
   await wait(1);
-  for (let i = 0; i < 5; i++) {
-    const over = windows().filter((w) => w.id !== main.id);
-    if (!over.length) {
-      break;
-    }
-    x("focus", over.at(-1)!.id, "key", "Escape");
-    await wait(0.7);
-  }
+  await clear();
   x("click", W - 80, 210);
   await wait(4);
+  await clear();
   shot("list-1.png");
   x("wheel", W - 220, 500, 9);
   await wait(0.7);
+  await clear();
   shot("list-2.png");
   x("wheel", W - 220, 500, 60);
   await wait(0.7);
+  await clear();
   shot("list-3.png");
-  x("click", 200, 178);
-  await wait(1);
-  let seen = await shown("The overall preview");
+  let seen = await shown("The overall preview", [200, 178]);
   shot("whole.png");
   for (let i = 0; i < steps.length; i++) {
-    x("click", 200, Math.round(288 + 110.5 * i));
-    seen = await shown(`Step ${i + 1}`, seen);
+    seen = await shown(`Step ${i + 1}`, [200, Math.round(288 + 110.5 * i)], seen);
     shot(`step-${i + 1}.png`);
   }
   console.log(`${steps.length} steps and the part list: ${resolve(folder)}`);
