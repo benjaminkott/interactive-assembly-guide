@@ -1,7 +1,18 @@
 /** The first page has everything on a table, and the last one takes it from there into the product. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Box3, BoxGeometry, CylinderGeometry, LatheGeometry, Vector2, Vector3 } from "three";
+import {
+  Box3,
+  BoxGeometry,
+  CylinderGeometry,
+  LatheGeometry,
+  LineBasicMaterial,
+  MeshBasicMaterial,
+  Scene,
+  Vector2,
+  Vector3,
+} from "three";
+import { DrawnParts } from "../dist/drawn-parts.js";
 import { parseGuide } from "../dist/format.js";
 import { ADDED, endLength, GATHER, LIT, TOGETHER, turnedBy, turnsFrom } from "../dist/ending.js";
 import { Table, shareAt, straight } from "../dist/table.js";
@@ -308,4 +319,18 @@ test("a finely meshed wheel lies on its face, and does not keep the reader waiti
   const axis = new Vector3(0, 1, 0).transformDirection(straight(points, points));
   assert.ok(Math.abs(axis.z) > 0.9999, `${axis.toArray()}`);
   assert.ok(performance.now() - began < 3000);
+});
+
+test("the floor lies under the parts themselves, not under the box round one that stands at a slant", () => {
+  const parts = new DrawnParts(new Scene(), new LineBasicMaterial(), new MeshBasicMaterial());
+  parts.draw("rod", {
+    color: "#888888",
+    geometry: new CylinderGeometry(5, 5, 100, 32).rotateX(Math.PI / 2).rotateY(1),
+  });
+  const upright = new Stand();
+  upright.makeRotationY(-1).setPosition(0, 0, 60);
+  const poses = new Map([["rod", upright]]);
+  assert.ok(Math.abs(parts.lowest(["rod"], poses) - 10) < 1e-3);
+  assert.ok(parts.bounds(["rod"], poses).min.z < 6, "its box reaches lower");
+  assert.ok(Math.abs(parts.lowest(["rod"], new Map([["rod", new Stand()]])) - parts.get("rod").box.min.z) < 1e-9);
 });

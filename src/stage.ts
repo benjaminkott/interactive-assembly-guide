@@ -445,7 +445,9 @@ export class Stage {
     pieces.sort((a, b) => turnOf(a) - turnOf(b));
     const stands = this.timeline.matrices(end?.step ?? 0, Infinity);
     const all = this.parts.bounds(pieces.flat(), stands);
-    const middle = all.getCenter(new Vector3()).setZ(all.min.z);
+    const middle = all
+      .getCenter(new Vector3())
+      .setZ(pieces.length ? this.parts.lowest(pieces.flat(), stands) : all.min.z);
     const { clientWidth: w, clientHeight } = this.host;
     const { top, bottom } = this.room();
     const h = clientHeight - top - bottom;

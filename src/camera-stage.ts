@@ -680,13 +680,16 @@ export class CameraStage {
     const end = step !== null && step === this.timeline.end?.step ? this.timeline.end : null;
     const names = end && table ? end.pieces.flat() : [...this.stage.visible(step)];
     const room = new Box3();
+    let floor = Infinity;
     const plan = step === null ? null : this.timeline.steps[step]!;
     for (const time of end && !table
       ? [Infinity]
       : plan?.runs.length
         ? [0, ...plan.runs.map((r) => (r.from + r.to) / 2), plan.length]
         : [0]) {
-      room.union(this.parts.bounds(names, this.stage.poses(step, time)));
+      const poses = this.stage.poses(step, time);
+      room.union(this.parts.bounds(names, poses));
+      floor = Math.min(floor, this.parts.lowest(names, poses));
     }
     if (room.isEmpty()) {
       // Nothing is there yet: the room for the whole product.
@@ -741,7 +744,7 @@ export class CameraStage {
     this.camera.near = far / 50;
     this.camera.far = far * 20 + this.size * 40;
     this.camera.updateProjectionMatrix();
-    this.stage.light(room.min.z, whole);
+    this.stage.light(Number.isFinite(floor) ? floor : room.min.z, whole);
     this.far = far;
     this.middle = middle.clone();
     this.controls.maxTargetRadius = Infinity; // until the hand takes hold again

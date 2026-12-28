@@ -180,6 +180,40 @@ export class DrawnParts extends Map<string, Drawn> {
     }
     return all;
   }
+  private lows = new WeakMap<Drawn, Map<string, number>>();
+  /** How low the parts reach: by their points, as the box round a part that is turned reaches lower than the part. */
+  lowest(names: Iterable<string>, poses: Map<string, Stand>): number {
+    let low = Infinity;
+    for (const n of names) {
+      const p = this.get(n);
+      if (!p) {
+        continue;
+      }
+      const at = poses.get(n)!;
+      const { elements: e } = at;
+      const [x, y, z] = [e[2]!, e[6]!, e[10]!];
+      if (at.bent || at.spread || [x, y, z].filter((v) => Math.abs(v) > 1e-6).length < 2) {
+        low = Math.min(low, this.bounds([n], poses).min.z);
+        continue;
+      }
+      let known = this.lows.get(p);
+      if (!known) {
+        this.lows.set(p, (known = new Map()));
+      }
+      const way = [x, y, z].map((v) => v.toFixed(6)).join();
+      let own = known.get(way);
+      if (own === undefined) {
+        const { points } = p.shapes[1]!;
+        own = Infinity;
+        for (let i = 0; i < points.length; i += 3) {
+          own = Math.min(own, x * points[i]! + y * points[i + 1]! + z * points[i + 2]!);
+        }
+        known.set(way, own);
+      }
+      low = Math.min(low, own + e[14]!);
+    }
+    return low;
+  }
   shade(p: Drawn, through: boolean): void {
     const m = p.mesh.material;
     const there = p.there * p.clear;
