@@ -10,12 +10,12 @@ import { whole } from "./broken.js";
 import { GuideError, guideFiles, guideToWrite, parseGuide, partNames, readGuide, say, type Guide } from "./format.js";
 import { problemsOf, type Problem } from "./resolve.js";
 import { addressOf, chaptersOf, chosen, numbered, numberOf, paged, picksOf, placesOf, type Place } from "./choices.js";
-import { isShape, LARGEST, SHAPES, SMALLEST } from "./film-size.js";
+import { type FilmShape, isShape, LARGEST, SHAPES, SMALLEST } from "./film-size.js";
 import { filesOf, keep } from "./keep.js";
 import { look, measure } from "./look.js";
 import { begin, convert } from "./new.js";
 import { given, isCommand } from "./options.js";
-import { film, markdown, picturesOf, sheet } from "./publish.js";
+import { film, markdown, motion, picturesOf, sheet } from "./publish.js";
 import { dry, remarks, unnamed } from "./remarks.js";
 import { loadParts } from "./load.js";
 
@@ -42,8 +42,8 @@ To show it:
 
 A guide for several sizes: --variant <name> picks one, else it is the first. check looks at
 the files of all sizes, but at the movements of the first only; with --variant, at those of that size.
-A guide with choices: --choose <way,way> picks them for look and film, else it is the first way of each.
-A guide with chapters: --chapter <n> takes one of them, for look, sheet, film and markdown; --step then counts in it.
+A guide with choices: --choose <way,way> picks them for look, film and motion, else it is the first way of each.
+A guide with chapters: --chapter <n> takes one of them, for look, sheet, film, motion and markdown; --step then counts in it.
 
 To give it along where no player runs; --lang <language> picks the texts:
   sheet  <folder> --out <file>    .pdf to print, or .html; --link <address> puts a QR code to it on it
@@ -53,6 +53,9 @@ To give it along where no player runs; --lang <language> picks the texts:
                                   --no-opening and --no-brand without the finished product at first and
                                   without "Powered by"; of the pieces, --opening is for the overview,
                                   --brand for that opening and the last page
+  motion <folder> --out <file>    .glb: the guide as an animation for Blender and other 3D programs, with its camera;
+                                  a folder gets motion.json and motion.bin, the same as data for a script;
+                                  --fps <n>, else 30; --size as for a film
   markdown <folder> --out <file>  .md with a picture for each step beside it; --no-pictures
   bambu  <folder> --into <print.3mf> --out <file>
                                   the print file with the guide in it, for Bambu Studio's Overview
@@ -170,6 +173,21 @@ function pagesOf(guide: Guide, ways: string[], asked: string | undefined, chapte
     : new GuideError([
         `--step is a number from 0 to ${last}, or end${guide.steps.some((s) => s.id) ? ", or the id of a step" : ""}`,
       ]);
+}
+/** The shape or the pixels that --size names. */
+function sizeOf(asked = "wide"): { shape: FilmShape } | { width: number; height: number } {
+  if (isShape(asked)) {
+    return { shape: asked };
+  }
+  const size = /^(\d+)x(\d+)$/.exec(asked);
+  if (!size) {
+    throw new GuideError([`--size is ${Object.keys(SHAPES).join(", ")} or written like 1280x720`]);
+  }
+  const [width, height] = [Number(size[1]), Number(size[2])];
+  if ([width, height].some((side) => side < SMALLEST || side > LARGEST)) {
+    throw new GuideError([`--size ${asked}: each side has from ${SMALLEST} to ${LARGEST} pixels`]);
+  }
+  return { width, height };
 }
 /** The file of one page of a film, beside `out`: in the order of the pages, and named after what the page shows. */
 function pieceOf(out: string, page: Shown, guide: Guide, language: string, all: Shown[]): string {
@@ -386,14 +404,7 @@ async function main([command, ...rest]: string[]): Promise<void> {
     }
     const ways = picksOf(guide, named);
     const pages = command === "film" ? pagesOf(guide, ways, option("--step"), chapter) : [];
-    const asked = option("--size") ?? "wide";
-    const size = /^(\d+)x(\d+)$/.exec(asked);
-    if (!size && !isShape(asked)) {
-      throw new GuideError([`--size is ${Object.keys(SHAPES).join(", ")} or written like 1280x720`]);
-    }
-    if (size?.slice(1).some((side) => Number(side) < SMALLEST || Number(side) > LARGEST)) {
-      throw new GuideError([`--size ${asked}: each side has from ${SMALLEST} to ${LARGEST} pixels`]);
-    }
+    const size = sizeOf(option("--size"));
     const link = option("--link");
     const end = many ? `#chapter-${many}` : "";
     if (link !== undefined && !linkable(link, end)) {
@@ -422,7 +433,7 @@ async function main([command, ...rest]: string[]): Promise<void> {
             })
           : film(url, films, {
               language,
-              ...(isShape(asked) ? { shape: asked } : { width: Number(size![1]), height: Number(size![2]) }),
+              ...size,
               bar: !has("--no-bar"),
               opening: wanted("opening"),
               brand: wanted("brand"),
@@ -430,6 +441,28 @@ async function main([command, ...rest]: string[]): Promise<void> {
       ways,
     );
     return console.log(command === "sheet" ? out : films.map((f) => f.out).join("\n"));
+  }
+  if (command === "motion") {
+    if (!out) {
+      throw new GuideError(["motion needs --out with a file that ends in .glb, or a folder"]);
+    }
+    const fps = Number(option("--fps") ?? 30);
+    if (!(fps >= 1 && fps <= 240)) {
+      throw new GuideError(["--fps is a number from 1 to 240"]);
+    }
+    const size = sizeOf(option("--size"));
+    const ways = picksOf(guide, named);
+    const steps = pagesOf(guide, ways, option("--step"), chapter).map(({ page }) => page);
+    keeps(...(/\.glb$/i.test(out) ? [out] : [join(out, "motion.json"), join(out, "motion.bin")]));
+    const made = await served(
+      folder,
+      variant,
+      (url) => motion(url, out, { language: option("--lang") ?? "en", fps, steps, ...size }),
+      ways,
+    );
+    return console.log(
+      `${out}: ${made.pages.length} pages, ${made.frames} frames, ${made.parts.length} parts${made.missing.length ? `; not in it: ${made.missing.join(", ")}` : ""}`,
+    );
   }
   if (command === "markdown") {
     if (!out || !/\.md$/i.test(out)) {

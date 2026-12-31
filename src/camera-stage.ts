@@ -194,6 +194,10 @@ export class CameraStage {
       ...(Math.abs(nearer - 1) > 0.03 && { zoom: nearer }),
     };
   }
+  /** How far the camera is from where it looks. */
+  get off(): number {
+    return this.camera.position.distanceTo(this.controls.target);
+  }
   get flying(): boolean {
     return this.fly !== null;
   }

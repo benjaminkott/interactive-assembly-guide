@@ -253,6 +253,14 @@ const DOCS: Doc[] = [
     lead: "Every command and every option.",
   },
   {
+    file: "docs/motion.md",
+    name: "motion.html",
+    title: "Assembly animation in Blender from guide.json",
+    description: "Export a guide as an animated GLB with its camera for Blender, or as data for a script.",
+    label: "Blender",
+    lead: "The guide as an animation with your own light and materials.",
+  },
+  {
     file: "docs/bambu-studio.md",
     name: "bambu-studio.html",
     title: "Bambu Studio assembly guide from guide.json",

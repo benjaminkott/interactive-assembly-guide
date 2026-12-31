@@ -15,6 +15,7 @@ const COMMANDS = {
   pack: "folder",
   sheet: "folder",
   film: "folder",
+  motion: "folder",
   markdown: "folder",
   bambu: "folder",
 } as const;
@@ -31,19 +32,22 @@ interface Option {
 const options = <T extends Record<string, Option>>(all: T): Record<keyof T, Option> => all;
 /** Every option there is. One that a command reads has to be here, and in docs/command.md. */
 export const OPTIONS = options({
-  "--out": { for: ["step", "look", "build", "pack", "sheet", "film", "markdown", "bambu"] },
+  "--out": { for: ["step", "look", "build", "pack", "sheet", "film", "motion", "markdown", "bambu"] },
   "--single": { for: ["build"] },
   "--into": { for: ["bambu"] },
   "--port": { for: ["serve"] },
   "--up": { for: ["new", "step"] },
   "--plain": { for: ["new"], alone: true },
-  "--variant": { for: ["parts", "check", "look", "serve", "build", "pack", "sheet", "film", "markdown", "bambu"] },
-  "--choose": { for: ["look", "film"] },
-  "--chapter": { for: ["look", "sheet", "film", "markdown"] },
-  "--step": { for: ["look", "film"] },
-  "--lang": { for: ["sheet", "film", "markdown", "bambu"] },
+  "--variant": {
+    for: ["parts", "check", "look", "serve", "build", "pack", "sheet", "film", "motion", "markdown", "bambu"],
+  },
+  "--choose": { for: ["look", "film", "motion"] },
+  "--chapter": { for: ["look", "sheet", "film", "motion", "markdown"] },
+  "--step": { for: ["look", "film", "motion"] },
+  "--lang": { for: ["sheet", "film", "motion", "markdown", "bambu"] },
   "--link": { for: ["sheet"] },
-  "--size": { for: ["film"] },
+  "--size": { for: ["film", "motion"] },
+  "--fps": { for: ["motion"] },
   "--pieces": { for: ["film"], alone: true },
   "--no-bar": { for: ["film"], alone: true },
   "--no-opening": { for: ["film"], alone: true },

@@ -35,11 +35,11 @@ const refused = (args, ...lines) => {
 
 test("an option that a command does not take is an error", () => {
   refused(["check", hook, "--varient", "x"], "check has no option --varient: did you mean --variant?");
-  refused(["sheet", hook, "--out", "s.html", "--step", "1"], "--step is not for sheet, only for look and film");
+  refused(["sheet", hook, "--out", "s.html", "--step", "1"], "--step is not for sheet, only for look, film and motion");
   refused(
     ["pack", hook, "--out", "--lang", "de"],
     "--out needs a value",
-    "--lang is not for pack, only for sheet, film, markdown and bambu",
+    "--lang is not for pack, only for sheet, film, motion, markdown and bambu",
   );
   refused(["film", hook, "--out"], "--out needs a value");
   refused(["film", hook, "--out", ""], "--out needs a value");

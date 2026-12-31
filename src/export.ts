@@ -35,7 +35,7 @@ export interface FilmOptions {
 }
 
 /** A player of its own beside `player`, with its look on white paper, that nobody sees and that moves only when it is told to. */
-async function unseen<T>(
+export async function unseen<T>(
   player: AssemblyGuide,
   source: GuideSource,
   size: {
@@ -92,7 +92,7 @@ async function unseen<T>(
 }
 
 /** Lets the page live between two pictures. A timer would nearly stop while the tab is in the background. */
-const breathe = () =>
+export const breathe = () =>
   new Promise<void>((done) => {
     const c = new MessageChannel();
     c.port1.onmessage = () => {
@@ -218,7 +218,7 @@ const over = (pen: Pen, picture: HTMLCanvasElement, there: number) => {
   pen.drawImage(picture, 0, 0);
   pen.restore();
 };
-const go = async (twin: AssemblyGuide, step: number) => {
+export const go = async (twin: AssemblyGuide, step: number) => {
   twin.step = step;
   await twin.updateComplete;
 };
@@ -280,7 +280,7 @@ const columns = (count: number) => (count === 4 ? 2 : Math.min(3, count));
 const letter = (i: number) => String.fromCharCode(97 + i);
 
 type Page = ReturnType<AssemblyGuide["about"]>;
-const everyPage = (twin: AssemblyGuide) => Array.from({ length: twin.count + 2 }, (_, i) => i);
+export const everyPage = (twin: AssemblyGuide) => Array.from({ length: twin.count + 2 }, (_, i) => i);
 
 /** Pixels between the pictures of a page that stand side by side, and how large each is beside others. */
 const SEAM = 12;

@@ -81,6 +81,7 @@ import { needed } from "./paper.js";
 import { answersOf, cableKey, supplyKey, type Taken, type When } from "./when.js";
 import { COLORS } from "./wires.js";
 import type { FilmOptions } from "./export.js";
+import type { Motion, MotionOptions } from "./motion.js";
 import { holdModel } from "./hold.js";
 
 /** The fragments of the page's address that are the player's own. */
@@ -1392,6 +1393,28 @@ export class AssemblyGuide extends LitElement {
       throw new RangeError(`chapter ${chapter} is not there with the ways taken`);
     }
     return (await import("./export.js")).film(this, this.everything, { ...options, ...(steps && { steps }) });
+  }
+
+  /** Where every part and the camera are in each picture, for a program that draws the guide by itself. */
+  async record({ chapter, ...options }: MotionOptions & { chapter?: number } = {}): Promise<{
+    motion: Motion;
+    binary: Blob;
+  }> {
+    await this.ready();
+    const one = this.oneOf(chapter);
+    const steps = options.steps ?? (one === null ? undefined : this.pagesOf(one));
+    return (await import("./motion.js")).motion(this, this.everything, { ...options, ...(steps && { steps }) });
+  }
+  /** What the picture is worked out from; for `record` alone. */
+  get inside() {
+    const { guide, timeline, parts } = this.loaded!;
+    const groups = Object.fromEntries(Object.keys(guide.groups ?? {}).map((g) => [g, timeline.members(g)]));
+    return { guide, timeline, loaded: parts as ReadonlyMap<string, LoadedPart>, stage: this.stage!, groups };
+  }
+  /** The number a page has for the reader, and its chapter, counted from 1. */
+  placed(page: number): { number: string; chapter: number | null } {
+    const chapter = this.loaded!.pages[page - 1]?.place.chapter ?? null;
+    return { number: this.numberAt(page), chapter: chapter === null ? null : chapter + 1 };
   }
 
   private make = async (what: "sheet" | "film", shape: FilmShape = "wide"): Promise<void> => {

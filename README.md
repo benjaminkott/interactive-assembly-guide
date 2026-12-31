@@ -115,6 +115,7 @@ The package also contains an agent skill, `skills/assembly-instructions`. Copy t
 | [Embedding](docs/embedding.md) | the player on your own page |
 | [The player](docs/player.md) | attributes, methods, events, colours, languages |
 | [PDF and video](docs/sheet-and-film.md) | also a text with pictures for a model page |
+| [Blender](docs/motion.md) | the guide as an animation for Blender and other 3D programs |
 | [Bambu Studio](docs/bambu-studio.md) | an extra for 3D printing: the guide inside the print file |
 | [Working on the package](docs/development.md) | tests, schema, logo, site |
 

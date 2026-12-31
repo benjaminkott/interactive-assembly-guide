@@ -6,6 +6,8 @@ type Page = import("playwright-core").Page;
 import type { FilmShape } from "./film-size.js";
 import { shown as opened } from "./look.js";
 import { markdownText } from "./markdown.js";
+import type { Motion, MotionOptions } from "./motion.js";
+import { motionGlb } from "./motion-glb.js";
 import type { PaperPage } from "./paper.js";
 
 /** Inter for Latin letters, umlauts too; other scripts are written in the computer's own fonts. */
@@ -112,6 +114,39 @@ export const film = (
       );
       writeFileSync(out, Buffer.from(data.slice(data.indexOf(",") + 1), "base64"));
     }
+  });
+
+/** Where everything is in each picture, as motion.json and motion.bin in a folder, or as one animated .glb. */
+export const motion = (
+  url: string,
+  out: string,
+  { language, chapter, ...options }: MotionOptions & { language: string; chapter?: number },
+): Promise<Motion> =>
+  shown(url, async (page) => {
+    const { motion, data } = await page.locator("assembly-guide").evaluate(
+      async (g: AssemblyGuide, { language, ...o }) => {
+        g.lang = language;
+        const { motion, binary } = await g.record(o);
+        const reader = new FileReader();
+        const data = await new Promise<string>((done, fail) => {
+          reader.onload = () => done(reader.result as string);
+          reader.onerror = () => fail(reader.error);
+          reader.readAsDataURL(binary);
+        });
+        return { motion, data };
+      },
+      { ...options, language, ...(chapter !== undefined && { chapter }) },
+    );
+    const bytes = Buffer.from(data.slice(data.indexOf(",") + 1), "base64");
+    if (/\.glb$/i.test(out)) {
+      mkdirSync(dirname(out), { recursive: true });
+      writeFileSync(out, motionGlb(motion, bytes));
+      return motion;
+    }
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, "motion.bin"), bytes);
+    writeFileSync(join(out, "motion.json"), `${JSON.stringify(motion, null, 1)}\n`);
+    return motion;
   });
 
 /** The folder of a .md file's pictures, beside it. */

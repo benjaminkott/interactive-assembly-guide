@@ -4,6 +4,8 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- New command `motion`: it writes the guide as an animated `.glb` for Blender, or as data for a script. See
+  [A guide in Blender or another 3D program](docs/motion.md).
 - Parts that stand at a slant in the product lie on the floor, on the first page and in the steps. They hovered over their shadows.
 - Browser tabs show the guide mark on a transparent background. It adapts to light and dark themes.
 

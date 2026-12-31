@@ -36,7 +36,7 @@ import { CameraStage, type Opening } from "./camera-stage.js";
 import type { Edges } from "./film-size.js";
 import { CutStage } from "./cut-stage.js";
 import { GlueStage } from "./glue-stage.js";
-import { DrawnParts } from "./drawn-parts.js";
+import { type Drawn, DrawnParts } from "./drawn-parts.js";
 import { OutlineStage } from "./outline-stage.js";
 import type { LoadedPart } from "./load.js";
 import {
@@ -123,6 +123,13 @@ export interface PartState {
   shown: boolean;
   through: boolean;
 }
+/** What one picture shows, for a program that draws it by itself. */
+export interface Seen {
+  parts: ReadonlyMap<string, Drawn>;
+  camera: PerspectiveCamera;
+  /** How far off the camera's middle is. */
+  far: number;
+}
 /** What a stage is made from. */
 export interface StageOptions {
   parts: Map<string, LoadedPart>;
@@ -206,6 +213,8 @@ export class Stage {
   private now = new Map<string, Stand>();
   /** Called after every drawing, when the camera has moved too. */
   drawn: (over: Overlay) => void = () => {};
+  /** Set by who wants to know what is drawn, not to see it: it is called in place of the drawing, as often as that changes. */
+  watch: ((seen: Seen) => void) | null = null;
   /** Called when `scale` has changed. */
   framed: () => void = () => {};
   /** The model's radius; every size of the drawing goes by it. */
@@ -1031,9 +1040,13 @@ export class Stage {
       this.camera.updateMatrixWorld();
       this.wires.name(this.camera);
       this.widen();
-      this.renderer.render(this.scene, this.camera);
+      if (this.watch) {
+        this.watch({ parts: this.parts, camera: this.camera, far: this.framing.off });
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
       const brought = this.brought(at);
-      if (brought.size + this.ringed.size) {
+      if (!this.watch && brought.size + this.ringed.size) {
         this.outline ??= new OutlineStage(this.parts, this.accent);
         const room = this.parts.bounds([...brought, ...this.ringed], this.now);
         const lines = { brought, there: ease(this.outlined), marked: this.ringed, room };

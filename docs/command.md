@@ -8,7 +8,7 @@ npx assembly-guide check guide
 
 [Install the package](get-started.md#install) first. In the examples, `guide` is the folder that contains `guide.json` and its model files. The command sends nothing to the internet. `iag` is a short name for `assembly-guide`.
 
-`parts`, `look`, `sheet`, `film` and `markdown` need Chrome and `playwright-core`, see [Install](get-started.md#install). All other commands need only
+`parts`, `look`, `sheet`, `film`, `motion` and `markdown` need Chrome and `playwright-core`, see [Install](get-started.md#install). All other commands need only
 Node 22 or newer.
 
 ## Write a guide
@@ -44,10 +44,11 @@ npx assembly-guide pack guide --out drawer.guide      # one file for <assembly-g
 npx assembly-guide sheet guide --out guide.pdf      # A4 to print; .html is possible too
 npx assembly-guide film guide --out guide.mp4       # .webm is possible too
 npx assembly-guide markdown guide --out guide.md    # a text with pictures
+npx assembly-guide motion guide --out guide.glb     # an animation for Blender
 npx assembly-guide bambu guide --into print.3mf --out print-with-guide.3mf
 ```
 
-See [PDF and video](sheet-and-film.md) and [Bambu Studio](bambu-studio.md).
+See [PDF and video](sheet-and-film.md), [Blender and other 3D programs](motion.md) and [Bambu Studio](bambu-studio.md).
 
 ## Options
 
@@ -55,12 +56,13 @@ See [PDF and video](sheet-and-film.md) and [Bambu Studio](bambu-studio.md).
 
 | option | commands | |
 |---|---|---|
-| `--step <n>` | `look`, `film` | one step. `end` is the last page, `0` the first page, and the [`id`](../FORMAT.md#a-step) of a step is possible too |
-| `--chapter <n>` | `look`, `sheet`, `film`, `markdown` | one [chapter](../FORMAT.md#chapters). `--step` then counts in this chapter |
+| `--step <n>` | `look`, `film`, `motion` | one step. `end` is the last page, `0` the first page, and the [`id`](../FORMAT.md#a-step) of a step is possible too |
+| `--chapter <n>` | `look`, `sheet`, `film`, `motion`, `markdown` | one [chapter](../FORMAT.md#chapters). `--step` then counts in this chapter |
 | `--variant <name>` | all that read a guide | one [size](../FORMAT.md#sizes). Without it, the first one; only `check` [looks at all sizes](#what-check-looks-at) |
-| `--choose <way,way>` | `look`, `film` | the [ways](../FORMAT.md#choices) to show: `--choose strips,"no tray"`. Without it, the first way of each choice |
-| `--lang <language>` | `sheet`, `film`, `markdown`, `bambu` | the language of the texts |
-| `--size <shape>` | `film` | `wide` (1920x1080, the usual one), `tall` (1080x1920), `portrait` (1080x1350), `square` (1080x1080), or numbers: `--size 1280x720`, from 16 to 8192 pixels a side. Odd numbers are rounded down to even ones: `321x181` makes 320x180. See [For YouTube, Shorts and Instagram](sheet-and-film.md#for-youtube-shorts-and-instagram) |
+| `--choose <way,way>` | `look`, `film`, `motion` | the [ways](../FORMAT.md#choices) to show: `--choose strips,"no tray"`. Without it, the first way of each choice |
+| `--lang <language>` | `sheet`, `film`, `motion`, `markdown`, `bambu` | the language of the texts |
+| `--size <shape>` | `film`, `motion` | `wide` (1920x1080, the usual one), `tall` (1080x1920), `portrait` (1080x1350), `square` (1080x1080), or numbers: `--size 1280x720`, from 16 to 8192 pixels a side. Odd numbers are rounded down to even ones: `321x181` makes 320x180. See [For YouTube, Shorts and Instagram](sheet-and-film.md#for-youtube-shorts-and-instagram) |
+| `--fps <n>` | `motion` | pictures per second, from 1 to 240. Without it, 30 |
 | `--pieces` | `film` | one file of each page, beside `--out` and named after the step |
 | `--no-bar` | `film` | no title bar |
 | `--no-opening` | `film` | the video begins with the parts, not with the finished product and the name of the guide |
