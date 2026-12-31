@@ -3,6 +3,7 @@ import { Box3, Matrix4, type BufferAttribute, type BufferGeometry } from "three"
 import type { Read } from "./archive.js";
 import { range, type Bends, type Bent, type Coords } from "./bend.js";
 import { GuideError, type Guide } from "./format.js";
+import { lift } from "./lift.js";
 import { loadParts, plain3mf } from "./load.js";
 import { radius } from "./planner.js";
 import { Timeline } from "./timeline.js";
@@ -112,6 +113,7 @@ export async function openPoses(guide: Guide, read: Read): Promise<Poses> {
   const size = radius([...loaded.keys()].map((n) => new Box3().setFromBufferAttribute(points(n))));
   // Without the times for glue and cuts: they are pauses between the moves.
   const timeline = new Timeline(guide, new Set(loaded.keys()), size);
+  lift(timeline, size, (name) => points(name).array);
 
   const planOf = (step: number) => {
     if (!Number.isInteger(step) || step < 1 || step > guide.steps.length) {

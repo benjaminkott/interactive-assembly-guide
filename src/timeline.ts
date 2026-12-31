@@ -15,6 +15,20 @@ export class Stand extends Matrix4 {
   /** How far its loose bodies lie apart, from 0 as in the product to 1 as on the table. */
   spread = 0;
 }
+/** A corner of a way that a part does not turn sharply: from `before` it to `after` it the way is a curve. */
+export interface Corner {
+  at: Vector3;
+  /** The directions in which the way comes and goes. */
+  comes: Vector3;
+  goes: Vector3;
+  before: number;
+  after: number;
+}
+/** A place where a part goes slower, and how far before and behind it that begins and ends. */
+export interface Slow {
+  at: number;
+  wide: number;
+}
 /** One stretch without a stop. Its times are seconds from the move's beginning. */
 export interface Stretch {
   places: Place[];
@@ -25,12 +39,22 @@ export interface Stretch {
   from: number;
   to: number;
   snap: boolean;
+  /** How fast it goes at its beginning and at its end, 1 as fast as on average; without them it begins and ends at rest. */
+  pace?: [number, number];
+  /** Where it goes slower for a moment, as it goes over into another movement: shares of the way. */
+  slow?: Slow[];
+  /** A turn on it counts as far as the rim goes, and not less. */
+  rims?: boolean;
+  /** How far it is taken up in the middle of it, to be turned over clear of the table. */
+  lift?: Vector3;
   /** The part changes its shape on it. */
   bends?: boolean;
   do?: Leg["do"] | "bend";
 }
 export interface Way {
   what: string;
+  /** The corners it goes round, by the piece that ends there, counted through all stretches. */
+  corners?: Map<number, Corner>;
   stretches: Stretch[];
 }
 /** Cables that a move puts on: `marked` is when both ends are shown, before the first plug comes. */
@@ -174,10 +198,12 @@ function backwards(legs: Leg[]): Place[] {
   }
   return out;
 }
+/** The share of its time after which a snap has come to the catch. */
+const CATCH = 0.6;
 /** Runs up to the catch, is held there, and jumps home. `left` is the share of the way the catch takes. */
 export const snap = (x: number, left: number): number =>
-  x < 0.6
-    ? (1 - left) * ease(x / 0.6)
+  x < CATCH
+    ? (1 - left) * ease(x / CATCH)
     : x < 0.88
       ? 1 - left + (left * 0.35 * (x - 0.6)) / 0.28
       : 1 - left * 0.65 * (1 - ((x - 0.88) / 0.12) ** 2);
@@ -185,9 +211,240 @@ export const ease = (x: number): number => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x +
 /** For a part that bends: a hand rolls it round at an even pace, and `ease` would rush through the middle of it. */
 const evenly = (x: number): number => (1 - Math.cos(Math.PI * x)) / 2;
 
+/** From 0 to 1, with the speed at both ends. Up to 3 each it never goes back. */
+const paced = (x: number, a: number, b: number): number => x * (a + x * (3 - 2 * a - b + x * (a + b - 2)));
+
+/** How many times slower a part is in the middle of a slow place. */
+const SLOWER = 2.5;
+/** How far along its stretch a part is after a share of its time at an even pace, with its slow places. */
+function slowed(slow: Slow[], share: number): number {
+  const all = 1 + longer(slow);
+  const spent = (far: number) =>
+    slow.reduce((sum, { at, wide }) => {
+      const d = MathUtils.clamp(far - at, -wide, wide);
+      return sum + ((SLOWER - 1) / 2) * (d + wide + (wide / Math.PI) * Math.sin((Math.PI * d) / wide));
+    }, far);
+  let [a, b] = [0, 1];
+  for (let r = 0; r < 40; r++) {
+    const far = (a + b) / 2;
+    [a, b] = spent(far) < share * all ? [far, b] : [a, far];
+  }
+  return share >= 1 ? 1 : share <= 0 ? 0 : (a + b) / 2;
+}
+/** How much more time slow places take, as a share of what the way takes without them. */
+const longer = (slow: Slow[]): number => slow.reduce((sum, { wide }) => sum + (SLOWER - 1) * wide, 0);
+
 /** How far along its stretch a part is, `x` of its time through. */
-const gone = (s: Stretch, size: number, x: number): number =>
-  s.snap ? snap(x, Math.min(0.3, (RESIST * size) / (s.total || 1))) : s.bends ? evenly(x) : ease(x);
+function gone(s: Stretch, size: number, x: number): number {
+  return s.slow ? slowed(s.slow, eased(s, size, x)) : eased(s, size, x);
+}
+function eased(s: Stretch, size: number, x: number): number {
+  // Between its slow places a part is faster than on average, and its pace at the ends counts for that.
+  const [a, b] = (s.pace ?? [0, 0]).map((p) => p / (1 + longer(s.slow ?? []))) as [number, number];
+  if (s.snap) {
+    const left = Math.min(0.3, (RESIST * size) / (s.total || 1));
+    return a && x < CATCH ? (1 - left) * paced(x / CATCH, (a * CATCH) / (1 - left), 0) : snap(x, left);
+  }
+  return a || b ? paced(x, a, b) : s.bends ? evenly(x) : ease(x);
+}
+
+/** What turns by a degree goes as far as its rim: how much more that is than the length the piece counts for. */
+const RIM = 2 * Math.PI;
+/** How much slower a part is where it goes over from straight on to a turn. */
+const SWING = 0.5;
+/** The share of the shorter neighbour that a corner takes of the way. */
+const ROUNDED = 0.35;
+/** How much the stages of parts that move together may differ, so that one pace is right for all. */
+const UNEVEN = 1.25;
+/** How far two directions are apart at least and at most for a corner that is gone round, as their cosines. Further than that the part comes back, and stops there. */
+const STRAIGHT = 0.999;
+const BACK = -0.5;
+
+/** Whether two pieces of ways are the same movement. */
+function same(p: Piece, q: Piece): boolean {
+  const by = (x: Piece) => x[1].move.clone().sub(x[0].move);
+  return (
+    by(p).distanceTo(by(q)) < 1e-6 &&
+    Math.abs(turns(p) - turns(q)) < 1e-6 &&
+    (!turns(p) || (p[1].axis.distanceTo(q[1].axis) < 1e-6 && p[1].at.distanceTo(q[1].at) < 1e-6))
+  );
+}
+/** Whether two ways go through as many stages, each in the same time and as far in each as the other one in proportion. */
+const abreast = (a: Way, b: Way): boolean => {
+  const scale = (b.stretches[0]!.total || 1) / (a.stretches[0]!.total || 1);
+  return (
+    a.stretches.length === b.stretches.length &&
+    a.stretches.every((s, i) => {
+      const o = b.stretches[i]!;
+      const far = s.total ? o.total / s.total / scale : o.total ? Infinity : 1;
+      return Math.abs(s.to - s.from - o.to + o.from) < 1e-3 && far > 1 / UNEVEN && far < UNEVEN;
+    })
+  );
+};
+/**
+ * Joins the stretches of a move, so that a part goes to its place in one go: it does not stop between them, and it goes round
+ * the corners. It still stops where the camera goes somewhere else first, where it comes back, and at the shapes of a bend.
+ * Parts that move together have one pace, so those that touch stay together. Where it cannot be right for all, all stop.
+ */
+function join(ways: Way[], stops: (stretch: number) => boolean): void {
+  const main = ways[0]!;
+  if (ways.some((w) => w.stretches[0]!.places[0]!.bent || !abreast(main, w))) {
+    return;
+  }
+  const every = ways.map(({ stretches }) =>
+    stretches.flatMap((s) =>
+      s.lengths.map((length, k) => {
+        const piece = pieceAt(s, k);
+        const by = piece[1].move.clone().sub(piece[0].move);
+        const far = by.length() > 1e-6;
+        return { s, length, piece, far, heading: turns(piece) || s.pieces || !far ? null : by.normalize() };
+      }),
+    ),
+  );
+  type On = (typeof every)[number][number];
+  const cosine = (a: On, b: On) => (a.heading && b.heading ? a.heading.dot(b.heading) : null);
+  const back = (a: On, b: On) => (cosine(a, b) ?? 1) < BACK;
+  const speed = ({ s, piece, far }: On) => ((turns(piece) && !far && !s.rims ? RIM : 1) * s.total) / (s.to - s.from);
+
+  let early = 0;
+  /** The pieces of each way where one stretch goes over into the next. */
+  const seams = main.stretches.slice(1).map((_, i) =>
+    every.map((all, w): [On, On] => {
+      const at = all.findIndex((p) => p.s === ways[w]!.stretches[i + 1]);
+      return [all[at - 1]!, all[at]!];
+    }),
+  );
+  const flows = new Set(
+    seams.flatMap((around, i) => {
+      const [now, next] = around[0]!;
+      const goes = !stops(i + 1) && speed(now) > 0 && speed(next) > 0 && !around.some(([p, q]) => back(p, q));
+      return goes ? [i + 1] : [];
+    }),
+  );
+  // A stretch that also begins or ends at rest has to be faster at its other end than on average, or it slows down there.
+  const fast = (i: number) => (flows.has(i) && flows.has(i + 1) ? 1 : 1.5);
+  seams.forEach((around, i) => {
+    const [now, next] = around[0]!;
+    const [a, b] = [speed(now), speed(next)];
+    const goes = flows.has(i + 1);
+    if (goes) {
+      early += next.s.from - early - now.s.to;
+    }
+    // Between both speeds, and never more than three times the slower average: beyond that a part would go back.
+    const [p, q] = [a * fast(i), b * fast(i + 1)];
+    const over = goes ? ((2 * p * q) / (p + q)) * (cosine(now, next) === null ? SWING : 1) : 0;
+    for (const [before, after] of around) {
+      after.s.from -= early;
+      after.s.to -= early;
+      if (goes) {
+        before.s.pace = [before.s.pace?.[0] ?? 0, over / a];
+        after.s.pace = [over / b, 0];
+      }
+    }
+  });
+
+  ways.forEach((way, w) => {
+    const all = every[w]!;
+    const corners = new Map<number, Corner>();
+    all.slice(1).forEach((next, i) => {
+      const now = all[i]!;
+      const turned = cosine(now, next);
+      const halts = now.s !== next.s && !flows.has(way.stretches.indexOf(next.s));
+      // Parts that have come together and then part would do so too early on a curve.
+      const parts = every.some((o) => o[i + 1] && same(o[i]!.piece, now.piece) && !same(o[i + 1]!.piece, next.piece));
+      if (halts || parts || turned === null || turned > STRAIGHT || turned < BACK) {
+        return;
+      }
+      const r = ROUNDED * Math.min(now.length, next.length);
+      // The last piece goes into the hole and stays straight from its beginning on: the curve is all before it, and longer for that.
+      const [before, after] = i + 2 === all.length ? [Math.min(now.length / 2, next.length), 0] : [r, r];
+      corners.set(i, { at: now.piece[1].move, comes: now.heading!, goes: next.heading!, before, after });
+    });
+    if (corners.size) {
+      way.corners = corners;
+    }
+  });
+}
+/** How much the movement of two pieces has to differ for the part to slow down between them: 0 is the same, 2 is back again. */
+const OTHER = 0.5;
+/** Finds where a part goes slower inside its stretches. All that move together do so at the same moment, or those that touch would part. */
+function slow(ways: Way[], size: number): void {
+  const main = ways[0]!;
+  let nth = 0;
+  main.stretches.forEach((s, i) => {
+    const first = nth;
+    nth += s.lengths.length;
+    if (s.bends || !s.total) {
+      return;
+    }
+    const by = s.lengths.map((length, k) => {
+      const piece = pieceAt(s, k);
+      const share = 1 / (length || 1);
+      const round = ((Math.PI * size) / 180 / 2) * turns(piece) * share;
+      return {
+        length,
+        move: piece[1].move.clone().sub(piece[0].move).multiplyScalar(share),
+        turn: piece[1].axis.clone().multiplyScalar(round),
+      };
+    });
+    const out: Slow[] = [];
+    let far = 0;
+    by.slice(1).forEach((next, k) => {
+      const now = by[k]!;
+      far += now.length;
+      if (!now.length || !next.length || now.move.distanceTo(next.move) + now.turn.distanceTo(next.turn) < OTHER) {
+        return;
+      }
+      if (main.corners?.has(first + k)) {
+        return; // it goes round that one, at its own pace
+      }
+      // In a shorter place than this it would jerk and not slow down.
+      const wide = Math.max(0.3 * Math.min(now.length, next.length), 0.15 * s.total);
+      out.push({ at: far / s.total, wide: Math.min(wide, far, s.total - far) / s.total });
+    });
+    if (out.length) {
+      for (const way of ways) {
+        const own = way.stretches[i];
+        if (own && !own.bends && way.stretches.length === main.stretches.length) {
+          own.slow = out;
+        }
+      }
+    }
+  });
+}
+/** Where a curve round a corner is, `u` of its parameter through. It comes and goes in the direction of the way. */
+function curve({ at, comes, goes, before, after }: Corner, u: number): Vector3 {
+  const all = before + after;
+  const [u2, u3] = [u * u, u * u * u];
+  const end = 3 * u2 - 2 * u3;
+  return at
+    .clone()
+    .addScaledVector(comes, -before * (1 - end) + all * (u3 - 2 * u2 + u))
+    .addScaledVector(goes, after * end + all * (u3 - u2));
+}
+/** Into how many short lines a curve is cut to measure it. */
+const CUTS = 48;
+const measured = new WeakMap<Corner, number[]>();
+/** Where a part is that goes round a corner, `far` behind it, or before it where that is less than 0. It comes and goes as fast as on the straight way, and is a little faster or slower between, as the curve is longer or shorter. */
+function round(corner: Corner, far: number): Vector3 {
+  let lengths = measured.get(corner);
+  if (!lengths) {
+    lengths = [0];
+    let last = curve(corner, 0);
+    for (let i = 1; i <= CUTS; i++) {
+      const next = curve(corner, i / CUTS);
+      lengths.push(lengths.at(-1)! + next.distanceTo(last));
+      last = next;
+    }
+    measured.set(corner, lengths);
+  }
+  const all = corner.before + corner.after;
+  const u = (corner.before + far) / all;
+  const gone = all * u + (lengths.at(-1)! - all) * u * u * (3 - 2 * u);
+  const i = MathUtils.clamp(lengths.findIndex((l) => l >= gone) - 1, 0, CUTS - 1);
+  const k = (gone - lengths[i]!) / (lengths[i + 1]! - lengths[i]! || 1);
+  return curve(corner, (i + MathUtils.clamp(k, 0, 1)) / CUTS);
+}
 /** When a part has gone so far along its stretch, in seconds from the beginning of the move. */
 function when(s: Stretch, size: number, far: number): number {
   let [a, b] = [0, 1];
@@ -231,6 +488,9 @@ export class Timeline {
   readonly steps: StepPlan[];
   /** Cables that belong to parts. */
   readonly fixed: Cable[];
+
+  /** Parts go to the very corners of their ways: for who takes single moments and draws straight lines between them. */
+  sharp = false;
 
   /** `marks` says which of the steps are the pages of chapters. What lies on the table there, the player says. `size` is the model's radius: a way as long as that takes the same time on every model. With `glue`, glued moves begin with the glue going on; where it can be found out that there is no place for it, say so here, and those have no time for it. */
   constructor(
@@ -293,6 +553,8 @@ export class Timeline {
         }
         const run = (move: Move, seconds: (way: Way) => number): Run => {
           const ways = [move, ...(move.with ?? [])].map((track) => this.way(track, move.end === "click", move));
+          join(ways, (i) => move.legs?.[i]?.view !== undefined);
+          slow(ways, this.size);
           const to = seconds(ways[0]!);
           for (const way of ways) {
             const k = to / lasts(way);
@@ -777,20 +1039,26 @@ export class Timeline {
     const stretches: Stretch[] = [];
     let t = 0;
     const add = (own: Place[], leg?: Leg, mine?: Piece[]) => {
-      const lengths = own
-        .slice(1)
-        .map((b, i) => mine?.[i] ?? ([own[i]!, b] satisfies Piece))
-        .map((p) => Math.max(p[1].move.distanceTo(p[0].move), (Math.abs(turns(p)) / 360) * this.size * 0.5));
+      const all = own.slice(1).map((b, i) => mine?.[i] ?? ([own[i]!, b] satisfies Piece));
+      const parts = all.map(
+        (p) => [p[1].move.distanceTo(p[0].move), (Math.abs(turns(p)) / 360) * this.size * 0.5] as const,
+      );
+      const counted = parts.map(([far, turned]) => Math.max(far, turned)).reduce((a, b) => a + b, 0);
+      // Where a turn and a straight way follow each other without a stop, both are measured alike, or the pace would jump between them.
+      const rims = parts.some(([far]) => far > 0) && parts.some(([, turned]) => turned > 0);
+      const lengths = parts.map(([far, turned]) => (rims ? Math.hypot(far, turned * RIM) : Math.max(far, turned)));
       const total = lengths.reduce((a, b) => a + b, 0);
       if (stretches.length && !track.path) {
         t += main.legs?.[stretches.length]?.view ? FLIGHT : HOLD;
       }
-      const seconds = leg?.seconds ?? MathUtils.clamp(0.5 + 0.35 * lengths.length + (0.6 * total) / this.size, 0.6, 3);
+      const seconds =
+        leg?.seconds ?? MathUtils.clamp(0.5 + 0.35 * lengths.length + (0.6 * counted) / this.size, 0.6, 3);
       stretches.push({
         places: own,
         ...(mine && { pieces: mine }),
         lengths,
         total,
+        ...(rims && { rims }),
         from: t,
         to: (t += seconds),
         snap: false,
@@ -865,15 +1133,39 @@ export class Timeline {
     const piece = pieceAt(now, i);
     const [a, b] = piece;
     const k = now.lengths[i] ? Math.min(1, s / now.lengths[i]!) : 1;
+    const place = on(piece, k);
+    if (way.corners && !this.sharp) {
+      let nth = i;
+      for (const before of way.stretches) {
+        if (before === now) {
+          break;
+        }
+        nth += before.lengths.length;
+      }
+      const [behind, ahead] = [way.corners.get(nth - 1), way.corners.get(nth)];
+      const left = now.lengths[i]! - s;
+      if (behind && s < behind.after) {
+        place.move = round(behind, s);
+      } else if (ahead && left < ahead.before) {
+        place.move = round(ahead, -left);
+      }
+    }
+    if (now.lift) {
+      place.move = place.move.clone().addScaledVector(now.lift, Math.sin(Math.PI * gone(now, this.size, x)));
+    }
     const start = a.bent;
     const end = b.bent ?? (start && { ...start, a: start.bend.shapes.at(-1)! });
     return {
       ...(start && end && k < 1 && { bent: { bend: start.bend, a: start.a, b: end.a, k } }),
       ...(k === 1 && b.bent && { bent: b.bent }),
-      ...on(piece, k),
+      ...place,
     };
   }
 
+  /** When a part has a share of a stretch behind it, in seconds from the beginning of the move. */
+  reached(s: Stretch, share: number): number {
+    return s.total ? when(s, this.size, share * s.total) : s.to;
+  }
   /** When a part has a share of a piece of its stretch behind it, in seconds from the beginning of the move. */
   reaches(s: Stretch, piece: number, share: number): number {
     const before = s.lengths.slice(0, piece).reduce((a, b) => a + b, 0);

@@ -161,7 +161,8 @@ the files hold each part at its place in the finished product. The [side table](
   "set": { "stool": { "turn": { "axis": [0, 1, 0], "degrees": 180, "at": [50, 30, 29] } } }
   ```
 
-- **`at` decides where it stands.** To turn a product over, use its middle. To tip it onto its feet, use the edge that stays on the floor.
+- **`at` decides where it stands.** To turn a product over, use its middle: the player takes it up, turns it and lays it down again. Nothing else
+  may be in the picture for that. To tip it onto its feet, use the edge that stays on the floor.
 - **Fasten it before you turn it.** What is only pushed together falls apart.
 - **Turn it seldom, and show it.** This is a movement, from the position that `set` gave:
 

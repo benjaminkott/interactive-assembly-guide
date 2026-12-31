@@ -4,6 +4,7 @@ import { Cuts, type CutMemory } from "./cut.js";
 import type { Guide } from "./format.js";
 import { Glues, type GlueMemory } from "./glue.js";
 import type { LoadedPart } from "./load.js";
+import { lift } from "./lift.js";
 import { Timeline, type Mark } from "./timeline.js";
 import { partsOf } from "./variant.js";
 
@@ -80,6 +81,7 @@ export class Planner {
       marks,
     );
     timeline.close();
+    lift(timeline, this.size, this.points);
     this.glue = next;
     this.cuts = cut;
     return { guide, timeline, glues, cuts };

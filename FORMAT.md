@@ -293,6 +293,13 @@ calculates where the first one begins.
 | `do` | the word at the arrow: `insert`, `push`, `pull`, `press`, `turn`, `lift`, or a text of your own |
 | `view`, `seconds` | the camera from this stage on, and how long the stage takes |
 
+The part goes through all stages without a stop, and it goes round the corners between them. The last stage is always straight, so the part
+goes into its hole as you wrote it. The part stops between two stages only if
+
+- the second stage has a `view`, because the camera moves first,
+- the second stage goes back to where the first one came from,
+- something else moves along [with](#a-movement) it on a different way.
+
 ### Around corners: path
 
 `path` is a list of [poses](#views-and-poses). The part goes through them in one movement and stays at the last one.

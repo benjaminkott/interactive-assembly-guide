@@ -142,7 +142,9 @@ export class ArrowStage {
       }
       const found = options(is.piece, time, sight, is.back, is.front);
       const [kind, nth] = is.kind.split(" ");
-      const points = within(found.filter((o) => o.kind === kind)[Number(nth)]!.points, sight);
+      // The camera may have moved on to where this arrow has no room any more.
+      const own = found.filter((o) => o.kind === kind)[Number(nth)];
+      const points = own && within(own.points, sight);
       return points ? [points] : [];
     });
   }

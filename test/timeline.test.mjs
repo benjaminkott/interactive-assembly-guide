@@ -117,7 +117,7 @@ test("set places a part before the step", () => {
   assert.deepEqual(at(t, 0, 0, "a"), [0, 3, 0]);
   assert.deepEqual(at(t, 1, 0, "a"), [0, 0, 0]);
 });
-test("legs go in, stop, go forward and end at home", () => {
+test("legs go in, go forward without a stop and end at home", () => {
   const t = make([
     { title: "x", moves: [{ what: "a", legs: [{ by: [0, 0, -40] }, { by: [0, -6, 0] }], end: "click" }] },
   ]);
@@ -125,10 +125,68 @@ test("legs go in, stop, go forward and end at home", () => {
   const [one, two] = run.ways[0].stretches;
   assert.deepEqual(at(t, 0, 0, "a"), [0, 6, 40]);
   assert.deepEqual(at(t, 0, run.from + one.to, "a"), [0, 6, 0]);
-  assert.deepEqual(at(t, 0, run.from + two.from - 0.01, "a"), [0, 6, 0]);
+  assert.equal(two.from, one.to);
   assert.deepEqual(at(t, 0, run.to, "a"), [0, 0, 0]);
   const [, y, z] = at(t, 0, run.from + (two.from + two.to) / 2, "a");
   assert.ok(y > 0 && y < 6 && z === 0);
+});
+/** Where a part is, sixty times a second, while its move runs. */
+const track = (t, run, what) => {
+  const n = Math.round((run.to - run.from) * 60);
+  return Array.from({ length: n + 1 }, (_, i) => at(t, 0, run.from + ((run.to - run.from) * i) / n, what));
+};
+const speeds = (all) => all.slice(1).map((p, i) => Math.hypot(...p.map((x, k) => x - all[i][k])));
+test("a part goes through its stages and round the corners in one go", () => {
+  for (const move of [
+    { legs: [{ by: [0, 0, 60] }, { by: [90, 0, 0] }, { by: [0, 0, -40] }] },
+    { path: [{ move: [-90, 0, -20], do: "lift" }, { move: [-90, 0, 40], do: "insert" }, [0, 0, 40], [0, 0, 0]] },
+    {
+      legs: [{ by: [0, 60, 0] }, { by: [90, 0, 0] }],
+      with: [{ what: "b", legs: [{ by: [0, -60, 0] }, { by: [-90, 0, 0] }] }],
+    },
+  ]) {
+    const t = make([{ title: "x", moves: [{ what: "a", ...move }] }]);
+    const [run] = t.steps[0].runs;
+    for (const what of ["a", ...(move.with ? ["b"] : [])]) {
+      const all = track(t, run, what);
+      const own = speeds(all);
+      const top = Math.max(...own);
+      const middle = own.slice(Math.round(own.length * 0.2), Math.round(own.length * 0.8));
+      assert.ok(Math.min(...middle) > 0.35 * top, `it stops: ${Math.min(...middle) / top}`);
+      own.slice(1).forEach((v, i) => assert.ok(Math.abs(v - own[i]) < 0.12 * top, `a jerk of ${(v - own[i]) / top}`));
+    }
+  }
+});
+test("the last stage is straight from its corner on", () => {
+  const t = make([
+    {
+      title: "x",
+      moves: [
+        {
+          what: "a",
+          path: [
+            [-90, 0, 40],
+            [0, 0, 40],
+            [0, 0, 0],
+          ],
+        },
+      ],
+    },
+  ]);
+  const all = track(t, t.steps[0].runs[0], "a");
+  const inside = all.filter(([, , z]) => z < 40 - 1e-6);
+  assert.ok(inside.length > 10);
+  assert.ok(inside.every(([x]) => Math.abs(x) < 1e-6));
+});
+test("a part stops where the camera moves first and where it comes back", () => {
+  const still = (legs) => {
+    const t = make([{ title: "x", moves: [{ what: "a", legs }] }]);
+    const own = speeds(track(t, t.steps[0].runs[0], "a"));
+    return Math.min(...own.slice(10, -10)) < 0.01 * Math.max(...own);
+  };
+  assert.ok(still([{ by: [0, 0, 40] }, { by: [40, 0, 0], view: { turn: 10, tilt: 20 } }]));
+  assert.ok(still([{ by: [0, 0, 40] }, { by: [0, 0, -20] }]));
+  assert.ok(!still([{ by: [0, 0, 40] }, { by: [40, 0, 0] }]));
 });
 test("a click is held just before its place and then jumps", () => {
   const t = make([{ title: "x", moves: [{ what: "a", from: [0, 100, 0], end: "click" }] }]);
@@ -393,4 +451,18 @@ test("of two groups with the same parts the outer one carries, whatever else has
     );
     assert.deepEqual(at(t, 0, 0, "a"), [0, 10, 0], all.join());
   }
+});
+test("a turn goes over into a straight way at one pace, and slower", () => {
+  const turned = (degrees, move = [0, 0, 0]) => ({ move, turn: { axis: [1, 0, 0], degrees } });
+  const t = make([
+    { title: "x", moves: [{ what: "a", path: [turned(-68), turned(22), turned(112, [0, 400, 50]), [0, 400, 0]] }] },
+  ]);
+  const end = t.steps[0].length;
+  const n = 400;
+  const spots = Array.from({ length: n + 1 }, (_, i) => new Vector3(...at(t, 0, (end * i) / n, "a", [0, 50, 0])));
+  const speeds = spots.slice(1).map((p, i) => p.distanceTo(spots[i]));
+  const most = Math.max(...speeds);
+  const jumps = speeds.slice(1).map((v, i) => Math.abs(v - speeds[i]));
+  assert.ok(Math.max(...jumps) < 0.2 * most, `a jump of ${Math.max(...jumps) / most}`);
+  assert.deepEqual(at(t, 0, end, "a"), [0, 400, 0]);
 });

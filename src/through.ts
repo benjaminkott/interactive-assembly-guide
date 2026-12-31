@@ -108,6 +108,8 @@ export function passing(guide: Guide, points: Map<string, ArrayLike<number>>, mo
   for (const picks of someAnswers(guide, most)) {
     const { guide: own, gone } = chosen(guide, picks, places);
     const timeline = new Timeline(own, new Set([...points.keys()].filter((n) => !gone.has(n))), size / 2);
+    // Between its corners a part goes straight; the player rounds them where the way is free.
+    timeline.sharp = true;
     timeline.steps.forEach((plan, i) => {
       for (const run of plan.runs) {
         const stands = moments(run, size / 2).map((t) => timeline.matrices(i, t));

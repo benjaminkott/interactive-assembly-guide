@@ -26,6 +26,7 @@ import { chaptersOf, chosen, letter, namesOf, paged, picksOf, placesOf, plan } f
 import { needed } from "./paper.js";
 import { answersOf, inStep, supplyKey } from "./when.js";
 import { TURN, Timeline, angle, axisOf, turns, type Mark, type Run, type StepPlan, type Stretch } from "./timeline.js";
+import { lift } from "./lift.js";
 import { joined, wiresOf } from "./pins.js";
 import { attribute, meshOf, objectsOf, shapesIn, transformOf, type Shape, type Triangle } from "./threemf.js";
 import { fill, words } from "./words.js";
@@ -714,12 +715,22 @@ export function bambuGuide(
   const everything = [...shapes.values()].flatMap((s) => s.points);
   const high = everything.reduce((m, p) => m.max(p), new Vector3(-Infinity, -Infinity, -Infinity));
   const low = everything.reduce((m, p) => m.min(p), new Vector3(Infinity, Infinity, Infinity));
-  const whole = new Timeline(guide, names, high.distanceTo(low) / 2);
-  const steps = everyStep(
-    guide,
-    language,
-    (own, marks) => new Timeline(own, names, high.distanceTo(low) / 2, false, marks),
-  );
+  // Bambu Studio goes straight from one frame to the next, so the frames are the very corners.
+  const size = high.distanceTo(low) / 2;
+  const corners = new Map<string, number[]>();
+  const cornersOf = (name: string) => {
+    const own = corners.get(name) ?? (shapes.get(name)?.points ?? []).flatMap((p) => p.toArray());
+    corners.set(name, own);
+    return own;
+  };
+  const timed = (own: Guide, marks: Mark[] = []) => {
+    const timeline = new Timeline(own, names, size, false, marks);
+    timeline.sharp = true;
+    lift(timeline, size, cornersOf);
+    return timeline;
+  };
+  const whole = timed(guide);
+  const steps = everyStep(guide, language, timed);
   const plans = steps.map(({ timeline, index }) => timeline.steps[index]!);
   const told = new Set(plans.flatMap((s) => [...s.visible]));
   // Waste is on no plate. A line under the picture names its sheet.

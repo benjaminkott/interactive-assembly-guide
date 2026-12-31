@@ -4,6 +4,12 @@ What changed for people who use the package, newest first. An alpha version can 
 
 ## Unreleased
 
+- A part goes to its place in one flowing movement. Between two stages it no longer stops, and it goes round the corners of its way. The last
+  stage stays straight. A movement with stages is a little shorter than before. Bends still stop at each shape.
+- Where a part first turns and then goes straight on, it keeps its pace and slows down between the two. The pace jumped there.
+- What is turned over on the table is taken up for it, turned and laid down in one movement. It went through the table before, or hovered
+  over its shadow.
+- A guide no longer stops with an error when an arrow loses its place while the camera moves.
 - New command `motion`: it writes the guide as an animated `.glb` for Blender, or as data for a script. See
   [A guide in Blender or another 3D program](docs/motion.md).
 - Parts that stand at a slant in the product lie on the floor, on the first page and in the steps. They hovered over their shadows.
